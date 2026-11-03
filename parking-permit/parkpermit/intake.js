@@ -128,7 +128,7 @@ const MSG = {
     `Car Reg: ${formatCarReg(d.carReg)}`,
     `Period: ${formatDate(d.start)} – ${formatDate(d.end)}`,
     '',
-    `You’ll receive the decision here within ${hours} hours.`,
+    `You’ll receive the decision here within ${hours} hours. Send *STATUS* to check it, or *CANCEL* to withdraw it.`,
   ].join('\n'),
 };
 

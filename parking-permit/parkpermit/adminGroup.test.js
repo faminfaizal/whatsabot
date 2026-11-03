@@ -157,3 +157,53 @@ test('logGroups lists only groups with their ids', async () => {
   assert.ok(logged.some(l => l.includes(`Parking Admins → ${GROUP}`)));
   assert.ok(!logged.some(l => l.includes('Ali')));
 });
+
+// ── reminders and cancel note ────────────────────────────
+function makeDue(h, ref, hours = 10, elapsed = 6) {
+  h.db.prepare('UPDATE approval_log SET created_at = ?, expires_at = ? WHERE ref_no = ?').run(
+    new Date(Date.now() - elapsed * 3600e3).toISOString(), new Date(Date.now() + (hours - elapsed) * 3600e3).toISOString(), ref);
+}
+
+test('remindPending: one reminder per overdue request, ref and expiry only, never repeated', async () => {
+  const h = harness();
+  const ref = h.approvals.createRequest(sample(), 10);
+  await h.adminGroup.postRequest(ref);
+  h.sent.length = 0;
+  assert.equal(await h.adminGroup.remindPending(), 0, 'too early');
+  makeDue(h, ref);
+  assert.equal(await h.adminGroup.remindPending(), 1);
+  assert.equal(h.sent.length, 1);
+  const text = h.sent[0].text;
+  assert.match(text, /\*PP-0001\* is still waiting for a decision\. It expires/);
+  assert.ok(text.includes('*APPROVE 0001*') && text.includes('*REJECT 0001 reason*'));
+  for (const pii of ['Ahmad', 'WXY', '60123456789', 'Night shift']) assert.ok(!text.includes(pii), pii);
+  assert.equal(await h.adminGroup.remindPending(), 0, 'not again');
+});
+
+test('remindPending: failed send is retried next time; no group means no reminders', async () => {
+  let fail = false, n = 0;
+  const sent = [];
+  const h = harness({ send: async (to, text) => { if (fail) throw new Error('offline'); sent.push(text); return { id: { _serialized: `m${++n}` } }; } });
+  const ref = h.approvals.createRequest(sample(), 10);
+  await h.adminGroup.postRequest(ref);
+  makeDue(h, ref);
+  fail = true;
+  assert.equal(await h.adminGroup.remindPending(), 0);
+  assert.equal(h.errors.length, 1);
+  assert.match(h.errors[0], /reminder for PP-0001 failed/);
+  fail = false;
+  assert.equal(await h.adminGroup.remindPending(), 1, 'retried and sent');
+  h.setGroup('');
+  const r2 = h.approvals.createRequest(sample({ carReg: 'ABC1234' }), 10);
+  h.approvals.setGroupMsgId(r2, 'x_y_z');
+  makeDue(h, r2);
+  assert.equal(await h.adminGroup.remindPending(), 0);
+});
+
+test('noteCancelled posts the ref only', async () => {
+  const h = harness();
+  assert.equal(await h.adminGroup.noteCancelled('PP-0042'), true);
+  assert.equal(h.sent[0].text, '🚫 *PP-0042* was cancelled by the applicant. No action needed.');
+  h.setGroup('');
+  assert.equal(await h.adminGroup.noteCancelled('PP-0042'), false);
+});

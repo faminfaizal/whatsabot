@@ -1,55 +1,42 @@
-# 💬 WA Auto Messenger
+# WA Auto Messenger (whatsabot)
 
-A full-featured WhatsApp automation platform with multi-user support, message scheduling, bulk campaigns, anti-ban protection, and an admin panel.
+WhatsApp automation for a team: each person links their own WhatsApp by QR code, then sends single or bulk
+messages now or on a schedule. An admin panel manages users, credits and limits. A separate app in
+[`parking-permit/`](parking-permit/parkpermit/CLAUDE.md) runs a building parking-permit approval workflow on its
+own WhatsApp number.
 
----
-
-## ⚡ Quick Start
-
-### 1. Prerequisites
-
-- **Node.js v18+** — https://nodejs.org (download LTS)
-- **npm v8+** — comes with Node.js
-
-Verify:
-```bash
-node --version   # should show v18+
-npm --version    # should show v8+
-```
-
-For **Ubuntu/Linux**, also install Chromium dependencies:
-```bash
-sudo apt-get install -y chromium-browser libgbm-dev libasound2 libatk1.0-0 libcairo2 libcups2 libnss3 libxss1
-```
+It uses the unofficial WhatsApp Web protocol through [Baileys](https://github.com/WhiskeySockets/Baileys) (no browser
+needed). Use it responsibly: WhatsApp can ban numbers that send spam.
 
 ---
 
-### 2. Install Dependencies
+## Run it
 
+**Production: Docker.** See [`DEPLOY.md`](DEPLOY.md). `docker compose up -d --build` starts whatsabot on port 8058
+and the parking-permit app on 8059.
+
+**Local development** (Node 20+):
 ```bash
-# Install backend
-cd server
-npm install
-
-# Install frontend
-cd ../client
-npm install
+cd server && npm install && npm start      # API + sockets on :5000
+cd client && npm install && npm start      # React dev server on :3000, proxies /api to :5000
 ```
+Open http://localhost:3000. A production build (`npm run build` in `client/`) is served by the API server itself.
 
----
+Starting the server reconnects every linked WhatsApp session saved under `server/sessions/`, so do not run a second
+copy against the same folder, or against the production data.
 
-### 3. Configure Environment
-
-Edit `server/.env` if needed:
+## Configure (`server/.env`, or the container's `.env.whatsabot`)
 
 ```env
 PORT=5000
 CLIENT_URL=http://localhost:3000
 
+# Admin panel: login stays disabled until all three are set (no defaults, 32+ char secret)
 ADMIN_USERNAME=admin
-ADMIN_PASSWORD=admin123        ← CHANGE THIS!
-ADMIN_JWT_SECRET=changeme      ← CHANGE THIS!
+ADMIN_PASSWORD=
+ADMIN_JWT_SECRET=
 
+# Defaults for new users (editable later in the admin panel)
 DEFAULT_CREDITS=100
 MIN_DELAY_MS=3000
 MAX_DELAY_MS=8000
@@ -61,104 +48,50 @@ SAFE_HOURS_END=21
 AUTO_PAUSE_FAILURES=3
 COOLDOWN_MINUTES=5
 ```
+Scraper settings (`SCRAPER_FEED_URL`, `SCRAPER_CALLBACK_URL`, `SCRAPER_CALLBACK_KEY`) are optional.
 
----
+## Using it
 
-### 4. Run the App
+1. Open the app and click **Connect New WhatsApp**, then scan the QR code (WhatsApp → Linked devices).
+2. In the **Send** tab, pick recipients (click contacts on the left, type numbers, or upload a CSV with a `number`
+   column), write the message (`{{name}}` and CSV columns become per-person placeholders), choose **Now** or
+   **Later** (with an optional repeat), and send.
+3. **Logs** and **Dashboard** show what was sent. The admin panel is at `/admin`.
 
-Open **two terminals**:
+The server keeps the linked session, so scheduled messages are sent even when no browser is open.
 
-**Terminal 1 — Backend:**
-```bash
-cd server
-npm start
-```
-
-**Terminal 2 — Frontend:**
-```bash
-cd client
-npm start
-```
-
-Then open: **http://localhost:3000**
-
----
-
-## 📱 Usage
-
-1. Open http://localhost:3000
-2. Click **Connect WhatsApp**
-3. Scan the QR code with your phone's WhatsApp
-4. You're connected! Your contacts load automatically.
-
----
-
-## 🔧 Admin Panel
-
-Open: **http://localhost:3000/admin**
-
-Default credentials:
-- Username: `admin`
-- Password: `admin123`
-
-**Change these in `server/.env` before deploying!**
-
----
-
-## 📁 Project Structure
+## How it works
 
 ```
-whatsapp-app/
-  server/           ← Node.js + Express backend (port 5000)
-    index.js        ← Entry point
-    whatsapp.js     ← WhatsApp client manager
-    queue.js        ← Global outbox queue
-    routes.js       ← API endpoints
-    db.js           ← JSON file database
-    sessions/       ← Per-user data (auto-created)
-    data/           ← Global data (auto-created)
-    .env            ← Configuration
-
-  client/           ← React frontend (port 3000)
-    src/
-      pages/        ← Main screens
-      components/   ← Reusable components
-      context/      ← Global state
+client/      React app (CRA)               server/
+  Send, Logs, Dashboard, Admin               index.js       Express + Socket.io, serves client/build
+                                             whatsapp.js    Baileys sessions: connect, reconnect, QR, send
+                                             queue.js       persistent send queue + 1-minute scheduler
+                                             routes.js      REST API (user token / admin JWT)
+                                             db.js          SQLite (better-sqlite3): users, schedules, queue, tokens
+                                             scraper.js     optional import of messages from an external feed
+                                             csv.js         CSV reader/writer for the shared contacts file
 ```
 
----
+- **Storage:** SQLite at `server/data/whatsabot.db`, per-session WhatsApp logins in `server/sessions/<id>/auth/`.
+- **Sign-in:** each browser gets a random session token when it links a phone; it is sent with every request.
+  A session ID alone grants nothing. The admin panel uses a separate JWT login with a lockout after repeated failures.
+- **Queue:** messages are saved before sending, so a restart does not lose them. A message for an offline session
+  waits (up to 24 h) instead of failing.
 
-## 🛡️ Anti-Ban Features
+## Anti-ban measures
 
-- Random humanized delay between sends (3–8s by default)
-- Daily and hourly send limits per user
-- Auto-pause after consecutive failures with cooldown
-- Safe hours window (8AM–9PM by default)
-- Credit system prevents overuse
+- Random delay between sends (3–8 s by default) through one global queue
+- Per-run cap, auto-pause with a cool-down after consecutive failures
+- Credits: each user starts with 100, 1 credit per successful message, failed sends cost nothing
+- The admin panel can pause the queue, ban a user or change limits at any time
 
----
+Daily and hourly limits and the safe-hours window are stored per user and editable in the admin panel but are not
+enforced by the queue yet.
 
-## 💳 Credits
+## Ports
 
-- Each new user gets **100 credits** on first scan
-- **1 credit** deducted per successful message sent
-- Failed sends do **not** deduct credits
-- Admin can add credits to any user
-
----
-
-## ⚠️ Important Notes
-
-- Your **phone must stay connected to the internet** at all times
-- WhatsApp Web is run headlessly inside the app — no browser tab needed
-- Sessions are saved locally so you only scan QR **once**
-- This uses unofficial WhatsApp Web automation — use responsibly
-
----
-
-## 🔌 Ports
-
-| Service | Port |
-|---------|------|
-| Frontend | 3000 |
-| Backend | 5000 |
+| Service | Dev | Docker |
+|---|---|---|
+| whatsabot (API, sockets, built client) | 5000 (+ client dev server 3000) | 8058 |
+| parking permit app | 5100 | 8059 |

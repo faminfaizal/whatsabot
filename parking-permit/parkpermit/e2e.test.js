@@ -145,7 +145,7 @@ test('expiry path: one maintenance run expires, notifies client and group, and p
   await w.clientSays(PERMIT);
   w.db.prepare('UPDATE approval_log SET expires_at = ?').run(new Date(Date.now() - 1000).toISOString());
   const res = await w.maintenance.runOnce();
-  assert.deepEqual(res, { expired: 1, posted: 0, delivered: 1, purged: 1, strayFiles: 0 });
+  assert.deepEqual(res, { expired: 1, posted: 0, reminded: 0, delivered: 1, purged: 1, strayFiles: 0 });
   assert.match(w.toClient()[1].text, /has expired/);
   assert.match(w.toGroup().at(-1).text, /expired with no decision/);
   const late = await w.adminSays('APPROVE 1');

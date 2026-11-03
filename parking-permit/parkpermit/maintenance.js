@@ -72,7 +72,7 @@ function createMaintenance({ approvals, adminGroup, delivery, outDir, deleteGrou
   async function runOnce() {
     if (running) return { skipped: true };
     running = true;
-    const result = { expired: 0, posted: 0, delivered: 0, purged: 0, strayFiles: 0 };
+    const result = { expired: 0, posted: 0, reminded: 0, delivered: 0, purged: 0, strayFiles: 0 };
     const step = async (name, fn) => {
       try { return await fn(); }
       catch (e) { log.error(`[permit] maintenance step "${name}" failed:`, e.message); return 0; }
@@ -80,6 +80,7 @@ function createMaintenance({ approvals, adminGroup, delivery, outDir, deleteGrou
     try {
       result.expired = await step('expire', () => approvals.expireDue().length);
       result.posted = await step('post', () => adminGroup.postUnposted());
+      result.reminded = await step('remind', () => (adminGroup.remindPending ? adminGroup.remindPending() : 0));
       result.delivered = await step('deliver', () => delivery.deliverOutstanding());
       result.purged = await step('purge', purge);
       result.strayFiles = await step('stray files', sweepOrphanFiles);

@@ -182,3 +182,42 @@ test('stop() records the last moment online, so a quick restart does not alert',
   w.workflow.stop();
   assert.equal(w.toGroup().filter(s => /offline/.test(textOf(s))).length, 0);
 });
+
+// ── applicant STATUS / CANCEL and reminders, end to end ─
+test('applicant cancels: confirmation, ref-only note in the group, then the purge deletes the group summary', async () => {
+  const w = world();
+  await w.clientSays(PERMIT);
+  const summary = w.toGroup()[0];
+  await w.clientSays('STATUS');
+  assert.match(textOf(w.toClient().at(-1)), /Waiting for a decision/);
+  assert.equal(await w.clientSays('CANCEL'), true);
+  assert.match(textOf(w.toClient().at(-1)), /has been cancelled/);
+  const note = w.toGroup().at(-1);
+  assert.equal(textOf(note), '🚫 *PP-0001* was cancelled by the applicant. No action needed.');
+  assert.equal(w.workflow.approvals.getLog('PP-0001').status, 'CANCELLED');
+
+  // An approver who answers the old summary afterwards is told it was cancelled
+  await w.adminSays('APPROVE', summary.msg.key.id);
+  assert.ok(w.sent.some(s => /already cancelled/.test(textOf(s) || '')));
+  assert.equal(w.workflow.approvals.getLog('PP-0001').status, 'CANCELLED');
+
+  const res = await w.workflow.runMaintenance();
+  assert.equal(res.purged, 1);
+  assert.deepEqual(w.deletes().map(d => d.content.delete.id), [summary.msg.key.id], 'group summary deleted');
+  for (const p of PII) assert.ok(!w.dumpDb().includes(p), `"${p}" still in db`);
+  await w.clientSays('STATUS');
+  assert.match(textOf(w.toClient().at(-1)), /no permit requests on record/);
+});
+
+test('maintenance reminds the admin group once when a request is half-way to expiry', async () => {
+  const w = world();
+  await w.clientSays(PERMIT);
+  w.db.prepare('UPDATE approval_log SET created_at = ?, expires_at = ?').run(
+    new Date(Date.now() - 20 * 3600e3).toISOString(), new Date(Date.now() + 16 * 3600e3).toISOString());
+  const res = await w.workflow.runMaintenance();
+  assert.equal(res.reminded, 1);
+  const reminder = w.toGroup().find(s => /still waiting for a decision/.test(textOf(s)));
+  assert.ok(reminder);
+  for (const p of PII) assert.ok(!textOf(reminder).includes(p));
+  assert.equal((await w.workflow.runMaintenance()).reminded, 0, 'only once');
+});

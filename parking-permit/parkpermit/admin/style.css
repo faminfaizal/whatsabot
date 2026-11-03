@@ -130,6 +130,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
 .badge.APPROVED { color: var(--ok); }
 .badge.REJECTED { color: var(--bad); }
 .badge.EXPIRED { color: var(--muted); }
+.badge.CANCELLED { color: var(--muted); }
 .pager { margin-top: 12px; }
 .empty-row td { text-align: center; color: var(--muted); padding: 24px; }
 

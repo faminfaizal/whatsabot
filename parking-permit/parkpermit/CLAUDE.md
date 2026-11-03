@@ -7,7 +7,7 @@ number**, separate from whatsabot (it only borrows whatsabot's installed package
 3. The bot sends the applicant a PDF approval letter, the rejection reason, or an expiry notice.
 4. The applicant's PII is purged; a PII-free log is kept.
 
-Status: built and tested locally (152 tests, incl. real Chrome PDF renders). Remaining: on-server
+Status: built and tested locally (170 tests, incl. real Chrome PDF renders). Remaining: on-server
 verification with a test group and test phone (`tasks/todo.md` → task 10). Read `tasks/lessons.md` first.
 
 ## Environment (landmines)
@@ -32,6 +32,7 @@ verification with a test group and test phone (`tasks/todo.md` → task 10). Rea
 | `baileysAdapter.js` | Baileys ↔ whatsapp-web.js shapes: `wrapIncoming(msg)`, `sendText`, `sendFile`, `deleteMessage`, acks, `getChats`. |
 | `permitWorkflow.js` | `createPermitWorkflow({client, db, getSettings, outDir, renderPdf})` → `{handleMessage, onReady, stop, runMaintenance, approvals, letters}`. |
 | `settings.js` | `data/settings.json`: `get()` re-reads on change; `save(input)` validates + merges; `setImage(kind, path)`. |
+| `applicantCommands.js` | Applicant DMs `STATUS [n]` / `CANCEL [n]`: own requests only (matched by WhatsApp id), only while their details exist (before the purge). Cancel is atomic with approve/reject, sets status `CANCELLED` + notified, posts a ref-only note to the admin group; the purge then deletes the group summary. |
 | `limiter.js` | Sliding-window counter; used by `intake.js` for the daily cap (setting `max_requests_per_day`) and the 10-messages-a-minute flood guard. |
 | `pdf.js` | `createPdfRenderer({chromePath})` → `renderPdf(html) → Buffer`; `findChrome()`; `countPdfPages()`. |
 | `deps.js` | `load(name)`: normal require, else whatsabot's server `node_modules`. |
@@ -54,7 +55,9 @@ verification with a test group and test phone (`tasks/todo.md` → task 10). Rea
 ```
 PENDING ──approve──▶ APPROVED ─┐
    │    ──reject───▶ REJECTED ─┼─▶ client notified (WhatsApp ack ≥ 1) ─▶ purged
-   └──expires_at──▶ EXPIRED  ──┘       (or force-purge 7 days after decision)
+   ├──expires_at──▶ EXPIRED  ──┘       (or force-purge 7 days after decision)
+   └──applicant CANCEL──▶ CANCELLED ──▶ purged (marked notified at once)
+- At half of its time limit an undecided, posted request gets one reminder in the admin group (`approval_log.reminded_at`; ref + expiry only).
 ```
 - Ref numbers: `PP-0001`… Admins may type `1`, `0001`, `PP-0001` or `pp1` (`normalizeRef`).
 - First admin wins via an atomic `UPDATE … WHERE status='PENDING' AND expires_at > now`.
@@ -98,7 +101,8 @@ Requires Node 20+ (`node --test` discovery).
 - Every user/admin string in the letter HTML goes through `esc()`. `pdf.js` adds a CSP blocking scripts and all
   non-`data:` loads to every page it renders.
 - `permitWorkflow` keeps `bot_state.last_online` (heartbeat 60 s, set on stop); on reconnect after ≥10 min it tells the admin group the outage length (no applicant details).
-- `maintenance.runOnce()` order: expire → post → deliver → purge → stray-file sweep; steps isolated; no overlap.
+- `approvalDb` migrates older databases on start (rebuilds `approval_log` for the CANCELLED check and adds `reminded_at`). better-sqlite3 has foreign keys ON by default, so the rebuild switches them off temporarily.
+- `maintenance.runOnce()` order: expire → post → remind → deliver → purge → stray-file sweep; steps isolated; no overlap.
 - The admin API never returns `approval_requests` data or server file paths.
 - Add a test for every behaviour change. After any letter layout change, render a real PDF (letter.test.js does,
   with a tall map) and confirm it is still **one A4 page** — and look at it.

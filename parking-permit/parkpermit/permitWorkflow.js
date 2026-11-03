@@ -13,6 +13,7 @@ const createApprovalDb = require('./approvalDb');
 const { createIntake } = require('./intake');
 const { createAdminGroup, logGroups } = require('./adminGroup');
 const { createApprovalListener } = require('./approvalListener');
+const { createApplicantCommands } = require('./applicantCommands');
 const { createLetterService } = require('./letter');
 const { createDelivery, createAckWaiter } = require('./delivery');
 const { createMaintenance } = require('./maintenance');
@@ -60,6 +61,11 @@ function createPermitWorkflow({ client, db, getSettings, outDir, renderPdf, log 
     onCreated: ref => adminGroup.postRequest(ref),
     getMaxPerDay, now,
   });
+  const commands = createApplicantCommands({
+    approvals, log, now,
+    send: (to, text) => client.sendText(to, text),
+    onCancelled: ref => adminGroup.noteCancelled(ref),
+  });
   const listener = createApprovalListener({
     approvals, log, getGroupId,
     getApprovers: () => getSettings().admin_approvers,
@@ -75,7 +81,7 @@ function createPermitWorkflow({ client, db, getSettings, outDir, renderPdf, log 
   // Returns true if the message was a permit DM or an admin command. Never throws.
   async function handleMessage(msg) {
     try {
-      return (await intake.handle(msg)) || (await listener.handle(msg));
+      return (await intake.handle(msg)) || (await commands.handle(msg)) || (await listener.handle(msg));
     } catch (e) {
       log.error('[permit] handling a message failed:', e.message);   // message text never logged
       return false;

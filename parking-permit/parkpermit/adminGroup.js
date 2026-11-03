@@ -95,7 +95,33 @@ function createAdminGroup({ approvals, send, getGroupId, log = console }) {
     return posted;
   }
 
-  return { postRequest, postUnposted };
+  // Nudges the group about requests that passed half of their time with no decision (once each).
+  // Text carries the ref no. and expiry only. Returns the number of reminders sent.
+  async function remindPending() {
+    const gid = groupId();
+    if (!gid) return 0;
+    let sent = 0;
+    for (const { ref_no: ref, expires_at: expires } of approvals.listNeedingReminder()) {
+      const n = shortNo(ref);
+      try {
+        await send(gid, `⏰ *${ref}* is still waiting for a decision. It expires ${formatDateTimeMYT(expires)}.
+Reply to its message, or type *APPROVE ${n}* / *REJECT ${n} reason*.`);
+        approvals.markReminded(ref);
+        sent++;
+      } catch (e) { log.error(`[permit] reminder for ${ref} failed:`, e.message); }
+    }
+    return sent;
+  }
+
+  // Tells the group an applicant withdrew a request (ref no. only). Best effort.
+  async function noteCancelled(ref) {
+    const gid = groupId();
+    if (!gid) return false;
+    try { await send(gid, `🚫 *${ref}* was cancelled by the applicant. No action needed.`); return true; }
+    catch (e) { log.error(`[permit] cancel note for ${ref} failed:`, e.message); return false; }
+  }
+
+  return { postRequest, postUnposted, remindPending, noteCancelled };
 }
 
 // One-off helper: logs every group the bot is in, so you can copy the admin group's ID.

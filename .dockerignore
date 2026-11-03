@@ -11,10 +11,5 @@ parking-permit
 docker-compose.yml
 Dockerfile
 *.md
-# accidental shell-redirect leftovers
-server/{
-server/{routes,data,sessions}
-server/console.log('Installed
-server/console.error(e.message))
-server/db - Copy.js
+server/*.test.js
 server/cleanup.js

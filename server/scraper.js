@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const { v4: uuidv4 } = require('uuid');
 const db = require('./db');
+const { parseCsv } = require('./csv');
 
 // Feed/callback settings are read on every run, so a URL changed from the admin page takes effect
 const CONTACTS_PATH = path.join(__dirname, 'data', 'local_contacts.csv');
@@ -12,16 +13,14 @@ const CONTACTS_PATH = path.join(__dirname, 'data', 'local_contacts.csv');
 
 function loadContacts() {
   if (!fs.existsSync(CONTACTS_PATH)) return {};
-  const csv = fs.readFileSync(CONTACTS_PATH, 'utf8');
-  const lines = csv.trim().split(/\r?\n/);
-  const headers = lines[0].split(',').map(h => h.trim().replace(/^\uFEFF/, '').toLowerCase());
+  const [headerRow = [], ...records] = parseCsv(fs.readFileSync(CONTACTS_PATH, 'utf8'));
+  const headers = headerRow.map(h => h.toLowerCase());
   const nameIdx = headers.indexOf('name');
   const numberIdx = headers.indexOf('number');
   if (nameIdx === -1 || numberIdx === -1) return {};
 
   const map = {};
-  lines.slice(1).forEach(line => {
-    const vals = line.split(',').map(v => v.trim());
+  records.forEach(vals => {
     const name = vals[nameIdx];
     const number = vals[numberIdx];
     if (name && number) map[name.toLowerCase()] = number;
