@@ -1,0 +1,129 @@
+# CLAUDE.md: AlphaBot
+
+A WhatsApp bot that lets approved staff query the network APIs (OLT/ONT, AGG, Metro) from WhatsApp.
+- Phase 1: text commands (`MENU`, `OLT VERSION <olt>`, …).
+- Phase 2: natural-language questions, answered by a local LLM through an MCP server.
+
+Admins approve sign-ups and watch an activity and audit dashboard.
+
+**Status: planned, not built yet.**
+- The rules are in the constitution, `.specify/memory/constitution.md`. The agreed design is in `docs/PLAN.md`.
+- Update `PLAN.md` when a decision changes. Changing a decision that the constitution fixes needs an amendment: a written rationale, the user's approval and a version bump.
+- Fill in the Commands section below as modules land.
+
+Where documents disagree, this order wins:
+1. `/home/amin/whatapps/CLAUDE.md`, the workspace security policy
+2. the constitution
+3. this file
+4. `docs/PLAN.md`
+5. feature specs
+
+## Where it runs
+- Part of the whatsabot repo (`whatsabot/alphabot/`, next to `parking-permit/`).
+- Service `alphabot` in the root `docker-compose.yml` serves the admin page at http://10.49.39.144:8061 (container port 5200), bound to that IP only.
+- **Server:** Ubuntu 22.04 at 10.49.39.144 with Docker 29. It **has internet**, so npm and apt work.
+  - `amin` is not in the `docker` group, so use `sudo docker …`.
+  - **Host Node is v12**: never run the app or its tests on the host. Use a `node:22` container.
+- **Own WhatsApp number**, with its own login folder (`/data/auth` in volume `alphabot_data`). Never point it at a whatsabot or parking-permit session: two processes on one login kick each other off (`connectionReplaced`).
+- **MySQL 9.3**, a shared server: container 192.100.0.6, reached at `10.49.39.144:3306` over TLS with a pinned CA.
+  - Databases: `alphabot` (app data) and `alphabot_audit` (append-only audit).
+  - Accounts:
+    - `alphabot_app`, for the running bot: only `SELECT`/`INSERT` on `alphabot_audit`, plus `EXECUTE` on `purge_older_than`
+    - `alphabot_migrate`, for migrations only
+  - `deploy/mysql-setup.sql` creates the databases and accounts; a MySQL admin runs it once.
+- **Env files:** `.env.alphabot` and `.env.alphabot-migrate` sit at the repo root. They are gitignored; `.example` copies are committed. The migrate credentials never go into the running container.
+
+## Upstream APIs
+All are FastAPI and all are **unauthenticated**. Each spec is at `http://10.49.39.144:<port>/openapi.json`.
+
+| Port | API | Use |
+|---|---|---|
+| 5505 | AMCC (Huawei/ZTE/FiberHome/Nokia OLT, ONT, interfaces) | MVP: Huawei OLT/ONT reads |
+| 5507 | AGG (Huawei/ZTE aggregation) | MVP |
+| 5514 | METRO ALPHALAB (Nokia/Huawei metro) | MVP |
+| 5510–5513 | ZTE / Huawei / FiberHome / Nokia SNMP | later, added from the dashboard |
+| 5503, 5506, 5515 | NE-I backend, IBSE, TCONT Nokia port | not planned: they include credential, `cut` and `shutdown` endpoints |
+| 5501, 5502, 5504 | login, CPE inventory, user admin apps | not for the bot |
+
+## Rules for changes (security invariants; each one needs a test)
+- **Read-only.**
+  - The executor sends GET only.
+  - A hard path denylist refuses a path even if an admin configured it. It covers `delete`, `refresh`, `password`, `credential`, `mac-delete`, `flush-sn`, `release-sn`, `cut`, `shutdown` and similar.
+  - The method alone is not a safety check: some GETs on these APIs change devices (`7-mac-delete`, `flush-sn`).
+- **URLs** come only from an `upstreams` base URL plus a command's path template.
+  - Params are validated by type or allowed list, then `encodeURIComponent`'d.
+  - Reject `..`, `/`, `%`, `?`, `#`, whitespace and control characters.
+  - Never let user or LLM text choose a host or URL.
+- **Authorization** is by the user's role, checked in code (router, executor, MCP), never by the LLM.
+- **Replies:** run `redact()` on everything sent to WhatsApp, LLM answers included. Never echo upstream errors; reply with a request ref that maps to the audit row.
+- **Audit:**
+  - Every user and admin action writes an audit row.
+  - No code path updates or deletes `alphabot_audit.audit_log`. Retention runs only through `purge_older_than()` (90 days minimum).
+  - Keep the hash chain verifiable.
+- **Identity:** the sender's identity comes from WhatsApp (`remoteJid`, or `senderPn` for `@lid`), never from message text.
+  - Unknown numbers get one reply per 24 h. The throttle is in memory and resets on restart.
+  - Groups are ignored, except the configured admin group.
+- **State:** runtime state lives in process memory, and durable state lives in MySQL. Each feature plan classifies every new piece of state as one or the other.
+  - In memory:
+    - rate-limit and lockout counters
+    - the unknown-number and `JOIN` throttles
+    - admin sessions (token hash only)
+    - per-device locks and cooldowns
+    - caches
+    - pending-approval correlation
+    - the phase 2 LLM queue and context
+  - Every in-memory structure has a maximum size and TTL eviction.
+  - Losing in-memory state on restart fails closed: admins log in again, limits restart from zero, and no one gains access.
+  - Durable in MySQL: users, roles, registrations, the command catalog and upstreams, admins and their TOTP secrets, settings, and the audit log.
+  - Exactly one bot instance runs.
+- **No PII in stdout logs.** Log request refs and mask phones (`+60••••6789`). Add or extend the log-scanning test with every new log line.
+- **MySQL:**
+  - prepared statements only (`execute`), with `multipleStatements: false`
+  - timestamps as `DATETIME(3)` in UTC
+  - schema changes go in new numbered files in `migrations/`; never edit an applied one
+- **Admin API:**
+  - session cookie (HttpOnly, SameSite=Strict), plus `X-Requested-With` and a same-origin `Origin` on writes
+  - TOTP is mandatory
+  - responses never include secrets, hashes or server file paths
+- **Admin page:** JAMStack static files (HTML and plain ES-module JS, no framework), served from the same origin as the JSON admin API.
+  - Tailwind CSS is the only build step. The pinned Tailwind CLI compiles it in a Docker build stage.
+  - Class names are complete literal strings, never concatenated.
+  - No CDN, and no inline script or style (strict CSP).
+  - Untrusted data is rendered with `textContent`, never `innerHTML`.
+- Add a test for every behaviour change.
+
+## Reuse from parking-permit
+Copy from `../parking-permit/parkpermit/` and adapt. Never `require` from `parking-permit/`; sharing code inside `alphabot/`, such as the phase 2 `core/`, is fine. The patterns to copy:
+- `connection.js` and `baileysAdapter.js`
+- the security headers, `safeEqual` and login lockout in `server.js`
+- the template parsing in `intake.js`
+- the admin-group approval flow in `adminGroup.js` and `approvalListener.js`
+
+Read its `tasks/lessons.md` first: in-flight guards for work with two triggers, fallbacks for WhatsApp ID formats, and no `rm` with a shell-variable path.
+
+## Spec Kit
+Spec Kit lives in this folder (`.specify/`, `specs/`). The flow is `specify → clarify → plan → tasks → analyze → implement`.
+- Every `plan.md` passes the Constitution Check, including the state classification table.
+- `tasks.md` labels human-run steps `[OPERATOR]`: deploys, migrations against real databases, `mysql-setup.sql`, QR linking and on-server checks. The agent prepares these steps and does not run them.
+- The agent may start the throwaway test containers below without asking. Every other `sudo` command needs the user's approval each time.
+
+## Commands (planned; update as built)
+```sh
+cd /home/amin/whatapps/whatsabot
+sudo docker compose up -d --build alphabot      # [OPERATOR] build + start
+sudo docker compose run --rm alphabot-migrate   # [OPERATOR] apply migrations (profile `tools`, .env.alphabot-migrate)
+sudo docker logs --tail 100 -f alphabot         # logs (sudo: ask first)
+# unit tests in node:22 (host Node is v12); packages go in a named volume, not the repo folder
+sudo docker run --rm -v "$PWD/alphabot/bot":/app -v alphabot_test_modules:/app/node_modules -w /app \
+  node:22-bookworm-slim sh -c 'npm ci --no-audit --no-fund && node --test'
+```
+DB tests run against a throwaway `mysql:9.3` container (`npm run test:db`, to be added), never the shared server. That container uses a private Docker network and publishes no host port.
+
+## Phase 2 notes
+- `alphabot-mcp` is on the internal network only and has no DB account. On every tool call it re-checks a short-lived signed caller token (user and role).
+- `alphabot-ollama` runs on CPU only: Xeon E5-2650 v2, AVX but **no AVX2**, no GPU. It will be slow, so keep prompts small:
+  - pre-select at most 8 role-allowed tools
+  - at most 3 tool calls
+  - 5 min timeout
+- Pick the model from the `bench/` results.
+- The LLM queue and conversation context (last 6 turns, 30 min) live in memory.
