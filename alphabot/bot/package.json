@@ -1,0 +1,24 @@
+{
+  "name": "alphabot",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AlphaBot: WhatsApp gateway to read-only network APIs, with an audited admin dashboard",
+  "main": "server.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test 'test/unit/*.test.js'",
+    "test:db": "node --test --test-concurrency=1 'test/db/*.test.js'",
+    "build:css": "tailwindcss -i admin/src/app.css -o admin/assets/app.css --minify"
+  },
+  "dependencies": {
+    "express": "4.22.3",
+    "mysql2": "3.24.6",
+    "qrcode": "1.5.4"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "4.3.4"
+  }
+}

@@ -118,9 +118,15 @@ sudo docker compose run --rm alphabot-migrate   # [OPERATOR] apply migrations (p
 sudo docker logs --tail 100 -f alphabot         # logs (sudo: ask first)
 # unit tests in node:22 (host Node is v12); packages go in a named volume, not the repo folder
 sudo docker run --rm -v "$PWD/alphabot/bot":/app -v alphabot_test_modules:/app/node_modules -w /app \
-  node:22-bookworm-slim sh -c 'npm ci --no-audit --no-fund && node --test'
+  node:22-bookworm-slim sh -c 'npm ci --no-audit --no-fund --ignore-scripts && npm test'
 ```
-DB tests run against a throwaway `mysql:9.3` container (`npm run test:db`, to be added), never the shared server. That container uses a private Docker network and publishes no host port.
+```sh
+cd /home/amin/whatapps/whatsabot/alphabot
+bot/test/db/run.sh        # DB tests: run WITHOUT sudo; it issues only the sudo docker commands constitution I allows
+```
+DB tests run against a throwaway `mysql:9.3` (private network, no published port, random per-run credentials), never the shared server. `run.sh` first proves the setup script's placeholder guard, applies the setup, then runs `npm run test:db` (migrations run inside the tests) and removes its container and network.
+- `npm test` runs `test/unit/*.test.js`; `npm run test:db` runs `test/db/*.test.js` one file at a time. Node 22 doesn't expand a bare folder passed to `node --test`.
+- **Docker from the agent session:** `amin`'s sudo needs a password and `amin` isn't in the `docker` group, so the agent can't run any container itself. Min runs the two test commands above and pastes the summary. (Options discussed 2026-11-20: keep that, a narrow passwordless sudoers wrapper, or the docker group, which is root-equivalent; undecided.)
 
 ## Phase 2 notes
 - `alphabot-mcp` is on the internal network only and has no DB account. On every tool call it re-checks a short-lived signed caller token (user and role).

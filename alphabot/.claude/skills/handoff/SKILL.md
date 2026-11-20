@@ -104,7 +104,7 @@ The usual test command, for **Verify first**:
 
 ```bash
 sudo docker run --rm -v /home/amin/whatapps/whatsabot/alphabot/bot:/app -v alphabot_test_modules:/app/node_modules \
-  -w /app node:22-bookworm-slim sh -c 'npm ci --no-audit --no-fund && node --test'
+  -w /app node:22-bookworm-slim sh -c 'npm ci --no-audit --no-fund --ignore-scripts && npm test'
 ```
 
 Use absolute dates, never "yesterday".

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Set up your authenticator · AlphaBot</title>
+  <link rel="stylesheet" href="assets/app.css">
+  <script type="module" src="js/enrol.js"></script>
+</head>
+<body class="min-h-screen bg-ab-page text-ab-ink antialiased">
+  <main class="mx-auto max-w-md px-4 py-16">
+    <h1 class="text-2xl font-semibold">Set up your authenticator</h1>
+    <p class="mt-1 text-sm text-ab-muted">Every sign-in needs a code from an authenticator app, such as Google Authenticator or Microsoft Authenticator.</p>
+
+    <section id="setup" class="mt-6 space-y-4 rounded-lg border border-ab-border bg-ab-surface p-6" aria-labelledby="step1" hidden>
+      <h2 id="step1" class="font-semibold">1. Add AlphaBot to your app</h2>
+      <p class="text-sm text-ab-muted">Scan this QR code with the app.</p>
+      <img id="qr" alt="QR code to add AlphaBot to your authenticator app" width="200" height="200"
+        class="mx-auto block h-52 w-52 bg-ab-surface">
+      <p class="text-sm text-ab-muted">Can't scan it? Choose to enter a setup key in the app, and type this key for account <span id="account" class="font-medium text-ab-ink"></span>:</p>
+      <p><code id="manual-key" class="block break-words rounded-md border border-ab-border bg-ab-page px-3 py-2 text-center font-mono text-lg tracking-wider text-ab-ink"></code></p>
+    </section>
+
+    <form id="enrol-form" class="mt-6 space-y-4 rounded-lg border border-ab-border bg-ab-surface p-6" novalidate hidden>
+      <h2 class="font-semibold">2. Confirm with a code</h2>
+      <div>
+        <label for="code" class="block text-sm font-medium">The 6-digit code the app shows now</label>
+        <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}"
+          maxlength="6" required
+          class="mt-1 block w-full rounded-md border border-ab-border bg-ab-surface px-3 py-2 font-mono tracking-widest text-ab-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">
+      </div>
+      <button type="submit"
+        class="w-full rounded-md bg-ab-accent px-4 py-2 font-semibold text-ab-on-accent hover:bg-ab-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2 disabled:opacity-60">Confirm</button>
+    </form>
+
+    <div id="alert" role="alert" class="mt-4 rounded-md bg-ab-error-bg px-3 py-2 text-sm text-ab-error" hidden></div>
+    <p id="restart" class="mt-4 text-sm" hidden>
+      This step ends 10 minutes after you sign in. If it has ended,
+      <a href="index.html" class="font-medium text-ab-accent underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">sign in again</a>.
+    </p>
+  </main>
+</body>
+</html>

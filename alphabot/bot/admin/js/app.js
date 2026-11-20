@@ -1,0 +1,51 @@
+// App shell: who is signed in (GET /api/me), tab navigation, and a 401 anywhere returns to sign-in.
+import { get } from './api.js';
+import { byId, showError } from './dom.js';
+
+const alert = byId('alert');
+
+// WAI-ARIA tabs pattern: Left/Right move between tabs (wrapping), Home/End jump to the ends; the selected tab is
+// the only one in the tab order. Selecting a tab shows its panel and hides the others.
+function setupTabs(list) {
+  const tabs = [...list.querySelectorAll('[role="tab"]')];
+  const select = tab => {
+    for (const t of tabs) {
+      const on = t === tab;
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+      t.tabIndex = on ? 0 : -1;
+      byId(t.getAttribute('aria-controls')).hidden = !on;
+    }
+    tab.focus();
+  };
+  list.addEventListener('keydown', event => {
+    const i = tabs.indexOf(document.activeElement);
+    if (i < 0) return;
+    let next = null;
+    if (event.key === 'ArrowRight') next = tabs[(i + 1) % tabs.length];
+    else if (event.key === 'ArrowLeft') next = tabs[(i - 1 + tabs.length) % tabs.length];
+    else if (event.key === 'Home') next = tabs[0];
+    else if (event.key === 'End') next = tabs[tabs.length - 1];
+    if (!next) return;
+    event.preventDefault();
+    select(next);
+  });
+  for (const t of tabs) t.addEventListener('click', () => select(t));
+}
+
+async function init() {
+  const me = await get('/api/me');
+  if (me.status === 401) {
+    window.location.assign('index.html');
+    return;
+  }
+  if (!me.ok) {
+    showError(alert, me);
+    return;
+  }
+  byId('username').textContent = me.data.username;
+  byId('role').textContent = me.data.role;
+  byId('who').hidden = false;
+}
+
+setupTabs(document.querySelector('[role="tablist"]'));
+init();

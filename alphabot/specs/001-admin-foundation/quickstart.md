@@ -9,7 +9,7 @@ Contracts: [admin-api.md](contracts/admin-api.md), [operator.md](contracts/opera
 ```sh
 cd /home/amin/whatapps/whatsabot/alphabot
 sudo docker run --rm -v "$PWD/bot":/app -v alphabot_test_modules:/app/node_modules -w /app \
-  node:22-bookworm-slim sh -c 'npm ci --no-audit --no-fund && node --test test/unit'
+  node:22-bookworm-slim sh -c 'npm ci --no-audit --no-fund --ignore-scripts && npm test'
 ```
 
 Expect all suites to pass, including:
@@ -30,7 +30,7 @@ Expect all suites to pass, including:
 cd /home/amin/whatapps/whatsabot/alphabot
 bot/test/db/run.sh   # no sudo for the script; it issues only the sudo docker commands listed in tasks.md T022:
                      # private network, mysql:9.3 (--rm, no published port), a mysql client container for the setup SQL,
-                     # node:22 running npm ci + node --test test/db (migrations run inside the tests), then stop + network rm
+                     # node:22 running npm ci + npm run test:db (migrations run inside the tests), then stop + network rm
 ```
 
 Expect:

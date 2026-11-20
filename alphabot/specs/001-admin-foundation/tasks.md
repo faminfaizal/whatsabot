@@ -22,7 +22,7 @@ description: "Task list for feature 001 admin-foundation"
 ## Path conventions
 
 - All paths are relative to `alphabot/` unless they start with `/` or `../` (the whatsabot repo root).
-- **Unit tests**: `sudo docker run --rm -v "$PWD/bot":/app -v alphabot_test_modules:/app/node_modules -w /app node:22-bookworm-slim sh -c 'npm ci --no-audit --no-fund && node --test test/unit'`
+- **Unit tests**: `sudo docker run --rm -v "$PWD/bot":/app -v alphabot_test_modules:/app/node_modules -w /app node:22-bookworm-slim sh -c 'npm ci --no-audit --no-fund --ignore-scripts && npm test'`
 - **DB tests**: `bot/test/db/run.sh`, run **without** sudo. It calls only the docker commands listed in T022 (quickstart §2).
 
 ---
@@ -31,19 +31,19 @@ description: "Task list for feature 001 admin-foundation"
 
 **Purpose**: project skeleton and tooling.
 
-- [ ] T001 Create the folder skeleton from plan.md "Source Code": `bot/lib/`, `bot/migrations/`, `bot/admin/{js,src,assets}/`, `bot/test/{unit,db,helpers,fixtures}/`, `deploy/`, `docs/`. Add `bot/.gitignore` covering `node_modules/`, `admin/assets/app.css` and `test/.tmp/`.
-- [ ] T002 Create `bot/package.json`: private, `"engines": {"node": ">=22"}`, CommonJS. Scripts:
-  - `test`: `node --test test/unit`
-  - `test:db`: `node --test test/db`
+- [X] T001 Create the folder skeleton from plan.md "Source Code": `bot/lib/`, `bot/migrations/`, `bot/admin/{js,src,assets}/`, `bot/test/{unit,db,helpers,fixtures}/`, `deploy/`, `docs/`. Add `bot/.gitignore` covering `node_modules/`, `admin/assets/app.css` and `test/.tmp/`.
+- [X] T002 Create `bot/package.json`: private, `"engines": {"node": ">=22"}`, CommonJS. Scripts:
+  - `test`: `node --test 'test/unit/*.test.js'` (Node 22 doesn't expand a bare folder)
+  - `test:db`: `node --test --test-concurrency=1 'test/db/*.test.js'`
   - `build:css`: `tailwindcss -i admin/src/app.css -o admin/assets/app.css --minify`
 
   Runtime dependencies `express` 4, `mysql2` 3 and `qrcode` 1.5, and dev dependency `@tailwindcss/cli` 4, all at exact versions released at least 14 days ago (research R2).
   Generate `bot/package-lock.json` with `npm install` in a `node:22-bookworm-slim` container. **Ask Min first**: `npm install` is outside the standing test authorisation, which covers `npm ci`.
-- [ ] T003 [P] Create `bot/.dockerignore` (node_modules, test, `.tmp`, `*.md`, `.git*`).
-- [ ] T004 [P] Create test helpers:
+- [X] T003 [P] Create `bot/.dockerignore` (node_modules, test, `.tmp`, `*.md`, `.git*`).
+- [X] T004 [P] Create test helpers:
   - `bot/test/helpers/clock.js`: an injectable fake clock with `now()` and `advance(ms)`
   - `bot/test/helpers/captureLog.js`: captures everything written through `log.js`, for scans
-- [ ] T005 [P] Write `bot/test/unit/log.test.js`, then implement `bot/lib/log.js`:
+- [X] T005 [P] Write `bot/test/unit/log.test.js`, then implement `bot/lib/log.js`:
   - an `[alphabot]` prefix
   - `info`, `warn` and `error` take a message plus a request ref only, never objects or bodies
   - `maskPhone('+60123456789') === '+60••••6789'` (constitution VII)
@@ -57,62 +57,62 @@ description: "Task list for feature 001 admin-foundation"
 
 **⚠️ CRITICAL**: no user story work starts until this phase is done.
 
-- [ ] T006 [P] Write `bot/test/unit/boundedMap.test.js`:
+- [X] T006 [P] Write `bot/test/unit/boundedMap.test.js`:
   - cap enforced, oldest evicted first
   - TTL expiry, both lazily and through `sweep()`
   - `onEvict` called with the reason (`ttl` or `cap`)
   - 100,000 distinct inserts never exceed the cap (SC-008)
   - the sweep timer is `unref`'d
-- [ ] T007 [P] Implement `bot/lib/boundedMap.js` to pass T006 (research R11).
-- [ ] T008 [P] Write `bot/test/unit/requestRef.test.js`, then implement `bot/lib/requestRef.js`: `A-` followed by 6 Crockford base32 characters from `crypto.randomInt` (R12; `data-model.md` audit_log.request_id).
-- [ ] T009 [P] Write `bot/test/unit/passwords.test.js`:
+- [X] T007 [P] Implement `bot/lib/boundedMap.js` to pass T006 (research R11).
+- [X] T008 [P] Write `bot/test/unit/requestRef.test.js`, then implement `bot/lib/requestRef.js`: `A-` followed by 6 Crockford base32 characters from `crypto.randomInt` (R12; `data-model.md` audit_log.request_id).
+- [X] T009 [P] Write `bot/test/unit/passwords.test.js`:
   - the policy rejects passwords shorter than 12 or longer than 128 characters, the username, and every entry on the defaults list (FR-009)
   - the stored format is `scrypt$15$8$1$…` and round-trips
   - a wrong password fails
   - `verifyDummy()` runs a real scrypt
   - comparisons are constant-time
-- [ ] T010 Implement `bot/lib/passwords.js` to pass T009 (R3; `data-model.md` admins.password_hash).
-- [ ] T011 [P] Write `bot/test/unit/secretBox.test.js`:
+- [X] T010 Implement `bot/lib/passwords.js` to pass T009 (R3; `data-model.md` admins.password_hash).
+- [X] T011 [P] Write `bot/test/unit/secretBox.test.js`:
   - encrypt and decrypt round-trip
   - the format is `v1.<iv>.<tag>.<ct>`
   - decryption fails with a different AAD (admin id), a different `BOT_SECRET`, or a tampered tag
-- [ ] T012 Implement `bot/lib/secretBox.js` (HKDF-SHA256 then AES-256-GCM, R5; `data-model.md` admins.totp_secret_enc).
-- [ ] T013 [P] Write `bot/test/unit/config.test.js`:
+- [X] T012 Implement `bot/lib/secretBox.js` (HKDF-SHA256 then AES-256-GCM, R5; `data-model.md` admins.totp_secret_enc).
+- [X] T013 [P] Write `bot/test/unit/config.test.js`:
   - start is refused for a missing or invalid `BOT_ADMIN_USER` or a weak `BOT_ADMIN_PASSWORD`, but only when bootstrap is needed (FR-002)
   - start is always refused for a `BOT_SECRET` under 32 bytes, a missing `DB_CA_FILE`, or a missing or invalid `ADMIN_ORIGIN`
   - error messages name the setting, never its value
-- [ ] T014 Implement `bot/lib/config.js` to pass T013 (data-model.md "Env"). It uses `passwords.policy`.
-- [ ] T015 [P] Write `bot/test/unit/auditChain.test.js`:
+- [X] T014 Implement `bot/lib/config.js` to pass T013 (data-model.md "Env"). It uses `passwords.policy`.
+- [X] T015 [P] Write `bot/test/unit/auditChain.test.js`:
   - byte-exact canonical v1 strings for fixed rows, including NULLs (`-1:`) and multibyte UTF-8 lengths
   - the genesis `prev_hash`
   - `verify()` returns `intact`; an edited field is reported as `hash` at the first, a middle and the last row; a re-hashed edit is reported as `link` at the next row (SC-004)
   - a first row whose `prev_hash` matches the latest `audit_purged.detail.boundary_prev_hash` is accepted
-- [ ] T016 Implement `bot/lib/auditChain.js` to pass T015 (research R10; field order from `data-model.md` audit_log).
-- [ ] T017 Write `bot/test/unit/db.test.js`, then implement `bot/lib/db.js`:
+- [X] T016 Implement `bot/lib/auditChain.js` to pass T015 (research R10; field order from `data-model.md` audit_log).
+- [X] T017 Write `bot/test/unit/db.test.js`, then implement `bot/lib/db.js`:
   - a mysql2/promise pool of 10 with `multipleStatements: false` and `timezone: 'Z'`
   - TLS through `ssl: { ca }` read from `DB_CA_FILE`, refusing to start without it
   - `createPool({ ssl })` accepts an injected `ssl`, used by tests
   - `withTransaction(fn)`
   - `execute` only (R15)
-- [ ] T018 Write `bot/migrations/001_init.sql` with statements separated by `--;;` lines: `schema_migrations`, `admins` and `settings`, plus the seed `audit_retention_days = '365'`.
+- [X] T018 Write `bot/migrations/001_init.sql` with statements separated by `--;;` lines: `schema_migrations`, `admins` and `settings`, plus the seed `audit_retention_days = '365'`.
   - Columns, types, collation and indexes are exactly as `data-model.md` defines them: admins.id, admins.username (UNIQUE, `utf8mb4_bin`), admins.role, admins.status, admins.password_hash, admins.must_change_password, admins.otp_expires_at, admins.totp_secret_enc, admins.totp_last_step, admins.session_version, admins.last_login_at, admins.created_at, admins.updated_at, admins.created_by, settings.name, settings.value, settings.updated_at, schema_migrations.version, schema_migrations.checksum, schema_migrations.applied_at.
-- [ ] T019 Write `bot/migrations/002_audit.sql`: `alphabot_audit.audit_log` with columns exactly as `data-model.md` defines audit_log.id, audit_log.ts, audit_log.request_id, audit_log.actor_type, audit_log.actor_id, audit_log.event, audit_log.target, audit_log.client_ip, audit_log.command, audit_log.params, audit_log.upstream, audit_log.http_status, audit_log.latency_ms, audit_log.bytes, audit_log.result, audit_log.detail, audit_log.prev_hash and audit_log.hash, plus the indexes `(ts)`, `(request_id)` and `(event, ts)`. Every column must exist now, because the table is append-only and the hash format (R10) covers all of them.
-- [ ] T020 Write `bot/test/unit/migrate.test.js`, then implement `bot/migrate.js` (R14). It exports `run(config)` for the DB test harness (T022), and its CLI entry calls the same `run()`:
+- [X] T019 Write `bot/migrations/002_audit.sql`: `alphabot_audit.audit_log` with columns exactly as `data-model.md` defines audit_log.id, audit_log.ts, audit_log.request_id, audit_log.actor_type, audit_log.actor_id, audit_log.event, audit_log.target, audit_log.client_ip, audit_log.command, audit_log.params, audit_log.upstream, audit_log.http_status, audit_log.latency_ms, audit_log.bytes, audit_log.result, audit_log.detail, audit_log.prev_hash and audit_log.hash, plus the indexes `(ts)`, `(request_id)` and `(event, ts)`. Every column must exist now, because the table is append-only and the hash format (R10) covers all of them.
+- [X] T020 Write `bot/test/unit/migrate.test.js`, then implement `bot/migrate.js` (R14). It exports `run(config)` for the DB test harness (T022), and its CLI entry calls the same `run()`:
   - the `--;;` splitter keeps procedure bodies intact
   - a SHA-256 checksum per file, refusing if an applied file changed
   - output lines `applied <v>` / `skip <v>` / `ok`, exit 0 or 1, and no credentials or paths in the output
   - DDL through `query()`, as constitution VII's migration exception allows (v1.0.3)
   - reads `MIGRATE_USER`, `MIGRATE_PASSWORD`, `DB_HOST`, `DB_PORT` and `DB_CA_FILE`
-- [ ] T021 Write `deploy/mysql-setup.sql` per contracts/operator.md §1:
+- [X] T021 Write `deploy/mysql-setup.sql` per contracts/operator.md §1:
   - the first statement is the guard `DO __STEP0_CLIENT_HOST__, __APP_PASSWORD__, __MIGRATE_PASSWORD__;`
   - both databases (`utf8mb4`)
   - `alphabot_app` and `alphabot_migrate` with `REQUIRE SSL` and exactly the grants listed
   - idempotent (`IF NOT EXISTS`)
-- [ ] T022 Write `bot/test/db/run.sh` (quickstart §2). The script itself runs **without** sudo (constitution I). The only privileged commands it may issue are:
+- [X] T022 Write `bot/test/db/run.sh` (quickstart §2). The script itself runs **without** sudo (constitution I). The only privileged commands it may issue are:
   - `sudo docker network create alphabot-test-<random>`, and `sudo docker network rm` of that same network in a `trap` that always runs
   - `sudo docker run -d --rm --name alphabot-test-mysql-<random> --network <that network> mysql:9.3` (no `-p`), and `sudo docker stop` of that same container in the `trap`, which removes it because of `--rm`
   - `sudo docker run --rm -i --network <that network> mysql:9.3 mysql …` as a client container to wait for readiness and to apply the setup SQL as root, through stdin
-  - `sudo docker run --rm --network <that network> -v "$PWD/bot":/app -v alphabot_test_modules:/app/node_modules -w /app node:22-bookworm-slim sh -c 'npm ci --no-audit --no-fund && node --test test/db'`
+  - `sudo docker run --rm --network <that network> -v "$PWD/bot":/app -v alphabot_test_modules:/app/node_modules -w /app node:22-bookworm-slim sh -c 'npm ci --no-audit --no-fund --ignore-scripts && npm run test:db'`
 
   `docker exec`, `docker cp`, `docker network ls` and running the script with sudo are not used.
   The `trap` checks its own cleanup by the exit codes of `stop` and `network rm`.
@@ -121,22 +121,22 @@ description: "Task list for feature 001 admin-foundation"
   - migrations run inside the `node --test` process: `bot/test/db/harness.js` calls `migrate.js`'s exported `run()` as the migrate account once, in `before()`, so no extra container command is needed
   - mount nothing outside `alphabot/` (constitution I)
   - never `rm` with an unguarded variable path (parking-permit lesson 5)
-- [ ] T023 Write `bot/test/db/setup.test.js`:
+- [X] T023 Write `bot/test/db/setup.test.js`:
   - the grants match contracts/operator.md §1 exactly (`SHOW GRANTS`)
   - a non-TLS connection as `alphabot_app` is refused
   - running migrations twice prints `skip` for each file
-- [ ] T024 Write `bot/test/unit/audit.test.js` (fake connection: mutex ordering, lock timeout fails the append, `ts` set by the app, hash computed with auditChain) and `bot/test/db/audit-append.test.js` (50 concurrent appends from two pools keep the chain intact). Then implement `append(conn, record)` in `bot/lib/audit.js`:
+- [X] T024 Write `bot/test/unit/audit.test.js` (fake connection: mutex ordering, lock timeout fails the append, `ts` set by the app, hash computed with auditChain) and `bot/test/db/audit-append.test.js` (50 concurrent appends from two pools keep the chain intact). Then implement `append(conn, record)` in `bot/lib/audit.js`:
   - in-process mutex plus `GET_LOCK('alphabot_audit', 5)`
   - read the latest hash, then `INSERT`
   - `RELEASE_LOCK` after the caller commits or rolls back (R10)
-- [ ] T025 Implement `bot/lib/adminStore.js`, the SQL store interface for admins and settings (`execute` only, fully qualified `alphabot.*` names), and a matching in-memory fake in `bot/test/helpers/fakeStore.js`. Methods:
+- [X] T025 Implement `bot/lib/adminStore.js`, the SQL store interface for admins and settings (`execute` only, fully qualified `alphabot.*` names), and a matching in-memory fake in `bot/test/helpers/fakeStore.js`. Methods:
   - `countAdmins`, `findByUsername`, `findById`, `insertAdmin`, `updateAdmin`
   - `lockActiveOwners` (`SELECT … FOR UPDATE`)
   - `consumeTotpStep` (the conditional update from R4, returning `affectedRows === 1`)
   - `bumpSessionVersion`, `getSetting`
 
   Fields follow `data-model.md` admins.totp_last_step, admins.session_version, admins.otp_expires_at and admins.must_change_password.
-- [ ] T026 Write `bot/test/unit/http-base.test.js`, then implement the app factory in `bot/lib/http.js`:
+- [X] T026 Write `bot/test/unit/http-base.test.js`, then implement the app factory in `bot/lib/http.js`:
   - the security headers and CSP exactly as in R8
   - a 16 KB JSON limit; a malformed body gets `400 {error, ref}`
   - the CSRF check (`X-Requested-With: alphabot` plus `Origin === ADMIN_ORIGIN`) on every non-GET request, refused with `403` and nothing executed (FR-016)
@@ -144,7 +144,7 @@ description: "Task list for feature 001 admin-foundation"
   - an error handler that never sends `e.message` (FR-029)
   - `/api/*` sends `Cache-Control: no-store`
   - static files served from `bot/admin`
-- [ ] T027 Implement the `bot/server.js` skeleton: config, then pool, then http listening on 5200, with graceful shutdown on SIGTERM. Bootstrap and timers come in later tasks.
+- [X] T027 Implement the `bot/server.js` skeleton: config, then pool, then http listening on 5200, with graceful shutdown on SIGTERM. Bootstrap and timers come in later tasks.
 
 **Checkpoint**: the primitives and schema are tested and the DB test harness works. User stories can start.
 
@@ -158,20 +158,20 @@ description: "Task list for feature 001 admin-foundation"
 
 ### Tests for User Story 1 ⚠️ (write first, see them fail)
 
-- [ ] T028 [P] [US1] Add the RFC 6238 Appendix B SHA1 vectors (6-digit truncation) in `bot/test/fixtures/rfc6238.json` and write `bot/test/unit/totp.test.js`:
+- [x] T028 [P] [US1] Add the RFC 6238 Appendix B SHA1 vectors (6-digit truncation) in `bot/test/fixtures/rfc6238.json` and write `bot/test/unit/totp.test.js`:
   - the vectors
   - ±1 step accepted, ±2 refused
   - base32 encode and decode
   - the `otpauth://` URI matches contracts/admin-api.md
   - `match(secret, code, now, lastStep)` returns the earliest step greater than `lastStep`, or null
-- [ ] T029 [P] [US1] Write `bot/test/unit/sessions.test.js` with the fake clock:
+- [x] T029 [P] [US1] Write `bot/test/unit/sessions.test.js` with the fake clock:
   - a session ends after 30 min idle or 8 h absolute (FR-010)
   - one session per admin, and a new one replaces the old (FR-013a)
   - the admin → session index loses its entry whenever the session map drops one (expiry, cap eviction, sign-out, revoke), so it never holds more entries than the session map (constitution IV)
   - a pending flow is limited to its step, has a 10 min TTL and a cap of 200
   - a fresh store accepts no old token (FR-013, SC-005)
   - only SHA-256s are stored
-- [ ] T030 [P] [US1] Write `bot/test/unit/authService.test.js` with the fake store and audit:
+- [x] T030 [P] [US1] Write `bot/test/unit/authService.test.js` with the fake store and audit:
   - bootstrap creates exactly one owner plus `owner_bootstrapped`, and a second start changes nothing (FR-001); if the audit write fails, no owner is created
   - first sign-in goes `change_password`, then `enrol`, then `done`, with `password_changed`, `2fa_enrolled` and `admin_login`
   - an enrolled sign-in needs the code
@@ -181,50 +181,50 @@ description: "Task list for feature 001 admin-foundation"
   - changing your own password keeps the current session (FR-009b)
   - `admin_login.detail.replaced_session`
   - every failure gives the same result, and `detail.reason` is only in the audit (FR-008)
-- [ ] T031 [P] [US1] Write `bot/test/unit/auth-routes.test.js` against contracts/admin-api.md "Sign-in flow":
+- [x] T031 [P] [US1] Write `bot/test/unit/auth-routes.test.js` against contracts/admin-api.md "Sign-in flow":
   - status codes and bodies
   - cookie flags (`HttpOnly`, `SameSite=Strict`, `Path=/`)
   - a pending cookie can't reach `/api/me` or `/api/admins` (FR-003)
   - `GET /api/auth/enrol` is the only response containing `manualKey` (FR-004)
   - `qr.svg` is `image/svg+xml` with `no-store`
   - a DB failure gives `503` with a ref
-- [ ] T032 [P] [US1] Write `bot/test/unit/static.test.js`:
+- [x] T032 [P] [US1] Write `bot/test/unit/static.test.js`:
   - no `<script>` without `src` and no `style=` in `bot/admin/*.html`
   - no `innerHTML`, `outerHTML` or `insertAdjacentHTML` in `bot/admin/js/`
   - no class name built by concatenation or a template literal (constitution VI)
-- [ ] T033 [P] [US1] Write `bot/test/db/auth.test.js`:
+- [x] T033 [P] [US1] Write `bot/test/db/auth.test.js`:
   - two concurrent sign-ins with the same valid code: exactly one succeeds (FR-007)
   - `totp_last_step` survives a new service instance, so a used code stays refused after a restart (FR-006)
 
 ### Implementation for User Story 1
 
-- [ ] T034 [P] [US1] Implement `bot/lib/totp.js` to pass T028 (R4).
-- [ ] T035 [P] [US1] Implement `bot/lib/sessions.js` to pass T029 (R7, R11). Use `boundedMap` and the in-memory Session and Pending flow shapes from data-model.md.
-- [ ] T036 [US1] Implement `bot/lib/authService.js` to pass T030:
+- [x] T034 [P] [US1] Implement `bot/lib/totp.js` to pass T028 (R4).
+- [x] T035 [P] [US1] Implement `bot/lib/sessions.js` to pass T029 (R7, R11). Use `boundedMap` and the in-memory Session and Pending flow shapes from data-model.md.
+- [x] T036 [US1] Implement `bot/lib/authService.js` to pass T030:
   - `bootstrapIfEmpty`, `login`, `firstPassword`, `enrolStart`, `enrolConfirm` and `changeOwnPassword`
   - each one is a single `withTransaction` covering the store change and `audit.append`; sessions and cookies are issued only after commit (FR-025)
 
   Fields: `data-model.md` admins.must_change_password, admins.otp_expires_at (72 h), admins.totp_secret_enc, admins.totp_last_step, admins.session_version, admins.last_login_at.
-- [ ] T037 [US1] Add the auth middleware to `bot/lib/http.js`:
+- [x] T037 [US1] Add the auth middleware to `bot/lib/http.js`:
   - `session`: the cookie is read, then the admin row is re-read; refused if the account is disabled or `session_version` changed (R7); updates `lastSeenAt`
   - `pending:<step>`: the cookie must be for that step
   - `owner`: the current role must be owner
-- [ ] T038 [US1] Add the routes `POST /api/auth/login`, `POST /api/auth/first-password`, `GET /api/auth/enrol`, `GET /api/auth/enrol/qr.svg`, `POST /api/auth/enrol`, `GET /api/me` and `POST /api/me/password` to `bot/lib/http.js`, per contracts/admin-api.md, to pass T031.
-- [ ] T039 [US1] Call `authService.bootstrapIfEmpty()` from `bot/server.js` before listening. On a config or audit error, exit 1 with a log line that names the setting (FR-002, spec Edge Cases).
-- [ ] T040 [P] [US1] Create the Tailwind input `bot/admin/src/app.css` and the fixed colour pairs in `bot/admin/js/palette.js`, and write `bot/test/unit/contrast.test.js` (WCAG ratio at least 4.5:1 for text and 3:1 for UI; SC-009).
-- [ ] T041 [P] [US1] Implement `bot/admin/js/api.js` and `bot/admin/js/dom.js`:
+- [x] T038 [US1] Add the routes `POST /api/auth/login`, `POST /api/auth/first-password`, `GET /api/auth/enrol`, `GET /api/auth/enrol/qr.svg`, `POST /api/auth/enrol`, `GET /api/me` and `POST /api/me/password` to `bot/lib/http.js`, per contracts/admin-api.md, to pass T031.
+- [x] T039 [US1] Call `authService.bootstrapIfEmpty()` from `bot/server.js` before listening. On a config or audit error, exit 1 with a log line that names the setting (FR-002, spec Edge Cases).
+- [x] T040 [P] [US1] Create the Tailwind input `bot/admin/src/app.css` and the fixed colour pairs in `bot/admin/js/palette.js`, and write `bot/test/unit/contrast.test.js` (WCAG ratio at least 4.5:1 for text and 3:1 for UI; SC-009).
+- [x] T041 [P] [US1] Implement `bot/admin/js/api.js` and `bot/admin/js/dom.js`:
   - `api.js`: fetch with `X-Requested-With: alphabot`, JSON, and errors surfaced as `{error, ref}`
   - `dom.js`: element builders that use `textContent` only, and an alert region with `role="alert"`
-- [ ] T042 [US1] Create `bot/admin/index.html` and `bot/admin/js/login.js`:
+- [x] T042 [US1] Create `bot/admin/index.html` and `bot/admin/js/login.js`:
   - fields for username, password and code (`inputmode="numeric"`, `autocomplete="one-time-code"`)
   - navigation driven by `next`
   - the generic error is shown with its ref
   - labelled inputs, with `focus-visible` rings
-- [ ] T043 [US1] Create `bot/admin/password.html` and `bot/admin/js/password.js`:
+- [x] T043 [US1] Create `bot/admin/password.html` and `bot/admin/js/password.js`:
   - used both for first sign-in (`/api/auth/first-password`) and for a signed-in change (`/api/me/password`, which also asks for the current password)
   - the rules are listed on the page
-- [ ] T044 [US1] Create `bot/admin/enrol.html` and `bot/admin/js/enrol.js`: the QR as `<img src="/api/auth/enrol/qr.svg" alt>`, the manual key in groups of 4 (from `GET /api/auth/enrol`), and a code form.
-- [ ] T045 [US1] Create `bot/admin/app.html` and `bot/admin/js/app.js`:
+- [x] T044 [US1] Create `bot/admin/enrol.html` and `bot/admin/js/enrol.js`: the QR as `<img src="/api/auth/enrol/qr.svg" alt>`, the manual key in groups of 4 (from `GET /api/auth/enrol`), and a code form.
+- [x] T045 [US1] Create `bot/admin/app.html` and `bot/admin/js/app.js`:
   - the shell, with `role="tablist"` (Admins only, FR-037) and arrow-key navigation
   - shows the username and role from `/api/me`
   - a "Change password" link

@@ -1,0 +1,12 @@
+{
+  "source": "RFC 6238 Appendix B, SHA1 rows. Secret is the ASCII string below; 6-digit codes are the last 6 digits of the 8-digit values.",
+  "secretAscii": "12345678901234567890",
+  "vectors": [
+    { "time": 59,          "totp8": "94287082", "totp6": "287082" },
+    { "time": 1111111109,  "totp8": "07081804", "totp6": "081804" },
+    { "time": 1111111111,  "totp8": "14050471", "totp6": "050471" },
+    { "time": 1234567890,  "totp8": "89005924", "totp6": "005924" },
+    { "time": 2000000000,  "totp8": "69279037", "totp6": "279037" },
+    { "time": 20000000000, "totp8": "65353130", "totp6": "353130" }
+  ]
+}

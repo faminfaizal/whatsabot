@@ -1,0 +1,22 @@
+/* Tailwind input, compiled to admin/assets/app.css in the Docker build stage (research R17).
+   Only the pages and their scripts are scanned, so class names must be complete literal strings.
+   The colours below must equal admin/js/palette.js (checked by test/unit/contrast.test.js). */
+@import "tailwindcss" source(none);
+@source "../*.html";
+@source "../js/*.js";
+
+@theme {
+  --color-ab-page: #f8fafc;
+  --color-ab-surface: #ffffff;
+  --color-ab-ink: #0f172a;
+  --color-ab-muted: #475569;
+  --color-ab-border: #64748b;
+  --color-ab-accent: #1d4ed8;
+  --color-ab-accent-hover: #1e40af;
+  --color-ab-on-accent: #ffffff;
+  --color-ab-focus: #1d4ed8;
+  --color-ab-error: #b91c1c;
+  --color-ab-error-bg: #fef2f2;
+  --color-ab-ok: #15803d;
+  --color-ab-ok-bg: #f0fdf4;
+}

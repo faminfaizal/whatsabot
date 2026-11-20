@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard · AlphaBot</title>
+  <link rel="stylesheet" href="assets/app.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body class="min-h-screen bg-ab-page text-ab-ink antialiased">
+  <header class="border-b border-ab-border bg-ab-surface">
+    <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-3">
+      <p class="text-lg font-semibold">AlphaBot admin</p>
+      <div id="who" class="flex items-center gap-4 text-sm" hidden>
+        <p>Signed in as <span id="username" class="font-medium"></span> (<span id="role"></span>)</p>
+        <a href="password.html" class="font-medium text-ab-accent underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">Change password</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-5xl px-4 py-6">
+    <div id="alert" role="alert" class="mb-4 rounded-md bg-ab-error-bg px-3 py-2 text-sm text-ab-error" hidden></div>
+
+    <!-- FR-037: only the Admins tab in this feature. Later tabs are added here with their panels. -->
+    <div role="tablist" aria-label="Sections" class="flex gap-1 border-b border-ab-border">
+      <button id="tab-admins" type="button" role="tab" aria-selected="true" aria-controls="panel-admins" tabindex="0"
+        class="-mb-px rounded-t-md border border-ab-border border-b-ab-surface bg-ab-surface px-4 py-2 text-sm font-semibold text-ab-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">Admins</button>
+    </div>
+    <section id="panel-admins" role="tabpanel" aria-labelledby="tab-admins" tabindex="0"
+      class="rounded-b-md border border-t-0 border-ab-border bg-ab-surface p-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">
+      <h1 class="text-xl font-semibold">Admins</h1>
+      <p id="admins-empty" class="mt-2 text-sm text-ab-muted">The admin list is not available yet.</p>
+    </section>
+  </main>
+</body>
+</html>

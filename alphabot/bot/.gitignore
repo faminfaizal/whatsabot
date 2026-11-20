@@ -1,0 +1,5 @@
+node_modules/
+admin/assets/app.css
+test/.tmp/
+*.log
+.env*

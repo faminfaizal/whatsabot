@@ -1,0 +1,115 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const chain = require('../../lib/auditChain');
+const { createAudit, AuditUnavailableError } = require('../../lib/audit');
+const { fakeClock } = require('../helpers/clock');
+
+// A fake shared database plus fake transactions that behave like db.withTransaction's tx object.
+function fakeDb({ lockResult = 1 } = {}) {
+  const db = { rows: [], log: [] };
+  db.tx = name => {
+    const hooks = [];
+    const tx = {
+      state: {},
+      afterEnd: cb => hooks.push(cb),
+      async execute(sql, params = []) {
+        if (sql.startsWith('SELECT GET_LOCK')) { db.log.push(`${name}:lock`); return [[{ got: lockResult }]]; }
+        if (sql.startsWith('SELECT RELEASE_LOCK')) { db.log.push(`${name}:release`); return [[{ released: 1 }]]; }
+        if (sql.startsWith('SELECT hash FROM alphabot_audit.audit_log')) {
+          db.log.push(`${name}:tail`);
+          return [db.rows.length ? [{ hash: db.rows.at(-1).hash }] : []];
+        }
+        if (sql.startsWith('INSERT INTO alphabot_audit.audit_log')) {
+          db.log.push(`${name}:insert`);
+          const row = { id: db.rows.length + 1 };
+          chain.FIELDS.concat('hash').forEach((f, i) => { row[f] = params[i]; });
+          db.rows.push(row);
+          return [{ insertId: row.id }];
+        }
+        throw new Error(`unexpected SQL: ${sql}`);
+      },
+      async end(committed = true) { for (const h of hooks) await h({ committed }); },
+    };
+    return tx;
+  };
+  return db;
+}
+
+const REC = { request_id: 'A-7KQ2MX', actor_type: 'admin', actor_id: 'owner', event: 'admin_login', result: 'ok', client_ip: '10.0.0.5' };
+
+test('the app sets ts, chains each row to the previous one, and the log verifies', async () => {
+  const clock = fakeClock();
+  const audit = createAudit({ now: clock.now });
+  const db = fakeDb();
+  for (let i = 0; i < 3; i++) {
+    const tx = db.tx(`t${i}`);
+    await audit.append(tx, { ...REC, detail: { replaced_session: i === 2 } });
+    await tx.end();
+    clock.advance(1500);
+  }
+  assert.equal(db.rows[0].prev_hash, chain.GENESIS);
+  assert.equal(db.rows[1].prev_hash, db.rows[0].hash);
+  assert.deepEqual(db.rows.map(r => r.ts.toISOString()), ['2026-11-20T08:00:00.000Z', '2026-11-20T08:00:01.500Z', '2026-11-20T08:00:03.000Z']);
+  assert.equal(db.rows[2].detail, '{"replaced_session":true}');
+  assert.deepEqual(chain.verify(db.rows), { status: 'intact', rows: 3 });
+});
+
+test('appends in two transactions are serialised: the second waits until the first ends', async () => {
+  const audit = createAudit();
+  const db = fakeDb();
+  const tx1 = db.tx('a'), tx2 = db.tx('b');
+  await audit.append(tx1, REC);
+  const second = audit.append(tx2, REC);
+  await new Promise(r => setImmediate(r));
+  assert.deepEqual(db.log, ['a:lock', 'a:tail', 'a:insert']);   // b is still waiting
+  await tx1.end();
+  await second;
+  await tx2.end();
+  assert.deepEqual(db.log, ['a:lock', 'a:tail', 'a:insert', 'a:release', 'b:lock', 'b:tail', 'b:insert', 'b:release']);
+  assert.deepEqual(chain.verify(db.rows), { status: 'intact', rows: 2 });
+});
+
+test('two appends in one transaction take the lock once and chain to each other', async () => {
+  const audit = createAudit();
+  const db = fakeDb();
+  const tx = db.tx('a');
+  await audit.append(tx, { ...REC, event: '2fa_enrolled' });
+  await audit.append(tx, REC);
+  await tx.end();
+  assert.deepEqual(db.log, ['a:lock', 'a:tail', 'a:insert', 'a:tail', 'a:insert', 'a:release']);
+  assert.deepEqual(chain.verify(db.rows), { status: 'intact', rows: 2 });
+});
+
+test('a lock timeout fails the append (FR-025), never releases a lock it lacks, and frees the next appender', async () => {
+  const audit = createAudit();
+  const busy = fakeDb({ lockResult: 0 });
+  const tx = busy.tx('a');
+  await assert.rejects(audit.append(tx, REC), AuditUnavailableError);
+  await tx.end(false);
+  assert.deepEqual(busy.log, ['a:lock']);
+  assert.equal(busy.rows.length, 0);
+  const ok = fakeDb();
+  const tx2 = ok.tx('b');
+  await audit.append(tx2, REC);   // would hang if the mutex had not been released
+  await tx2.end();
+  assert.equal(ok.rows.length, 1);
+});
+
+test('invalid records are refused before any lock is taken', async () => {
+  const audit = createAudit();
+  const db = fakeDb();
+  const bad = [
+    { ...REC, actor_type: 'robot' },
+    { ...REC, result: 'maybe' },
+    { ...REC, event: 'Admin Login' },
+    { ...REC, actor_id: '' },
+    { ...REC, actor_id: 'x'.repeat(65) },
+    { ...REC, request_id: '' },
+    { ...REC, client_ip: 'x'.repeat(46) },
+    { ...REC, detail: { note: 'x'.repeat(1100) } },
+    { ...REC, detail: 'a raw string' },
+  ];
+  for (const rec of bad) await assert.rejects(audit.append(db.tx('a'), rec), TypeError, JSON.stringify(rec).slice(0, 60));
+  assert.deepEqual(db.log, []);
+});

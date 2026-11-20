@@ -105,7 +105,7 @@ All versions are pinned exactly in `package-lock.json`, choosing releases at lea
 
 **Append** (`audit.append(conn, record)`):
 1. Inside the caller's transaction, take an in-process mutex and then `GET_LOCK('alphabot_audit', 5)`. The lock is cross-process, so the CLI and the bot serialise.
-2. Read the latest `hash` (`ORDER BY id DESC LIMIT 1`). `FOR UPDATE` isn't used: it would need `UPDATE` privilege, and the lock already serialises.
+2. Read the latest `hash` (`ORDER BY id DESC LIMIT 1`). `FOR UPDATE` isn't used: it would need `UPDATE` privilege, and the lock already serialises. `withTransaction` runs every transaction at `READ COMMITTED`: under MySQL's default `REPEATABLE READ`, a transaction that read anything before taking the lock would read the tail from an old snapshot and fork the chain.
 3. Compute `ts` and the hash in Node, `INSERT`, and the caller commits.
 4. `RELEASE_LOCK` happens after commit or rollback. If the lock times out, the action fails (FR-025).
 
