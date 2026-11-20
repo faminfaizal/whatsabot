@@ -159,12 +159,13 @@ That is at most about 21k entries of a few hundred bytes each, or about 10 MB, w
   - DDL runs with `query()`, because MySQL can't prepare `CREATE PROCEDURE` and some other DDL. See Complexity Tracking.
 - **Migration files**:
   - `001_init.sql`: `schema_migrations`, `admins`, `settings`, and the `audit_retention_days = 365` seed.
-  - `002_audit.sql`: `audit_log` and `purge_older_than`.
+  - `002_audit.sql`: `audit_log`.
+  - `003_purge.sql`: `purge_older_than` (kept separate so the retention story stays independent; tasks.md T066).
 - **`deploy/mysql-setup.sql`** is run once by a MySQL admin. It creates both databases and both accounts, with grants exactly as PLAN.md "MySQL design" specifies, and `REQUIRE SSL` on both accounts.
   - Its first statement is a guard: `DO __STEP0_CLIENT_HOST__, __APP_PASSWORD__, __MIGRATE_PASSWORD__;`. Bare identifiers fail with "Unknown column", and the `mysql` client stops at the first error in batch mode, so nothing runs while a placeholder remains (FR-034).
   - The operator replaces the placeholders with quoted values from the Step 0 results and with generated passwords. Passwords never enter git.
   - **TLS**: the constitution requires it, so `REQUIRE SSL` is not a placeholder. If Step 0 shows the server has no TLS, setup stops and the question goes back to Min.
-  - The app account needs `EXECUTE` on the procedure, which is granted after migration `002` creates it. That grant is a second short script, `deploy/mysql-grant-purge.sql`, which an [OPERATOR] runs after the first migrate.
+  - The app account needs `EXECUTE` on the procedure, which is granted after migration `003` creates it. That grant is a second short script, `deploy/mysql-grant-purge.sql`, which an [OPERATOR] runs after the first migrate.
   - Why not let the migrate account grant it: that would need `GRANT OPTION`, which PLAN.md forbids.
 
 ## R15. Database TLS in tests

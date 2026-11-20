@@ -62,7 +62,7 @@ This needs Min's approval, because it is not one of the standing test containers
 
 **Steps**:
 1. `mysql -u root -p < deploy/mysql-setup.sql` (MySQL admin).
-2. `sudo docker compose run --rm alphabot-migrate` → `applied 001_init`, `applied 002_audit`, `ok`.
+2. `sudo docker compose run --rm alphabot-migrate` → `applied 001_init`, `applied 002_audit`, `applied 003_purge`, `ok`.
 3. `mysql -u root -p < deploy/mysql-grant-purge.sql` (MySQL admin).
 4. `sudo docker compose up -d --build alphabot`, then `curl -s http://10.49.39.144:8061/healthz` → `{"status":"ok"}`.
 5. In a browser at `http://10.49.39.144:8061`, go through the first owner's sign-in:

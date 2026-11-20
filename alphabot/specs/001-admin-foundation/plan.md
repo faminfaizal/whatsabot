@@ -48,7 +48,7 @@ Each admin change and its audit record commit in one MySQL transaction across th
 - ≤ 20 admin accounts
 - 4 dashboard pages
 - about 15 API routes
-- 2 migrations
+- 3 migrations
 - 2 setup SQL scripts
 - 1 operator CLI with 2 commands
 
@@ -107,7 +107,7 @@ whatsabot/                          (repo root; files outside alphabot/ that thi
         ├── server.js               entry: config → db → bootstrap → http → purge timer
         ├── cli.js                  verify-audit, recover-owner
         ├── migrate.js              schema_migrations, `--;;` splitter, checksums
-        ├── migrations/001_init.sql, 002_audit.sql
+        ├── migrations/001_init.sql, 002_audit.sql, 003_purge.sql
         ├── lib/
         │   ├── config.js           env parsing and bootstrap validation (FR-002)
         │   ├── db.js               mysql2 pool, TLS with pinned CA, withTransaction()
