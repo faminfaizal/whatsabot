@@ -2,7 +2,7 @@ const makeWASocket = require('@whiskeysockets/baileys').default;
 const {
   useMultiFileAuthState,
   DisconnectReason,
-  fetchLatestBaileysVersion,
+  fetchLatestWaWebVersion,
 } = require('@whiskeysockets/baileys');
 
 const qrcode = require('qrcode');
@@ -15,7 +15,7 @@ const clients = {};
 const creating = {};
 const reconnectAttempts = {};          // sessionId → consecutive failed connects (in memory)
 const retired = new Set();             // sessions merged into another; never reconnect them
-const MAX_UNLINKED_ATTEMPTS = 3;       // QR never scanned: stop generating QRs after this
+const MAX_UNLINKED_ATTEMPTS = 3;       // Stop retrying an unlinked session after repeated failures
 const MAX_BACKOFF_MS = 5 * 60 * 1000;  // linked sessions retry forever, backing off to 5 min
 const SESSION_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 let io = null;
@@ -96,15 +96,15 @@ async function createClient(sessionId) {
 
     const { state, saveCreds } = await useMultiFileAuthState(sessionDir);
 
-    let version;
-    try {
-      const result = await fetchLatestBaileysVersion();
-      version = result.version;
-      console.log(`📱 WA version: ${version.join('.')}`);
-    } catch {
-      version = [2, 3000, 1015901307];
-      console.log('📱 Using fallback WA version');
+    // The Baileys GitHub version can be stale and rejected with 405 before a QR arrives.
+    // This helper returns isLatest:false on fetch errors instead of throwing.
+    const result = await fetchLatestWaWebVersion({ timeout: 15000 });
+    const version = result.version;
+    if (!result.isLatest || !Array.isArray(version) || version.length !== 3
+      || !version.every(n => Number.isSafeInteger(n) && n >= 0)) {
+      throw new Error(`Could not fetch the current WhatsApp Web version: ${result.error?.message || 'invalid version response'}`);
     }
+    console.log(`📱 WA version (live): ${version.join('.')}`);
 
     const sock = makeWASocket({
       version,
@@ -176,7 +176,7 @@ async function createClient(sessionId) {
         reconnectAttempts[sessionId] = attempt;
         if (!linked && attempt > MAX_UNLINKED_ATTEMPTS) {
           delete reconnectAttempts[sessionId];
-          console.log(`🛑 ${sessionId}: QR not scanned after ${MAX_UNLINKED_ATTEMPTS} tries, stopping`);
+          console.log(`🛑 ${sessionId}: unlinked session failed after ${MAX_UNLINKED_ATTEMPTS} retries (last code: ${statusCode}), stopping`);
           return;
         }
         const delay = linked ? Math.min(5000 * 2 ** (attempt - 1), MAX_BACKOFF_MS) : 5000;
