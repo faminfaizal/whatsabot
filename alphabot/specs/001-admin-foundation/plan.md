@@ -1,0 +1,159 @@
+# Implementation Plan: Admin Foundation
+
+**Branch**: `alphabot-constitution` (no feature branch) | **Date**: 2026-11-20 | **Spec**: [spec.md](spec.md)
+
+**Input**: Feature specification from `specs/001-admin-foundation/spec.md`
+
+## Summary
+
+Build steps 0–1 of PLAN.md: the bot skeleton and deployment, plus three capabilities.
+- **Named admins**: scrypt passwords, mandatory TOTP, owner-set one-time passwords that expire after 72 h, and a forced password change at first sign-in.
+- **Owner admin management**: add, role, disable/enable, 2FA reset, password reset, session revoke.
+- **Audit log**: append-only and SHA-256-chained in `alphabot_audit`, enforced by grants, with a definer-rights purge procedure that leaves an anchor record.
+
+Sessions, pending sign-in flows and lockout counters live in bounded memory and are gone after a restart. Three per-admin values are durable on the `admins` row:
+- the last TOTP step, so codes stay unreplayable after a restart
+- a `session_version`, so the operator CLI can end sessions from another process
+- the one-time password's expiry
+
+Each admin change and its audit record commit in one MySQL transaction across the two databases, so nothing changes without an audit record. The dashboard is static HTML with ES modules and Tailwind compiled at image build, under a strict CSP. Decisions and rejected alternatives are in [research.md](research.md).
+
+## Technical Context
+
+**Language/Version**: Node.js 22 LTS, CommonJS on the server (matching the parking-permit code it copies); browser ES modules for the dashboard.
+
+**Primary Dependencies**: `express` 4, `mysql2` 3, `qrcode` 1.5. Build-time only: `@tailwindcss/cli` 4. Exact versions are pinned in `package-lock.json` (R2).
+
+**Storage**: MySQL 9.3 (shared server), databases `alphabot` (admins, settings, schema_migrations) and `alphabot_audit` (audit_log, purge procedure). TLS with a pinned CA. Bounded in-process maps for ephemeral state.
+
+**Testing**: `node --test` in `node:22-bookworm-slim`.
+- `test/unit` uses in-memory fake stores and an injectable clock.
+- `test/db` runs against a throwaway `mysql:9.3` on a private network, using the real `mysql-setup.sql` and migrations.
+
+**Target Platform**: Linux Docker container (Ubuntu 22.04 host, Docker 29). Non-root `node`, read-only root filesystem, `tmpfs /tmp`, `cap_drop: ALL`.
+
+**Project Type**: a web service (JSON admin API plus static dashboard), inside the future WhatsApp bot process.
+
+**Performance Goals**: a few admins. Sign-in under 1 s at p95 (scrypt is about 100 ms). Admin API reads under 200 ms on the LAN. The audit append is serialised, and is fine at well under 50 appends/s.
+
+**Constraints**:
+- CSP `default-src 'self'`, no inline script or style, no CDN
+- every in-memory store bounded (R11)
+- container memory limit 256 MB
+- generic errors with refs
+- no PII or secrets in logs or responses
+- no remote writes by the agent
+
+**Scale/Scope**:
+- ≤ 20 admin accounts
+- 4 dashboard pages
+- about 15 API routes
+- 2 migrations
+- 2 setup SQL scripts
+- 1 operator CLI with 2 commands
+
+## Constitution Check
+
+*GATE: Must pass before Phase 0 research. Re-checked after Phase 1 design.*
+
+| Principle | Check | Pre-design | Post-design |
+|---|---|---|---|
+| I. Remote infrastructure is read-only for the agent | The agent writes code, SQL and docs only. Every run against the shared MySQL, every deploy, migrate, grant, `docker compose exec` and on-server check is [OPERATOR] (contracts/operator.md, quickstart §4). DB tests run on a throwaway `mysql:9.3` with no published port. No upstream API is called by this feature. | PASS | PASS |
+| II. Narrow read-only gateway | Not in scope (there is no executor yet). Request refs (`A-`) and the never-echo-errors rule are set up for reuse. | N/A | N/A |
+| III. Identity from WhatsApp, authorisation in code | Admin authorisation comes from the role re-read from the DB on every request (R7), checked in code on every write route. WhatsApp identity is out of scope. | PASS | PASS |
+| IV. In-memory state with a durability boundary | State classification table in data-model.md. Every store is bounded with TTL (R11). Restart: sessions gone, limits at zero, no access gained (SC-005). The three durable additions are justified. Store interfaces with fakes are used in tests. One instance (`container_name`). | PASS | PASS |
+| V. Every action audited, append-only | All FR-022 events, actions atomic with their audit record (R10), app account only `SELECT, INSERT` plus `EXECUTE` on the purge, the hash chain, `GET_LOCK` serialisation, the purge floor of 90 with an anchor, no bodies or secrets in records. | PASS | PASS |
+| VI. JAMStack dashboard with Tailwind | Static pages, same-origin API, Tailwind compiled in a Docker build stage, literal class names, CSP without inline code, QR served as an SVG file (R6), `textContent` only, keyboard and AA (R17). Admin auth exactly as listed: scrypt, TOTP ±1 with reuse refused, HttpOnly SameSite=Strict cookie, 30 min / 8 h, `X-Requested-With` and `Origin`, lockout per IP and per username. | PASS | PASS |
+| VII. Privacy and secret hygiene | `log.js` masks, and refs instead of content. The log-scan test covers every new log line. Secrets only from the env files, and the migrate credentials stay out of the bot container. TLS with a pinned CA, `execute` only in the app, `multipleStatements: false`, least privilege, `DATETIME(3)` UTC. | PASS | PASS, with one recorded deviation: `migrate.js` uses `query()` for DDL (Complexity Tracking) |
+| VIII. Security invariants are test-first | The suites this feature owns: TOTP vectors, session expiry and CSRF, memory bounds and eviction, fail-closed restart, audit privilege denial, chain, purge floor, no PII in logs. Each one is in quickstart §1 and §2. | PASS | PASS |
+| IX. Simplicity and reuse | 3 runtime dependencies plus 1 build dependency, each justified (R2). Security headers, `safeEqual`, the lockout shape and `/healthz` are copied from parking-permit, which itself is not modified or `require`d. `tasks/lessons.md` has been read: assert specific strings, no long timers in tests, in-flight guards. The dashboard is English-only until WhatsApp text arrives (R17). | PASS | PASS |
+| Workflow gates | Agent and [OPERATOR] tasks are separated in tasks.md. Done = tests pass in node:22, the PII scan passes, and CLAUDE.md and PLAN.md are updated (§5 events and columns, new env names). | PASS | PASS |
+
+**Gate result**: PASS. One deviation is justified below. Nothing is unresolved.
+
+## Project Structure
+
+### Documentation (this feature)
+
+```text
+specs/001-admin-foundation/
+├── plan.md              # this file
+├── research.md          # Phase 0: R1–R17
+├── data-model.md        # Phase 1: tables, state classification, in-memory stores
+├── quickstart.md        # Phase 1: validation guide
+├── contracts/
+│   ├── admin-api.md     # HTTP API
+│   └── operator.md      # setup SQL, migrate, CLI, bootstrap checks
+├── checklists/requirements.md
+└── tasks.md             # /speckit-tasks (not yet)
+```
+
+### Source Code
+
+```text
+whatsabot/                          (repo root; files outside alphabot/ that this feature touches)
+├── docker-compose.yml              + services alphabot, alphabot-migrate (profile tools)
+├── .env.alphabot.example           placeholders only
+├── .env.alphabot-migrate.example   placeholders only
+├── CLAUDE.md, DEPLOY.md            new service, port, env files, operator steps
+└── alphabot/
+    ├── deploy/
+    │   ├── mysql-setup.sql         databases, accounts, grants; Step 0 placeholders with a guard
+    │   └── mysql-grant-purge.sql   EXECUTE on the purge procedure after the first migrate
+    ├── docs/runbook-recovery.md    owner recovery and BOT_SECRET rotation (FR-040)
+    └── bot/
+        ├── Dockerfile              stages: css (Tailwind) → deps (npm ci --omit=dev) → runtime (node user)
+        ├── package.json, package-lock.json, .dockerignore
+        ├── server.js               entry: config → db → bootstrap → http → purge timer
+        ├── cli.js                  verify-audit, recover-owner
+        ├── migrate.js              schema_migrations, `--;;` splitter, checksums
+        ├── migrations/001_init.sql, 002_audit.sql
+        ├── lib/
+        │   ├── config.js           env parsing and bootstrap validation (FR-002)
+        │   ├── db.js               mysql2 pool, TLS with pinned CA, withTransaction()
+        │   ├── log.js              prefix, maskPhone(), never logs bodies
+        │   ├── requestRef.js       A-XXXXXX
+        │   ├── boundedMap.js       cap + TTL + sweep + onEvict
+        │   ├── passwords.js        scrypt, policy, dummy hash
+        │   ├── totp.js             RFC 6238, base32, otpauth URI
+        │   ├── secretBox.js        HKDF + AES-256-GCM
+        │   ├── auditChain.js       canonical v1, hash, verify
+        │   ├── audit.js            append (mutex + GET_LOCK), purge call
+        │   ├── adminStore.js       SQL for admins/settings (interface; fake in tests)
+        │   ├── sessions.js         sessions + pending flows
+        │   ├── lockout.js          per-IP/username, audit hooks
+        │   ├── authService.js      login, first password, enrol, change password
+        │   ├── adminService.js     owner actions, last-owner rule, session_version
+        │   └── http.js             express app: headers, CSRF, auth middleware, routes, error handler
+        ├── admin/
+        │   ├── index.html, password.html, enrol.html, app.html
+        │   ├── js/api.js, dom.js, login.js, password.js, enrol.js, app.js, admins.js, palette.js
+        │   └── src/app.css         Tailwind input → assets/app.css at build
+        └── test/
+            ├── unit/*.test.js      (fakes, injectable clock)
+            ├── fixtures/rfc6238.json
+            └── db/run.sh, *.test.js
+```
+
+**Structure decision**: one service under `alphabot/bot`, as PLAN.md "Layout" sets out. Server modules sit in `lib/` so the later WhatsApp modules can sit beside them. The dashboard is served from `bot/admin`. No separate frontend project, since Tailwind is the only build step.
+
+## Phase notes for /speckit-tasks
+
+- **Order**: config and log → boundedMap → passwords, totp, secretBox (pure, test-first) → auditChain → db, migrations, setup SQL with DB tests → audit, adminStore → sessions, lockout → authService, adminService → http → dashboard pages → CLI → Dockerfile, compose, env examples → docs.
+- **[OPERATOR] tasks**:
+  - the Step 0 inspection and filling the placeholders
+  - running `mysql-setup.sql` and `mysql-grant-purge.sql`
+  - migrate, deploy, and the quickstart §4 checks
+  - copying the CA into `alphabot_data`
+- **On completion**:
+  - PLAN.md §5: the new events, the `target` and `client_ip` columns, and `params` as `TEXT`
+  - PLAN.md §8: `ADMIN_ORIGIN`, the grant-purge step
+  - `alphabot/CLAUDE.md` Commands: the DB test runner and CLI commands
+  - root `CLAUDE.md` and `DEPLOY.md`
+
+## Complexity Tracking
+
+| Deviation | Why needed | Simpler alternative rejected because |
+|---|---|---|
+| `migrate.js` runs DDL with `query()`, not `execute()` (constitution VII: "prepared statements only") | MySQL's prepared-statement protocol can't run `CREATE PROCEDURE` and some other DDL. The migrate tool runs only committed SQL files under a separate account, with `multipleStatements: false` and no user input. The running bot still uses `execute()` only, and a test greps `lib/` for `.query(`. | Hand-applying the procedure as an operator step would move schema out of versioned migrations and make DB tests diverge from production |
+| A second grant script (`mysql-grant-purge.sql`) after the first migrate | `GRANT EXECUTE ON PROCEDURE` needs the procedure to exist, and the migrate account must not hold `GRANT OPTION` (PLAN.md) | Granting `EXECUTE ON alphabot_audit.*` is broader than constitution V allows. Giving migrate `GRANT OPTION` breaks least privilege |
