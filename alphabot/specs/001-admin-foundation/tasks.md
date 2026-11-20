@@ -270,7 +270,7 @@ description: "Task list for feature 001 admin-foundation"
 
 ### Tests for User Story 3 ⚠️
 
-- [ ] T053 [P] [US3] Write `bot/test/unit/adminService.test.js`:
+- [x] T053 [P] [US3] Write `bot/test/unit/adminService.test.js`:
   - add: username rules and uniqueness, role, one-time password policy, `otp_expires_at` 72 h ahead, `admin_added`
   - role change: `from`/`to`, and the new role applies on the target's next request
   - disable: the target's sessions end
@@ -280,23 +280,23 @@ description: "Task list for feature 001 admin-foundation"
   - revoke sessions
   - disabling or demoting the last active owner is refused with `409` and audited as `denied`
   - an action by a non-owner is audited as `denied` (FR-018 to FR-020)
-- [ ] T054 [P] [US3] Write `bot/test/unit/admin-routes.test.js` against contracts/admin-api.md "Admins":
+- [x] T054 [P] [US3] Write `bot/test/unit/admin-routes.test.js` against contracts/admin-api.md "Admins":
   - every route, status code and body
   - `GET /api/admins` fields exactly as the contract lists them, including `oneTimePassword: pending|expired`, with no hashes, secrets or tokens (FR-021)
   - admin and auditor get `403` on every owner route (FR-020)
-- [ ] T055 [P] [US3] Write `bot/test/db/last-owner.test.js`: two owners demote each other at the same time; exactly one change commits, so one active owner always remains.
+- [x] T055 [P] [US3] Write `bot/test/db/last-owner.test.js`: two owners demote each other at the same time; exactly one change commits, so one active owner always remains.
 
 ### Implementation for User Story 3
 
-- [ ] T056 [US3] Implement `bot/lib/adminService.js` to pass T053:
+- [x] T056 [US3] Implement `bot/lib/adminService.js` to pass T053:
   - `addAdmin`, `changeRole`, `disable`, `enable`, `reset2fa`, `resetPassword` and `revokeSessions`
   - each one is a single `withTransaction` covering the store change and `audit.append`
   - the last-owner rule uses `lockActiveOwners`
   - in-memory sessions are dropped after commit, and `session_version` is bumped in the same transaction
 
   Fields: `data-model.md` admins.username, admins.role, admins.status, admins.session_version, admins.otp_expires_at, admins.must_change_password, admins.totp_secret_enc, admins.created_by.
-- [ ] T057 [US3] Add `GET /api/admins` and every owner route to `bot/lib/http.js`, per contracts/admin-api.md, to pass T054.
-- [ ] T058 [US3] Implement the Admins tab in `bot/admin/js/admins.js`, used by `app.html`:
+- [x] T057 [US3] Add `GET /api/admins` and every owner route to `bot/lib/http.js`, per contracts/admin-api.md, to pass T054.
+- [x] T058 [US3] Implement the Admins tab in `bot/admin/js/admins.js`, used by `app.html`:
   - a table with a caption
   - owner-only controls: an add form, a role select, disable/enable, reset 2FA, reset password and revoke; one-time password inputs on add, enable and reset
   - a confirm step before disable, reset and revoke

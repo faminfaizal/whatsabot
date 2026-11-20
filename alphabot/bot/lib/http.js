@@ -224,4 +224,66 @@ function registerAuthRoutes(app, { auth, mw }) {
   }));
 }
 
-module.exports = { createApp, wrap, CSP, authMiddleware, registerAuthRoutes, readCookie };
+// ---- Admins (T057; contracts/admin-api.md "Admins") ----
+// Every route needs a session. The owner check is in adminService, so a refused attempt is audited as denied
+// (FR-020). Bodies are passed through as strings or undefined; the service validates them after the owner check.
+
+const ADMIN_ERRORS = Object.freeze({
+  forbidden: [403, 'Not allowed.'],
+  last_owner: [409, 'The last active owner can\'t be disabled or demoted.'],
+  taken: [409, 'That username is taken.'],
+  not_found: [404, 'Not found.'],
+  invalid: [400, 'Invalid request.'],
+  invalid_password: [400, BAD_PASSWORD],
+  unavailable: [503, COULDNT_SAVE],
+});
+const ID_RE = /^[1-9][0-9]{0,9}$/;
+
+function registerAdminRoutes(app, { admins, mw, log }) {
+  const body = req => (req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : null);
+  const str = v => (typeof v === 'string' ? v : undefined);
+  const actor = (req, res) => ({ ...req.admin, ref: res.locals.ref });
+
+  function answer(res, out, okStatus) {
+    if (out.ok) return okStatus === 201 ? res.status(201).json({ id: out.id }) : res.status(204).end();
+    const [status, text] = ADMIN_ERRORS[out.code] || ADMIN_ERRORS.unavailable;
+    return fail(res, status, text);
+  }
+
+  app.get('/api/admins', mw.session, wrap(async (req, res) => {
+    try {
+      return res.json({ admins: await admins.list() });
+    } catch (err) {
+      log.error(`admin list failed (${err.code || err.name})`, res.locals.ref);
+      return fail(res, 503, 'Couldn\'t load. Try again.');
+    }
+  }));
+
+  app.post('/api/admins', mw.session, wrap(async (req, res) => {
+    const b = body(req);
+    if (!b) return fail(res, 400, 'Invalid request.');
+    const out = await admins.addAdmin(actor(req, res),
+      { username: str(b.username), role: str(b.role), oneTimePassword: str(b.oneTimePassword) });
+    return answer(res, out, 201);
+  }));
+
+  // POST /api/admins/:id/<action>, all answering 204.
+  const actions = {
+    role: (a, id, b) => admins.changeRole(a, id, { role: str(b.role) }),
+    disable: (a, id) => admins.disable(a, id),
+    enable: (a, id, b) => admins.enable(a, id, { oneTimePassword: str(b.oneTimePassword) }),
+    'reset-2fa': (a, id) => admins.reset2fa(a, id),
+    'reset-password': (a, id, b) => admins.resetPassword(a, id, { oneTimePassword: str(b.oneTimePassword) }),
+    'revoke-sessions': (a, id) => admins.revokeSessions(a, id),
+  };
+  for (const [name, run] of Object.entries(actions)) {
+    app.post(`/api/admins/:id/${name}`, mw.session, wrap(async (req, res) => {
+      const b = body(req);
+      if (!b) return fail(res, 400, 'Invalid request.');
+      if (!ID_RE.test(req.params.id)) return fail(res, 404, 'Not found.');
+      return answer(res, await run(actor(req, res), Number(req.params.id), b), 204);
+    }));
+  }
+}
+
+module.exports = { createApp, wrap, CSP, authMiddleware, registerAuthRoutes, registerAdminRoutes, readCookie };

@@ -5,11 +5,12 @@
 
 const { loadConfig, ConfigError } = require('./lib/config');
 const { createPool, withTransaction, DbConfigError } = require('./lib/db');
-const { createApp, authMiddleware, registerAuthRoutes } = require('./lib/http');
+const { createApp, authMiddleware, registerAuthRoutes, registerAdminRoutes } = require('./lib/http');
 const { createLogger } = require('./lib/log');
 const { adminStore } = require('./lib/adminStore');
 const { createAudit } = require('./lib/audit');
 const { createAuthService } = require('./lib/authService');
+const { createAdminService } = require('./lib/adminService');
 const { createSessionStore } = require('./lib/sessions');
 const { createSecretBox } = require('./lib/secretBox');
 const { newRef } = require('./lib/requestRef');
@@ -34,8 +35,10 @@ async function main({ env = process.env, log = createLogger(), makePool = create
   }
 
   const sessions = createSessionStore();
-  const auth = createAuthService({ store, audit, transaction: makeTransaction(pool), reader: pool, sessions,
+  const transaction = makeTransaction(pool);
+  const auth = createAuthService({ store, audit, transaction, reader: pool, sessions,
     secretBox: createSecretBox(config.botSecret), log });
+  const admins = createAdminService({ store, audit, transaction, reader: pool, sessions, log });
 
   // FR-001/FR-002: creates the owner only when no admin exists. Weak or missing settings, or a failed audit
   // write, create nothing and stop the start (spec Edge Cases). The log names the setting, never its value.
@@ -52,6 +55,7 @@ async function main({ env = process.env, log = createLogger(), makePool = create
   const app = createApp({ config, log }, a => {
     const mw = authMiddleware({ auth, sessions, log });
     registerAuthRoutes(a, { auth, mw });
+    registerAdminRoutes(a, { admins, mw, log });
   });
   if (!listen) return { code: 0, app, pool, config, auth, sessions };
 

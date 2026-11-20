@@ -1,6 +1,7 @@
 // App shell: who is signed in (GET /api/me), tab navigation, and a 401 anywhere returns to sign-in.
 import { get } from './api.js';
 import { byId, showError } from './dom.js';
+import { initAdmins } from './admins.js';
 
 const alert = byId('alert');
 
@@ -45,6 +46,7 @@ async function init() {
   byId('username').textContent = me.data.username;
   byId('role').textContent = me.data.role;
   byId('who').hidden = false;
+  await initAdmins(me.data, alert);
 }
 
 setupTabs(document.querySelector('[role="tablist"]'));

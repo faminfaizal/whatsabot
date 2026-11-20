@@ -28,8 +28,74 @@
     </div>
     <section id="panel-admins" role="tabpanel" aria-labelledby="tab-admins" tabindex="0"
       class="rounded-b-md border border-t-0 border-ab-border bg-ab-surface p-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">
-      <h1 class="text-xl font-semibold">Admins</h1>
-      <p id="admins-empty" class="mt-2 text-sm text-ab-muted">The admin list is not available yet.</p>
+      <h1 id="admins-heading" tabindex="-1" class="text-xl font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus">Admins</h1>
+      <div id="notice" role="status" class="mt-4 rounded-md bg-ab-ok-bg px-3 py-2 text-sm text-ab-ok" hidden></div>
+
+      <form id="confirm-form" class="mt-4 space-y-3 rounded-md border border-ab-border bg-ab-page p-4" novalidate hidden>
+        <p id="confirm-text" class="font-medium"></p>
+        <div id="confirm-otp-field" hidden>
+          <label for="confirm-otp" class="block text-sm font-medium">New one-time password</label>
+          <input id="confirm-otp" name="confirm-otp" type="password" autocomplete="new-password" minlength="12" maxlength="128"
+            aria-describedby="confirm-otp-hint"
+            class="mt-1 block w-full rounded-md border border-ab-border bg-ab-surface px-3 py-2 text-ab-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">
+          <p id="confirm-otp-hint" class="mt-1 text-sm text-ab-muted">12 to 128 characters, not their username. Give it to them yourself; it expires in 72 hours.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button id="confirm-ok" type="submit"
+            class="rounded-md bg-ab-accent px-4 py-2 font-semibold text-ab-on-accent hover:bg-ab-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2 disabled:opacity-60">Confirm</button>
+          <button id="confirm-cancel" type="button"
+            class="rounded-md border border-ab-border bg-ab-surface px-4 py-2 font-semibold text-ab-ink hover:bg-ab-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">Cancel</button>
+        </div>
+      </form>
+
+      <div class="mt-4 overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <caption class="pb-2 text-left text-ab-muted">Everyone who can sign in to this dashboard.</caption>
+          <thead>
+            <tr>
+              <th scope="col" class="px-3 py-2 font-semibold">Username</th>
+              <th scope="col" class="px-3 py-2 font-semibold">Role</th>
+              <th scope="col" class="px-3 py-2 font-semibold">Status</th>
+              <th scope="col" class="px-3 py-2 font-semibold">Authenticator</th>
+              <th scope="col" class="px-3 py-2 font-semibold">One-time password</th>
+              <th scope="col" class="px-3 py-2 font-semibold">Last sign-in</th>
+              <th id="col-actions" scope="col" class="px-3 py-2 font-semibold" hidden>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="admins-body"></tbody>
+        </table>
+      </div>
+
+      <form id="add-form" class="mt-6 space-y-4 rounded-md border border-ab-border p-4" novalidate hidden>
+        <h2 class="font-semibold">Add an admin</h2>
+        <div class="grid gap-4 sm:grid-cols-3">
+          <div>
+            <label for="add-username" class="block text-sm font-medium">Username</label>
+            <input id="add-username" name="username" type="text" autocomplete="off" autocapitalize="none" spellcheck="false"
+              required maxlength="32" aria-describedby="add-username-hint"
+              class="mt-1 block w-full rounded-md border border-ab-border bg-ab-surface px-3 py-2 text-ab-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">
+            <p id="add-username-hint" class="mt-1 text-sm text-ab-muted">3 to 32 letters, digits, dots, dashes or underscores.</p>
+          </div>
+          <div>
+            <label for="add-role" class="block text-sm font-medium">Role</label>
+            <select id="add-role" name="role"
+              class="mt-1 block w-full rounded-md border border-ab-border bg-ab-surface px-3 py-2 text-ab-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">
+              <option value="admin">admin</option>
+              <option value="auditor">auditor</option>
+              <option value="owner">owner</option>
+            </select>
+          </div>
+          <div>
+            <label for="add-otp" class="block text-sm font-medium">One-time password</label>
+            <input id="add-otp" name="otp" type="password" autocomplete="new-password" required minlength="12" maxlength="128"
+              aria-describedby="add-otp-hint"
+              class="mt-1 block w-full rounded-md border border-ab-border bg-ab-surface px-3 py-2 text-ab-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">
+            <p id="add-otp-hint" class="mt-1 text-sm text-ab-muted">12 to 128 characters. They choose their own at first sign-in; it expires in 72 hours.</p>
+          </div>
+        </div>
+        <button type="submit"
+          class="rounded-md bg-ab-accent px-4 py-2 font-semibold text-ab-on-accent hover:bg-ab-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2 disabled:opacity-60">Add admin</button>
+      </form>
     </section>
   </main>
 </body>
