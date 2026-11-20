@@ -221,7 +221,7 @@ The development agent prepares the database setup script (the two databases, the
   | `admin_logout` | admin signs out |
   | `admin_session_revoked` | owner revokes an admin's sessions |
   | `owner_bootstrapped` | system creates the first owner |
-  | `audit_purged` | system purge removes old records (this is the anchor record) |
+  | `audit_purged` | each system purge run, even when nothing was removed (this is the anchor record) |
 
 - **FR-023**: Each record MUST hold the actor type (admin or system), the actor, the event, the affected admin where there is one, the UTC time with milliseconds, the result, a request ref, and for sign-in events the client IP address. For a failed sign-in with an unknown username, the actor MUST be recorded as unknown rather than the submitted text.
 - **FR-024**: Records MUST NOT contain passwords, authenticator codes, authenticator secrets, session tokens or response bodies.

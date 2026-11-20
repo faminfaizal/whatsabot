@@ -2,7 +2,7 @@
 
 Use with: `/speckit-constitution` followed by everything below the line, from a Claude Code session opened in `whatsabot/alphabot/`. Spec Kit for AlphaBot lives in `whatsabot/alphabot/.specify/`, not at the workspace root.
 
-This prompt matches the ratified constitution (`.specify/memory/constitution.md`, v1.0.1). When you amend the constitution, update this file in the same change; otherwise a re-run brings back the old rules.
+This prompt matches the ratified constitution (`.specify/memory/constitution.md`, v1.0.2). When you amend the constitution, update this file in the same change; otherwise a re-run brings back the old rules.
 
 ---
 
@@ -19,8 +19,11 @@ The workspace security policy (`/home/amin/whatapps/CLAUDE.md`) governs every sp
 - These are **human-run operator steps**, which tasks must label `[OPERATOR]`: deploys (`docker compose up`), migrations against real databases, `deploy/mysql-setup.sql`, WhatsApp QR linking, and on-server verification. The agent prepares and documents them, and does not run them.
 - **Standing authorisation for tests only:** the agent MAY run `sudo docker run --rm …` to start throwaway test containers. This covers only:
   - `node:22-bookworm-slim` running `npm ci` and `node --test` against the local `alphabot/bot` folder
-  - `mysql:9.3` on a private Docker network created for the test, removed afterwards, and never publishing a host port
+  - `mysql:9.3` on a private Docker network created for the test, removed afterwards, and never publishing a host port, including a `mysql:9.3` client container on that network to apply test SQL
   - the named volume `alphabot_test_modules` for test packages
+  - the lifecycle commands for those resources only: `docker network create` / `docker network rm` of the test's own network, and `docker stop` of a container the same test run started
+
+  A test script that issues these commands does not itself run under `sudo`. `docker exec`, `docker cp` and `docker network ls` are not covered.
 
   These containers MUST NOT get credentials from `.env.alphabot*`, MUST NOT reach the shared MySQL or the upstream APIs, and MUST NOT mount anything outside `whatsabot/alphabot/`.
 - Every other `sudo` command needs the user's explicit approval each time. That includes `docker compose up/down/restart`, `docker exec` into running services, `alphabot-migrate`, and changes to volumes or networks of live services.
@@ -114,7 +117,7 @@ The workspace security policy (`/home/amin/whatapps/CLAUDE.md`) governs every sp
   - HttpOnly, SameSite=Strict session cookie with 30 min idle and 8 h absolute timeouts
   - `X-Requested-With` and same-origin `Origin` required on every write
   - lockout per IP and per username
-  - API responses never contain secrets, hashes or server file paths
+  - API responses never contain secrets, hashes or server file paths. The one exception: TOTP enrolment may return the new secret (QR and manual key) only to the admin enrolling it, only in the enrolment responses, with `no-store`, never logged and never again after confirmation
 
 ### VII. Privacy and secret hygiene
 - No PII in stdout logs. Phones are masked (`+60••••6789`) and request refs are logged instead of content.
@@ -193,4 +196,8 @@ The workspace security policy (`/home/amin/whatapps/CLAUDE.md`) governs every sp
   - updates to the affected docs (`PLAN.md`, `alphabot/CLAUDE.md`) and templates in the same change
   - a semantic version bump: MAJOR when a principle is removed or redefined, MINOR when one is added or expanded, PATCH for clarifications
 - Every plan, task list and review verifies compliance. Any complexity or deviation goes in the plan's Complexity Tracking table, with the simpler alternative and why it was rejected.
-- Version 1.0.1, ratified 2026-11-20, last amended 2026-11-20. 1.0.1 (PATCH) narrowed principle IX: the `require` ban covers `parking-permit/` only.
+- Version 1.0.2, ratified 2026-11-20, last amended 2026-11-20.
+  - 1.0.1 (PATCH) narrowed principle IX: the `require` ban covers `parking-permit/` only.
+  - 1.0.2 (PATCH, approved by Min 2026-11-20, from the feature 001 analysis):
+    - principle VI names TOTP enrolment as the one response allowed to carry a secret, because an authenticator can't be enrolled without the admin seeing it once
+    - principle I spells out the test-resource lifecycle commands (network create/rm, stop of the test's own container, a mysql client container) that the standing authorisation already implied, so DB tests don't need approval each run

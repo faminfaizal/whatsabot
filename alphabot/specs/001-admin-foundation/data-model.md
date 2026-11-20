@@ -88,7 +88,12 @@ Seed: `audit_retention_days = '365'`. Validated in code: an integer from 90 to 3
 | `event` | `VARCHAR(48)` | FR-022 list |
 | `target` | `VARCHAR(64)` NULL | affected admin's username |
 | `client_ip` | `VARCHAR(45)` NULL | sign-in events only |
-| `command`, `params` (`TEXT`), `upstream`, `http_status`, `latency_ms`, `bytes` | NULL | later features |
+| `command` | `VARCHAR(64)` NULL | later features (staff command keyword) |
+| `params` | `TEXT` NULL | later features; the exact JSON string written, never the `JSON` type (R10) |
+| `upstream` | `VARCHAR(32)` NULL | later features (upstream id) |
+| `http_status` | `SMALLINT UNSIGNED` NULL | later features |
+| `latency_ms` | `INT UNSIGNED` NULL | later features |
+| `bytes` | `INT UNSIGNED` NULL | later features (response size; the body is never stored) |
 | `result` | `ENUM('ok','denied','error','rate_limited')` | |
 | `detail` | `VARCHAR(1024)` NULL | small JSON: e.g. `{"replaced_session":true}`, `{"from":"admin","to":"owner"}`, `{"scope":"ip","refused":1000}` |
 | `prev_hash` | `CHAR(64)` | |

@@ -23,7 +23,7 @@ description: "Task list for feature 001 admin-foundation"
 
 - All paths are relative to `alphabot/` unless they start with `/` or `../` (the whatsabot repo root).
 - **Unit tests**: `sudo docker run --rm -v "$PWD/bot":/app -v alphabot_test_modules:/app/node_modules -w /app node:22-bookworm-slim sh -c 'npm ci --no-audit --no-fund && node --test test/unit'`
-- **DB tests**: `sudo bot/test/db/run.sh` (quickstart §2).
+- **DB tests**: `bot/test/db/run.sh`, run **without** sudo. It calls only the docker commands listed in T022 (quickstart §2).
 
 ---
 
@@ -94,8 +94,8 @@ description: "Task list for feature 001 admin-foundation"
   - `withTransaction(fn)`
   - `execute` only (R15)
 - [ ] T018 Write `bot/migrations/001_init.sql` with statements separated by `--;;` lines: `schema_migrations`, `admins` and `settings`, plus the seed `audit_retention_days = '365'`.
-  - Columns, types, collation and indexes are exactly as `data-model.md` defines them: admins.id, admins.username (UNIQUE, `utf8mb4_bin`), admins.role, admins.status, admins.password_hash, admins.must_change_password, admins.otp_expires_at, admins.totp_secret_enc, admins.totp_last_step, admins.session_version, admins.last_login_at, admins.created_at, admins.updated_at, admins.created_by, settings.name, settings.value, settings.updated_at, schema_migrations.version, schema_migrations.checksum.
-- [ ] T019 Write `bot/migrations/002_audit.sql`: `alphabot_audit.audit_log` with every column from `data-model.md` audit_log (audit_log.actor_type ENUM, audit_log.result ENUM, audit_log.params `TEXT`, audit_log.detail `VARCHAR(1024)`, audit_log.prev_hash and audit_log.hash `CHAR(64)`), plus the indexes `(ts)`, `(request_id)` and `(event, ts)`.
+  - Columns, types, collation and indexes are exactly as `data-model.md` defines them: admins.id, admins.username (UNIQUE, `utf8mb4_bin`), admins.role, admins.status, admins.password_hash, admins.must_change_password, admins.otp_expires_at, admins.totp_secret_enc, admins.totp_last_step, admins.session_version, admins.last_login_at, admins.created_at, admins.updated_at, admins.created_by, settings.name, settings.value, settings.updated_at, schema_migrations.version, schema_migrations.checksum, schema_migrations.applied_at.
+- [ ] T019 Write `bot/migrations/002_audit.sql`: `alphabot_audit.audit_log` with columns exactly as `data-model.md` defines audit_log.id, audit_log.ts, audit_log.request_id, audit_log.actor_type, audit_log.actor_id, audit_log.event, audit_log.target, audit_log.client_ip, audit_log.command, audit_log.params, audit_log.upstream, audit_log.http_status, audit_log.latency_ms, audit_log.bytes, audit_log.result, audit_log.detail, audit_log.prev_hash and audit_log.hash, plus the indexes `(ts)`, `(request_id)` and `(event, ts)`. Every column must exist now, because the table is append-only and the hash format (R10) covers all of them.
 - [ ] T020 Write `bot/test/unit/migrate.test.js`, then implement `bot/migrate.js` (R14):
   - the `--;;` splitter keeps procedure bodies intact
   - a SHA-256 checksum per file, refusing if an applied file changed
@@ -107,11 +107,16 @@ description: "Task list for feature 001 admin-foundation"
   - both databases (`utf8mb4`)
   - `alphabot_app` and `alphabot_migrate` with `REQUIRE SSL` and exactly the grants listed
   - idempotent (`IF NOT EXISTS`)
-- [ ] T022 Write `bot/test/db/run.sh` (quickstart §2):
-  - create the private network `alphabot-test-<random>`, with a `trap` that always removes it and the containers
-  - start `mysql:9.3` with `--rm` and no published port, and wait until it is ready
+- [ ] T022 Write `bot/test/db/run.sh` (quickstart §2). The script itself runs **without** sudo (constitution I). The only privileged commands it may issue are:
+  - `sudo docker network create alphabot-test-<random>`, and `sudo docker network rm` of that same network in a `trap` that always runs
+  - `sudo docker run -d --rm --name alphabot-test-mysql-<random> --network <that network> mysql:9.3` (no `-p`), and `sudo docker stop` of that same container in the `trap`, which removes it because of `--rm`
+  - `sudo docker run --rm -i --network <that network> mysql:9.3 mysql …` as a client container to wait for readiness and to apply the setup SQL as root, through stdin
+  - `sudo docker run --rm --network <that network> -v "$PWD/bot":/app -v alphabot_test_modules:/app/node_modules -w /app node:22-bookworm-slim sh -c 'npm ci --no-audit --no-fund && node --test test/db'`
+
+  `docker exec`, `docker cp`, `docker network ls` and running the script with sudo are not used.
+  The `trap` checks its own cleanup by the exit codes of `stop` and `network rm`.
   - copy `deploy/mysql-setup.sql` to `bot/test/.tmp/` and substitute test values (host `'%'`, random passwords generated per run and passed with `-e`, never written to a `.env*` file)
-  - apply the setup as root, run `migrate.js` as the migrate account, then run `node --test test/db` in `node:22-bookworm-slim` on the same network
+  - migrations run inside the `node --test` process: `bot/test/db/harness.js` calls `migrate.js`'s exported `run()` as the migrate account once, in `before()`, so no extra container command is needed
   - mount nothing outside `alphabot/` (constitution I)
   - never `rm` with an unguarded variable path (parking-permit lesson 5)
 - [ ] T023 Write `bot/test/db/setup.test.js`:
@@ -348,13 +353,13 @@ description: "Task list for feature 001 admin-foundation"
 - [ ] T064 [P] [US5] Write `bot/test/db/purge.test.js`:
   - `CALL purge_older_than(30)` is refused
   - rows back-dated by root plus a `purge_older_than(365)`: only the old rows go, exactly one `audit_purged` is written, and the Node `verifyAll` reports `intact` (the SQL and Node canonical cross-check)
-  - a run with nothing old writes no anchor
+  - a run with nothing old still writes exactly one anchor with `deleted: 0`, and verification stays `intact` (constitution V)
   - an edit after a purge is still reported at its row (SC-004)
   - the app account can `CALL` the procedure but still can't `DELETE`
 - [ ] T065 [P] [US5] Write `bot/test/unit/purge-scheduler.test.js` with fake timers:
   - the first run comes 5 min after start, then every 24 h
   - it reads `audit_retention_days`, defaulting to 365, and refuses values under 90 (FR-030)
-  - a zero-deletion run logs only
+  - a zero-deletion run still results in one `audit_purged` record
 
 ### Implementation for User Story 5
 
@@ -417,7 +422,7 @@ description: "Task list for feature 001 admin-foundation"
   - capture every response body and header, and all stdout through `captureLog`
   - assert none of the planted values appears, apart from the one allowed `manualKey` response (SC-007, FR-039)
 - [ ] T079 [P] Write `bot/test/unit/no-raw-query.test.js`: no `.query(` and no `multipleStatements: true` anywhere under `bot/lib/`, `bot/server.js` or `bot/cli.js`. `migrate.js` is the only allowed exception (plan.md Complexity Tracking).
-- [ ] T080 Run the full unit suite and `sudo bot/test/db/run.sh`. Both must be green, and afterwards `sudo docker network ls | grep alphabot-test` prints nothing.
+- [ ] T080 Run the full unit suite and `bot/test/db/run.sh` (without sudo). Both must be green, and the script's `trap` must report that its container and network were removed.
 - [ ] T081 Ask Min to approve `sudo docker build -t alphabot:test bot` (quickstart §3). Check the CSS stage output and that no Tailwind binary is in the runtime image.
 - [ ] T082 Update the docs:
   - `docs/PLAN.md` §5: the new events, the `target` and `client_ip` columns, `params` as `TEXT`; §8: `ADMIN_ORIGIN`, `mysql-grant-purge.sql`, migration 003

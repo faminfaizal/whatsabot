@@ -28,14 +28,15 @@ Expect all suites to pass, including:
 
 ```sh
 cd /home/amin/whatapps/whatsabot/alphabot
-sudo bot/test/db/run.sh   # creates a private network, starts mysql:9.3 (--rm, no published port),
-                          # runs mysql-setup.sql with test values, migrates, runs test/db, removes the network
+bot/test/db/run.sh   # no sudo for the script; it issues only the sudo docker commands listed in tasks.md T022:
+                     # private network, mysql:9.3 (--rm, no published port), a mysql client container for the setup SQL,
+                     # node:22 running npm ci + node --test test/db (migrations run inside the tests), then stop + network rm
 ```
 
 Expect:
 - as `alphabot_app`, `UPDATE` and `DELETE` on `audit_log` fail with error 1142 (SC-006, FR-026)
 - a connection without TLS is refused (`REQUIRE SSL`)
-- `CALL purge_older_than(30)` is refused; a 365-day purge over back-dated rows writes one `audit_purged`, and the Node verifier reports `intact` (FR-031)
+- `CALL purge_older_than(30)` is refused; a 365-day purge over back-dated rows writes one `audit_purged`, and the Node verifier reports `intact` (FR-031); a purge with nothing to delete also writes one anchor (`deleted: 0`)
 - a root edit of one row is reported at that row (FR-028)
 - two concurrent sign-ins with the same code: exactly one succeeds (FR-007)
 - an admin change with the audit insert forced to fail leaves the admin row unchanged (FR-025)
@@ -43,7 +44,7 @@ Expect:
 - migrations run twice: the second run reports `skip` for each file
 - the setup script with a placeholder left in creates nothing
 
-Afterwards `sudo docker network ls | grep alphabot-test` prints nothing.
+Afterwards the script's `trap` reports that the test container and network were removed.
 
 ## 3. Image build (agent may build; starting it needs Min)
 

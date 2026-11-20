@@ -26,8 +26,15 @@ The workspace security policy governs every spec, plan, task and implementation 
   - `node:22-bookworm-slim` running `npm ci` and `node --test` against the local `alphabot/bot`
     folder
   - `mysql:9.3` on a private Docker network created for the test and removed afterwards, never
-    publishing a host port
+    publishing a host port, including a `mysql:9.3` client container on that network to apply
+    test SQL
   - the named volume `alphabot_test_modules` for test packages
+  - the lifecycle commands for those resources only: `docker network create` and
+    `docker network rm` of the test's own network, and `docker stop` of a container the same test
+    run started
+
+  A test script that issues these commands MUST NOT itself run under `sudo`. `docker exec`,
+  `docker cp` and `docker network ls` are not covered.
 
   These containers MUST NOT receive credentials from `.env.alphabot*`, MUST NOT reach the shared
   MySQL server or the upstream APIs, and MUST NOT mount anything outside `alphabot/`.
@@ -174,7 +181,10 @@ traceable, and the trail must hold even against the app's own database account.
   - an HttpOnly, SameSite=Strict session cookie with a 30 min idle and an 8 h absolute timeout
   - `X-Requested-With` and a same-origin `Origin` on every write
   - lockout per IP and per username
-- Admin API responses MUST NOT contain secrets, hashes or server file paths.
+- Admin API responses MUST NOT contain secrets, hashes or server file paths. The one exception
+  is TOTP enrolment: the new authenticator secret MAY be returned, as a QR code and a manual key,
+  only to the admin enrolling it, only in the enrolment responses, with `Cache-Control: no-store`.
+  It MUST never be logged, and MUST never be returned again after enrolment is confirmed.
 
 **Rationale:** this page controls who can query the network, and static assets under a strict CSP
 leave little room for XSS; compiling Tailwind ahead of time keeps that CSP strict with no CDN.
@@ -304,4 +314,4 @@ audit, and auditability matters more here than features.
   recorded in the plan's Complexity Tracking table, with the simpler alternative and why it was
   rejected.
 
-**Version**: 1.0.1 | **Ratified**: 2026-11-20 | **Last Amended**: 2026-11-20
+**Version**: 1.0.2 | **Ratified**: 2026-11-20 | **Last Amended**: 2026-11-20

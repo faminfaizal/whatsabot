@@ -97,6 +97,7 @@ All versions are pinned exactly in `package-lock.json`, choosing releases at lea
 `ts, request_id, actor_type, actor_id, event, target, client_ip, command, params, upstream, http_status, latency_ms, bytes, result, detail, prev_hash`
 
 - `ts` is formatted as `YYYY-MM-DDTHH:MM:SS.mmmZ`.
+- Integer columns (`http_status`, `latency_ms`, `bytes`) are written as plain decimal digits with no sign, padding or exponent (SQL: `CAST(x AS CHAR)`). ENUM values are written as their text.
 - `hash = SHA-256(canonical)` in hex. The genesis `prev_hash` is 64 zeros.
 - Length prefixing makes the encoding unambiguous without escaping, and it can be written identically in SQL (`CONCAT(LENGTH(x), ':', x)`, `SHA2(…, 256)`). The purge procedure needs that to write its anchor.
 - **Cross-check test**: an anchor written by the procedure must verify in Node.
@@ -120,10 +121,10 @@ All versions are pinned exactly in `package-lock.json`, choosing releases at lea
 1. `SIGNAL` if `days < 90`.
 2. `GET_LOCK('alphabot_audit', 5)`.
 3. Delete rows with `ts < UTC_TIMESTAMP(3) - INTERVAL days DAY`.
-4. If any rows were deleted, insert one `audit_purged` anchor (actor `system`, detail `{"deleted":n,"cutoff":"…","boundary_prev_hash":"…"}`), chained to the current tail with the v1 canonical form.
+4. Insert one `audit_purged` anchor every run, even when `deleted` is 0 (constitution V), with actor `system` and detail `{"deleted":n,"cutoff":"…","boundary_prev_hash":"…"}`. It is chained to the current tail with the v1 canonical form.
 5. `RELEASE_LOCK`.
 
-A run that deletes nothing writes no anchor, to avoid 365 empty records a year; it is logged to stdout. The bot calls the procedure 5 min after start and then every 24 h, with the stored `audit_retention_days` (default 365, FR-030 to FR-032).
+Every run writes an anchor, at most 365 small rows a year. The bot calls the procedure 5 min after start and then every 24 h, with the stored `audit_retention_days` (default 365, FR-030 to FR-032).
 
 **Limit (documented, not solved here)**: a database superuser who rewrites every hash from a point onwards can forge a consistent chain. The spec requires detecting single-record edits, which this does. Periodically recording the head hash outside MySQL is a later hardening item.
 

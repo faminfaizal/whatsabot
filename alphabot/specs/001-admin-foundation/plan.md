@@ -61,15 +61,33 @@ Each admin change and its audit record commit in one MySQL transaction across th
 | I. Remote infrastructure is read-only for the agent | The agent writes code, SQL and docs only. Every run against the shared MySQL, every deploy, migrate, grant, `docker compose exec` and on-server check is [OPERATOR] (contracts/operator.md, quickstart §4). DB tests run on a throwaway `mysql:9.3` with no published port. No upstream API is called by this feature. | PASS | PASS |
 | II. Narrow read-only gateway | Not in scope (there is no executor yet). Request refs (`A-`) and the never-echo-errors rule are set up for reuse. | N/A | N/A |
 | III. Identity from WhatsApp, authorisation in code | Admin authorisation comes from the role re-read from the DB on every request (R7), checked in code on every write route. WhatsApp identity is out of scope. | PASS | PASS |
-| IV. In-memory state with a durability boundary | State classification table in data-model.md. Every store is bounded with TTL (R11). Restart: sessions gone, limits at zero, no access gained (SC-005). The three durable additions are justified. Store interfaces with fakes are used in tests. One instance (`container_name`). | PASS | PASS |
+| IV. In-memory state with a durability boundary | State classification table below (detail in data-model.md). Every store is bounded with TTL (R11). Restart: sessions gone, limits at zero, no access gained (SC-005). The three durable additions are justified. Store interfaces with fakes are used in tests. One instance (`container_name`). | PASS | PASS |
 | V. Every action audited, append-only | All FR-022 events, actions atomic with their audit record (R10), app account only `SELECT, INSERT` plus `EXECUTE` on the purge, the hash chain, `GET_LOCK` serialisation, the purge floor of 90 with an anchor, no bodies or secrets in records. | PASS | PASS |
-| VI. JAMStack dashboard with Tailwind | Static pages, same-origin API, Tailwind compiled in a Docker build stage, literal class names, CSP without inline code, QR served as an SVG file (R6), `textContent` only, keyboard and AA (R17). Admin auth exactly as listed: scrypt, TOTP ±1 with reuse refused, HttpOnly SameSite=Strict cookie, 30 min / 8 h, `X-Requested-With` and `Origin`, lockout per IP and per username. | PASS | PASS |
+| VI. JAMStack dashboard with Tailwind | Static pages, same-origin API, Tailwind compiled in a Docker build stage, literal class names, CSP without inline code, QR served as an SVG file (R6), the enrolment secret returned only under VI's enrolment exception (v1.0.2), `textContent` only, keyboard and AA (R17). Admin auth exactly as listed: scrypt, TOTP ±1 with reuse refused, HttpOnly SameSite=Strict cookie, 30 min / 8 h, `X-Requested-With` and `Origin`, lockout per IP and per username. | PASS | PASS |
 | VII. Privacy and secret hygiene | `log.js` masks, and refs instead of content. The log-scan test covers every new log line. Secrets only from the env files, and the migrate credentials stay out of the bot container. TLS with a pinned CA, `execute` only in the app, `multipleStatements: false`, least privilege, `DATETIME(3)` UTC. | PASS | PASS, with one recorded deviation: `migrate.js` uses `query()` for DDL (Complexity Tracking) |
 | VIII. Security invariants are test-first | The suites this feature owns: TOTP vectors, session expiry and CSRF, memory bounds and eviction, fail-closed restart, audit privilege denial, chain, purge floor, no PII in logs. Each one is in quickstart §1 and §2. | PASS | PASS |
 | IX. Simplicity and reuse | 3 runtime dependencies plus 1 build dependency, each justified (R2). Security headers, `safeEqual`, the lockout shape and `/healthz` are copied from parking-permit, which itself is not modified or `require`d. `tasks/lessons.md` has been read: assert specific strings, no long timers in tests, in-flight guards. The dashboard is English-only until WhatsApp text arrives (R17). | PASS | PASS |
 | Workflow gates | Agent and [OPERATOR] tasks are separated in tasks.md. Done = tests pass in node:22, the PII scan passes, and CLAUDE.md and PLAN.md are updated (§5 events and columns, new env names). | PASS | PASS |
 
-**Gate result**: PASS. One deviation is justified below. Nothing is unresolved.
+**Gate result**: PASS. One deviation is justified in Complexity Tracking. The enrolment secret is covered by constitution VI's exception (v1.0.2). Nothing is unresolved.
+
+### State classification (constitution IV)
+
+Full detail and in-memory shapes: [data-model.md](data-model.md).
+
+| State | Class | Why |
+|---|---|---|
+| Admin accounts (`alphabot.admins`) | durable | Losing them breaks access control; already durable in the constitution |
+| `admins.totp_last_step` | durable (new) | FR-006: a used code stays refused after a restart; in memory, a captured code could be replayed |
+| `admins.session_version` | durable (new) | Lets the operator CLI, a separate process, end sessions (R7); in memory, the CLI path would fail open |
+| `admins.otp_expires_at` | durable (new) | An expired one-time password must stay expired after a restart |
+| Settings (`audit_retention_days`) | durable | Already durable in the constitution |
+| Audit log | durable, append-only | Constitution V |
+| `schema_migrations` | durable | Already durable in the constitution |
+| Admin sessions, plus the admin → session index | ephemeral (memory) | A restart signs everyone out (fails closed). Cap 1,000, idle 30 min / absolute 8 h |
+| Pending sign-in flows (including the unconfirmed TOTP secret) | ephemeral (memory) | Cap 200, TTL 10 min; losing one means signing in again |
+| Lockout counters by IP and by username | ephemeral (memory) | Cap 10,000 each, TTL 15 min; a restart resets them to zero, as the spec accepts |
+| Audit append mutex | ephemeral (memory) | Paired with MySQL `GET_LOCK` for cross-process order |
 
 ## Project Structure
 

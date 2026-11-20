@@ -84,7 +84,7 @@ All are FastAPI and all are **unauthenticated**. Each spec is at `http://10.49.3
 - **Admin API:**
   - session cookie (HttpOnly, SameSite=Strict), plus `X-Requested-With` and a same-origin `Origin` on writes
   - TOTP is mandatory
-  - responses never include secrets, hashes or server file paths
+  - responses never include secrets, hashes or server file paths (one exception: TOTP enrolment returns the new secret once, to the admin enrolling; constitution VI)
 - **Admin page:** JAMStack static files (HTML and plain ES-module JS, no framework), served from the same origin as the JSON admin API.
   - Tailwind CSS is the only build step. The pinned Tailwind CLI compiles it in a Docker build stage.
   - Class names are complete literal strings, never concatenated.
@@ -105,7 +105,7 @@ Read its `tasks/lessons.md` first: in-flight guards for work with two triggers, 
 Spec Kit lives in this folder (`.specify/`, `specs/`). The flow is `specify → clarify → plan → tasks → analyze → implement`.
 - Every `plan.md` passes the Constitution Check, including the state classification table.
 - `tasks.md` labels human-run steps `[OPERATOR]`: deploys, migrations against real databases, `mysql-setup.sql`, QR linking and on-server checks. The agent prepares these steps and does not run them.
-- The agent may start the throwaway test containers below without asking. Every other `sudo` command needs the user's approval each time.
+- The agent may start the throwaway test containers below without asking, plus `docker network create/rm` of the test's own network and `docker stop` of a container the same test run started (constitution I). The test script itself never runs under sudo. Every other `sudo` command needs the user's approval each time.
 
 ## Commands (planned; update as built)
 ```sh
