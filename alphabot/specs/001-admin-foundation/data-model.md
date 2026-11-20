@@ -130,7 +130,7 @@ Seed: `audit_retention_days = '365'`. Validated in code: an integer from 90 to 3
 
 ### Session (`sessions`: key = SHA-256 of the token)
 
-`{ adminId, username, sessionVersion, createdAt, lastSeenAt }`, plus a secondary index `adminId → tokenHash` that enforces one session per admin.
+`{ adminId, username, sessionVersion, createdAt, lastSeenAt }`, plus a secondary index `adminId → tokenHash` that enforces one session per admin. The index is bounded by the session map: every removal from the map (expiry, cap eviction, sign-out, revoke) also removes the index entry, so it never holds more than the map's 1,000.
 
 - Valid while `now - lastSeenAt ≤ 30 min`, `now - createdAt ≤ 8 h`, and the DB row has `status = 'active'` with the same `session_version`.
 - Cap 1,000.

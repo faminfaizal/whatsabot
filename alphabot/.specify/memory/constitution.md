@@ -199,7 +199,11 @@ leave little room for XSS; compiling Tailwind ahead of time keeps that CSP stric
   for migrations. The migrate credentials MUST NOT enter the running container.
 - MySQL access MUST use:
   - TLS with a pinned CA
-  - prepared statements only (`execute`), with `multipleStatements: false`
+  - prepared statements only (`execute`), with `multipleStatements: false`. The one exception is
+    the migration tool: it MAY run committed migration files with unprepared `query()`, because
+    MySQL can't prepare `CREATE PROCEDURE` and some other DDL. It runs only under the migration
+    account, still with `multipleStatements: false`, and never with user input. The running bot,
+    its CLI and its tests of app code MUST NOT use `query()`, and a test MUST enforce that.
   - least-privilege accounts
   - `DATETIME(3)` timestamps in UTC
 
@@ -314,4 +318,4 @@ audit, and auditability matters more here than features.
   recorded in the plan's Complexity Tracking table, with the simpler alternative and why it was
   rejected.
 
-**Version**: 1.0.2 | **Ratified**: 2026-11-20 | **Last Amended**: 2026-11-20
+**Version**: 1.0.3 | **Ratified**: 2026-11-20 | **Last Amended**: 2026-11-20

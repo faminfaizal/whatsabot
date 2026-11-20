@@ -42,7 +42,7 @@ Expect:
 - an admin change with the audit insert forced to fail leaves the admin row unchanged (FR-025)
 - the last-owner rule holds when two owners demote each other at the same time
 - migrations run twice: the second run reports `skip` for each file
-- the setup script with a placeholder left in creates nothing
+- the setup script with a placeholder left in creates nothing (checked by `run.sh` itself through the `mysql:9.3` client container, before the real setup)
 
 Afterwards the script's `trap` reports that the test container and network were removed.
 

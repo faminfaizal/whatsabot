@@ -2,7 +2,7 @@
 
 Use with: `/speckit-constitution` followed by everything below the line, from a Claude Code session opened in `whatsabot/alphabot/`. Spec Kit for AlphaBot lives in `whatsabot/alphabot/.specify/`, not at the workspace root.
 
-This prompt matches the ratified constitution (`.specify/memory/constitution.md`, v1.0.2). When you amend the constitution, update this file in the same change; otherwise a re-run brings back the old rules.
+This prompt matches the ratified constitution (`.specify/memory/constitution.md`, v1.0.3). When you amend the constitution, update this file in the same change; otherwise a re-run brings back the old rules.
 
 ---
 
@@ -126,7 +126,7 @@ The workspace security policy (`/home/amin/whatapps/CLAUDE.md`) governs every sp
 - Secrets come only from env files (`.env.alphabot` for the app, `.env.alphabot-migrate` for migrations). The migrate credentials never enter the running container.
 - MySQL rules:
   - TLS with a pinned CA
-  - prepared statements only (`execute`), with `multipleStatements: false`
+  - prepared statements only (`execute`), with `multipleStatements: false`. One exception: the migration tool may run committed migration files with unprepared `query()` (MySQL can't prepare `CREATE PROCEDURE` and some DDL), only under the migration account, still with `multipleStatements: false` and never with user input. The bot, its CLI and app code never use `query()`, and a test enforces it
   - least-privilege accounts
   - timestamps as `DATETIME(3)` in UTC
 
@@ -196,8 +196,9 @@ The workspace security policy (`/home/amin/whatapps/CLAUDE.md`) governs every sp
   - updates to the affected docs (`PLAN.md`, `alphabot/CLAUDE.md`) and templates in the same change
   - a semantic version bump: MAJOR when a principle is removed or redefined, MINOR when one is added or expanded, PATCH for clarifications
 - Every plan, task list and review verifies compliance. Any complexity or deviation goes in the plan's Complexity Tracking table, with the simpler alternative and why it was rejected.
-- Version 1.0.2, ratified 2026-11-20, last amended 2026-11-20.
+- Version 1.0.3, ratified 2026-11-20, last amended 2026-11-20.
   - 1.0.1 (PATCH) narrowed principle IX: the `require` ban covers `parking-permit/` only.
   - 1.0.2 (PATCH, approved by Min 2026-11-20, from the feature 001 analysis):
     - principle VI names TOTP enrolment as the one response allowed to carry a secret, because an authenticator can't be enrolled without the admin seeing it once
     - principle I spells out the test-resource lifecycle commands (network create/rm, stop of the test's own container, a mysql client container) that the standing authorisation already implied, so DB tests don't need approval each run
+  - 1.0.3 (PATCH, approved by Min 2026-11-20, from the feature 001 analysis): principle VII lets the migration tool run committed migration files with unprepared `query()`, because MySQL can't prepare `CREATE PROCEDURE`; this replaces a standing deviation in plan.md, and a test keeps `query()` out of the bot

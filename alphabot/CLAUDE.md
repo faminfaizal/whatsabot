@@ -78,7 +78,7 @@ All are FastAPI and all are **unauthenticated**. Each spec is at `http://10.49.3
   - Exactly one bot instance runs.
 - **No PII in stdout logs.** Log request refs and mask phones (`+60••••6789`). Add or extend the log-scanning test with every new log line.
 - **MySQL:**
-  - prepared statements only (`execute`), with `multipleStatements: false`
+  - prepared statements only (`execute`), with `multipleStatements: false` (only `migrate.js` may run committed migration files with `query()`; constitution VII)
   - timestamps as `DATETIME(3)` in UTC
   - schema changes go in new numbered files in `migrations/`; never edit an applied one
 - **Admin API:**

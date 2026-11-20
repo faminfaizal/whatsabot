@@ -64,12 +64,12 @@ Each admin change and its audit record commit in one MySQL transaction across th
 | IV. In-memory state with a durability boundary | State classification table below (detail in data-model.md). Every store is bounded with TTL (R11). Restart: sessions gone, limits at zero, no access gained (SC-005). The three durable additions are justified. Store interfaces with fakes are used in tests. One instance (`container_name`). | PASS | PASS |
 | V. Every action audited, append-only | All FR-022 events, actions atomic with their audit record (R10), app account only `SELECT, INSERT` plus `EXECUTE` on the purge, the hash chain, `GET_LOCK` serialisation, the purge floor of 90 with an anchor, no bodies or secrets in records. | PASS | PASS |
 | VI. JAMStack dashboard with Tailwind | Static pages, same-origin API, Tailwind compiled in a Docker build stage, literal class names, CSP without inline code, QR served as an SVG file (R6), the enrolment secret returned only under VI's enrolment exception (v1.0.2), `textContent` only, keyboard and AA (R17). Admin auth exactly as listed: scrypt, TOTP ±1 with reuse refused, HttpOnly SameSite=Strict cookie, 30 min / 8 h, `X-Requested-With` and `Origin`, lockout per IP and per username. | PASS | PASS |
-| VII. Privacy and secret hygiene | `log.js` masks, and refs instead of content. The log-scan test covers every new log line. Secrets only from the env files, and the migrate credentials stay out of the bot container. TLS with a pinned CA, `execute` only in the app, `multipleStatements: false`, least privilege, `DATETIME(3)` UTC. | PASS | PASS, with one recorded deviation: `migrate.js` uses `query()` for DDL (Complexity Tracking) |
+| VII. Privacy and secret hygiene | `log.js` masks, and refs instead of content. The log-scan test covers every new log line. Secrets only from the env files, and the migrate credentials stay out of the bot container. TLS with a pinned CA, `execute` only in the app, `multipleStatements: false`, least privilege, `DATETIME(3)` UTC. | PASS | PASS (`migrate.js` uses `query()` for DDL under VII's migration exception, v1.0.3; T079 keeps it out of the bot) |
 | VIII. Security invariants are test-first | The suites this feature owns: TOTP vectors, session expiry and CSRF, memory bounds and eviction, fail-closed restart, audit privilege denial, chain, purge floor, no PII in logs. Each one is in quickstart §1 and §2. | PASS | PASS |
 | IX. Simplicity and reuse | 3 runtime dependencies plus 1 build dependency, each justified (R2). Security headers, `safeEqual`, the lockout shape and `/healthz` are copied from parking-permit, which itself is not modified or `require`d. `tasks/lessons.md` has been read: assert specific strings, no long timers in tests, in-flight guards. The dashboard is English-only until WhatsApp text arrives (R17). | PASS | PASS |
 | Workflow gates | Agent and [OPERATOR] tasks are separated in tasks.md. Done = tests pass in node:22, the PII scan passes, and CLAUDE.md and PLAN.md are updated (§5 events and columns, new env names). | PASS | PASS |
 
-**Gate result**: PASS. One deviation is justified in Complexity Tracking. The enrolment secret is covered by constitution VI's exception (v1.0.2). Nothing is unresolved.
+**Gate result**: PASS. No constitution deviations remain: the enrolment secret is covered by VI's exception (v1.0.2) and `migrate.js`'s `query()` by VII's migration exception (v1.0.3). Complexity Tracking lists one added step. Nothing is unresolved.
 
 ### State classification (constitution IV)
 
@@ -171,7 +171,6 @@ whatsabot/                          (repo root; files outside alphabot/ that thi
 
 ## Complexity Tracking
 
-| Deviation | Why needed | Simpler alternative rejected because |
+| Added complexity | Why needed | Simpler alternative rejected because |
 |---|---|---|
-| `migrate.js` runs DDL with `query()`, not `execute()` (constitution VII: "prepared statements only") | MySQL's prepared-statement protocol can't run `CREATE PROCEDURE` and some other DDL. The migrate tool runs only committed SQL files under a separate account, with `multipleStatements: false` and no user input. The running bot still uses `execute()` only, and a test greps `lib/` for `.query(`. | Hand-applying the procedure as an operator step would move schema out of versioned migrations and make DB tests diverge from production |
 | A second grant script (`mysql-grant-purge.sql`) after the first migrate | `GRANT EXECUTE ON PROCEDURE` needs the procedure to exist, and the migrate account must not hold `GRANT OPTION` (PLAN.md) | Granting `EXECUTE ON alphabot_audit.*` is broader than constitution V allows. Giving migrate `GRANT OPTION` breaks least privilege |

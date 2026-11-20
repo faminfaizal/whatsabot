@@ -120,9 +120,12 @@ All versions are pinned exactly in `package-lock.json`, choosing releases at lea
 **Purge**: `alphabot_audit.purge_older_than(days)` is a `SQL SECURITY DEFINER` procedure (definer `alphabot_migrate`). It is a procedure, not a function, because stored functions need `log_bin_trust_function_creators` when binary logging is on.
 1. `SIGNAL` if `days < 90`.
 2. `GET_LOCK('alphabot_audit', 5)`.
-3. Delete rows with `ts < UTC_TIMESTAMP(3) - INTERVAL days DAY`.
-4. Insert one `audit_purged` anchor every run, even when `deleted` is 0 (constitution V), with actor `system` and detail `{"deleted":n,"cutoff":"…","boundary_prev_hash":"…"}`. It is chained to the current tail with the v1 canonical form.
-5. `RELEASE_LOCK`.
+3. Read the tail hash **before** deleting: `@tail` = the `hash` of the highest `id` (genesis if the table is empty).
+4. Delete rows with `ts < UTC_TIMESTAMP(3) - INTERVAL days DAY`.
+5. Insert one `audit_purged` anchor every run, even when `deleted` is 0 (constitution V), with actor `system` and detail `{"deleted":n,"cutoff":"…","boundary_prev_hash":"…"}`. Its `prev_hash` is `@tail`, so it continues the chain as it stood before the delete. `boundary_prev_hash` is:
+   - the `prev_hash` of the lowest-`id` row still kept, if any row other than the new anchor remains
+   - otherwise (every row was deleted) the anchor's own `prev_hash`, `@tail`, so the anchor itself is the first row and verifies through the boundary rule
+6. `RELEASE_LOCK`.
 
 Every run writes an anchor, at most 365 small rows a year. The bot calls the procedure 5 min after start and then every 24 h, with the stored `audit_retention_days` (default 365, FR-030 to FR-032).
 
@@ -157,7 +160,7 @@ That is at most about 21k entries of a few hundred bytes each, or about 10 MB, w
 
 - **`migrate.js`** runs with `.env.alphabot-migrate` in the `alphabot-migrate` service. It records applied files in `alphabot.schema_migrations (version, checksum, applied_at)` and refuses to run if an applied file's checksum has changed.
   - Files are split into statements on a line containing only `--;;`, so `CREATE PROCEDURE` bodies keep their `;`.
-  - DDL runs with `query()`, because MySQL can't prepare `CREATE PROCEDURE` and some other DDL. See Complexity Tracking.
+  - DDL runs with `query()`, because MySQL can't prepare `CREATE PROCEDURE` and some other DDL. Constitution VII allows this for the migration tool only (v1.0.3).
 - **Migration files**:
   - `001_init.sql`: `schema_migrations`, `admins`, `settings`, and the `audit_retention_days = 365` seed.
   - `002_audit.sql`: `audit_log`.

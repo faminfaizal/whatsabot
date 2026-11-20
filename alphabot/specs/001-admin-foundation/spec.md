@@ -71,7 +71,7 @@ Every admin and system action in this feature writes exactly one audit record. T
 
 ### User Story 3 - The owner manages admins (Priority: P2)
 
-The owner adds admins with a role (owner, admin or auditor), changes roles, disables admins, and resets an admin's authenticator. Disabling an admin or resetting their authenticator ends their open sessions at once. The bot never lets the last active owner be disabled or demoted. Admins and auditors can see the admin list but cannot change it.
+The owner adds admins with a role (owner, admin or auditor), changes roles, disables and re-enables admins, resets an admin's authenticator, and resets a forgotten password with a new one-time password. Disabling an admin or resetting their authenticator or password ends their open sessions at once. The bot never lets the last active owner be disabled or demoted. Admins and auditors can see the admin list but cannot change it.
 
 **Why this priority**: a single owner account is a single point of failure. The team needs named accounts, but the first owner can operate alone until this exists.
 
@@ -233,7 +233,7 @@ The development agent prepares the database setup script (the two databases, the
 
 **Retention**
 
-- **FR-030**: Retention MUST be a stored setting, default 365 days. A value below 90 MUST be refused.
+- **FR-030**: Retention MUST be a stored setting, default 365 days. A value below 90 or above 3650 MUST be refused.
 - **FR-031**: The purge MUST be the only way audit records are removed. It MUST remove only records older than the retention period, write one anchor record, and leave verification reporting "intact".
 - **FR-032**: The purge MUST run automatically once a day using the stored retention setting.
 

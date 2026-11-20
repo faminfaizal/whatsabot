@@ -197,10 +197,14 @@ The phase 2 MCP server gets no DB account. It reads the catalog and writes audit
 - Over the limit: a reply with the wait time, and an audit entry.
 
 ### 5. Audit (`audit.js` → `alphabot_audit.audit_log`)
-- **Columns:** `id, ts, request_id, actor_type (user|approver|admin|system), actor_id, event, command, params(json), upstream, http_status, latency_ms, bytes, result (ok|denied|error|rate_limited), detail, prev_hash, hash`.
+- **Columns:** `id, ts, request_id, actor_type (user|approver|admin|system), actor_id, event, target, client_ip, command, params, upstream, http_status, latency_ms, bytes, result (ok|denied|error|rate_limited), detail, prev_hash, hash`. Types and the hash format are fixed in `specs/001-admin-foundation/data-model.md` and `research.md` R10 (feature 001, 2026-11-20).
+  - `target`: the affected admin or user. `client_ip`: admin sign-in events only.
+  - `params` is `TEXT` holding the exact JSON string written, not MySQL `JSON`, which re-orders keys and would break hash recomputation.
+  - Every column exists from the first migration, so later features never `ALTER` the append-only table.
 - **Events:**
   - users: `msg_in`, `join_requested`, `user_approved` / `rejected` / `suspended`, `command_ok` / `error`, `auth_denied`, `rate_limited`
-  - admins: `admin_login` / `failed`, `2fa_enrolled`, `setting_changed`, `command_changed`, `role_changed`, `wa_linked` / `unlinked`, `audit_exported`, `audit_verified`
+  - admins: `admin_login` / `admin_login_failed`, `admin_lockout` / `admin_lockout_ended`, `2fa_enrolled`, `2fa_reset`, `password_changed`, `password_reset`, `admin_added`, `admin_role_changed`, `admin_disabled`, `admin_enabled`, `admin_logout`, `admin_session_revoked` (feature 001), plus `setting_changed`, `command_changed`, `role_changed` (staff roles), `wa_linked` / `unlinked`, `audit_exported`, `audit_verified`
+  - system: `owner_bootstrapped`, `audit_purged` (the purge anchor, written on every run)
 - API response bodies are not stored, only their size and SHA-256. Registration PII stays in `alphabot.registrations` and `users`, not in the audit text.
 - Append-only privileges, hash chain and the retention procedure are as described under MySQL design.
 
