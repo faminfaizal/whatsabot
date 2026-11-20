@@ -242,21 +242,21 @@ description: "Task list for feature 001 admin-foundation"
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T046 [P] [US2] Write `bot/test/db/audit-privileges.test.js`: as `alphabot_app`, `UPDATE`, `DELETE`, `TRUNCATE`, `DROP` and `ALTER` on `audit_log` each fail with a privilege error (1142 / 1227) and leave the rows unchanged (FR-026, SC-006).
-- [ ] T047 [P] [US2] Write `bot/test/db/audit-atomic.test.js`:
+- [x] T046 [P] [US2] Write `bot/test/db/audit-privileges.test.js`: as `alphabot_app`, `UPDATE`, `DELETE`, `TRUNCATE`, `DROP` and `ALTER` on `audit_log` each fail with a privilege error (1142 / 1227) and leave the rows unchanged (FR-026, SC-006).
+- [x] T047 [P] [US2] Write `bot/test/db/audit-atomic.test.js`:
   - an admin change whose audit insert is forced to fail (a held `GET_LOCK` from another connection causes a timeout) leaves the admin row unchanged, and the API returns `503` with a ref (FR-025)
   - bootstrap with a failing audit creates no owner
-- [ ] T048 [P] [US2] Write `bot/test/db/audit-verify.test.js`: a root edit of the first, a middle and the last row is reported at that id; the untouched log reports `intact` (FR-028, SC-004).
-- [ ] T049 [P] [US2] Write `bot/test/unit/audit-content.test.js`:
+- [x] T048 [P] [US2] Write `bot/test/db/audit-verify.test.js`: a root edit of the first, a middle and the last row is reported at that id; the untouched log reports `intact` (FR-028, SC-004).
+- [x] T049 [P] [US2] Write `bot/test/unit/audit-content.test.js`:
   - drive the US1 flows with planted values (password, one-time password, code, base32 secret, session token)
   - no audit row contains any of them
   - `detail` keys for each event are only those listed in the events table in `data-model.md` (FR-024)
 
 ### Implementation for User Story 2
 
-- [ ] T050 [US2] In `bot/lib/audit.js`, add a per-event `detail` allow-list built from the `data-model.md` events table (it covers audit_log.detail, audit_log.actor_type, audit_log.result and audit_log.target). An unknown key is always dropped and logged (key name only, never the value). Tests assert no key was dropped, so production and tests behave the same.
-- [ ] T051 [US2] Add `verifyAll(conn)` to `bot/lib/audit.js`: stream rows by id in pages of 5,000 into `auditChain.verify`.
-- [ ] T052 [US2] Write `bot/test/unit/cli.test.js` (output text and exit codes with a fake), then implement `bot/cli.js verify-audit` per contracts/operator.md §4 (FR-036).
+- [x] T050 [US2] In `bot/lib/audit.js`, add a per-event `detail` allow-list built from the `data-model.md` events table (it covers audit_log.detail, audit_log.actor_type, audit_log.result and audit_log.target). An unknown key is always dropped and logged (key name only, never the value). Tests assert no key was dropped, so production and tests behave the same.
+- [x] T051 [US2] Add `verifyAll(conn)` to `bot/lib/audit.js`: stream rows by id in pages of 5,000 into `auditChain.verify`.
+- [x] T052 [US2] Write `bot/test/unit/cli.test.js` (output text and exit codes with a fake), then implement `bot/cli.js verify-audit` per contracts/operator.md §4 (FR-036).
 
 **Checkpoint**: US1 and US2 are complete. This is the P1 scope.
 

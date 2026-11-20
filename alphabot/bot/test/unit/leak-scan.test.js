@@ -109,3 +109,22 @@ test('http.js auth middleware and server.js bootstrap: new log lines carry no pl
   assert.deepEqual(findLeaks(text()), []);
   assert.ok(!text().includes('admin123'));
 });
+
+test('audit.js dropped-key warnings and cli.js verify-audit errors carry no planted value (T050, T052)', async () => {
+  const { createAudit } = require('../../lib/audit');
+  const { run } = require('../../cli');
+  const { log, text } = captureLog();
+  const audit = createAudit({ log });
+  const tx = { state: { auditLocked: true }, afterEnd: () => {}, execute: async sql => (sql.startsWith('INSERT') ? [{ insertId: 1 }] : [[]]) };
+  await audit.append(tx, { request_id: 'A-7KQ2MX', actor_type: 'admin', actor_id: 'owner', event: 'admin_login', result: 'ok',
+    detail: { password: PLANTED.password, [PLANTED.sessionToken]: PLANTED.totpCode } });
+  const err = new Error(`${PLANTED.password} /data/x`); err.code = 'ECONNREFUSED';
+  const out = [];
+  await run(['verify-audit'], { env: { BOT_SECRET: 's'.repeat(40), ADMIN_ORIGIN: 'http://10.49.39.144:8061', DB_HOST: 'h',
+    DB_USER: 'u', DB_PASSWORD: PLANTED.password, DB_CA_FILE: '/data/ca.pem' }, out: l => out.push(l), log,
+  makePool: () => ({ execute: async () => { throw err; }, end: async () => {} }) });
+  assert.ok(text().includes('dropped detail key password'));
+  assert.ok(text().includes('dropped detail key (unprintable key)'), 'a key that looks like data is not printed');
+  assert.ok(text().includes('verify-audit failed'));
+  assert.deepEqual(findLeaks(text() + out.join('\n')), []);
+});

@@ -5,7 +5,7 @@
 // (the operator CLI, the purge procedure) wait too. Both are held until the caller's transaction ends:
 // the next appender must see this row as the chain tail.
 
-const { GENESIS, FIELDS, hashRow } = require('./auditChain');
+const { GENESIS, FIELDS, hashRow, boundaryFrom, ChainVerifier } = require('./auditChain');
 
 const LOCK_NAME = 'alphabot_audit';
 const ACTOR_TYPES = new Set(['user', 'approver', 'admin', 'system']);
@@ -15,6 +15,53 @@ const COLUMNS = [...FIELDS, 'hash'];
 const INSERT_SQL = `INSERT INTO alphabot_audit.audit_log (${COLUMNS.join(', ')}) VALUES (${COLUMNS.map(() => '?').join(', ')})`;
 
 class AuditUnavailableError extends Error {}
+
+// The events this feature writes (data-model.md "Events written by this feature"; FR-024). For each: the allowed
+// actor types and results, whether it may name a target, and the only detail keys it may carry. Later features add
+// their events here. An unknown event, actor type, result or target is a programming error and is refused.
+const rule = (actors, results, target, detail = []) => Object.freeze({ actors, results, target, detail });
+const OWNER_ACTION = rule(['admin'], ['ok', 'denied'], true);
+const EVENTS = Object.freeze({
+  owner_bootstrapped: rule(['system'], ['ok'], true),
+  admin_login: rule(['admin'], ['ok'], false, ['replaced_session']),
+  admin_login_failed: rule(['admin'], ['denied', 'error'], false, ['reason']),
+  admin_lockout: rule(['admin'], ['rate_limited'], false, ['scope']),
+  admin_lockout_ended: rule(['system'], ['rate_limited'], false, ['scope', 'refused']),
+  password_changed: rule(['admin'], ['ok'], true, ['first_sign_in']),
+  password_reset: rule(['admin', 'system'], ['ok', 'denied'], true, ['via']),
+  '2fa_enrolled': rule(['admin'], ['ok'], true),
+  '2fa_reset': rule(['admin', 'system'], ['ok', 'denied'], true, ['via']),
+  admin_added: rule(['admin'], ['ok', 'denied'], true, ['role']),
+  admin_role_changed: rule(['admin'], ['ok', 'denied'], true, ['from', 'to']),
+  admin_disabled: OWNER_ACTION,
+  admin_enabled: OWNER_ACTION,
+  admin_session_revoked: OWNER_ACTION,
+  admin_logout: rule(['admin'], ['ok'], false),
+  audit_purged: rule(['system'], ['ok'], false, ['deleted', 'cutoff', 'boundary_prev_hash']),
+});
+
+const isPrimitive = v => v === null || typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean';
+
+// Applies the event's rules. A detail key that isn't allowed (or whose value isn't a plain string, number, boolean
+// or null) is dropped and reported through onDrop(event, key); the value is never passed on. Tests assert that
+// nothing was dropped, so production and tests keep the same records.
+function applyPolicy(rec, onDrop = () => {}) {
+  const r = Object.prototype.hasOwnProperty.call(EVENTS, rec.event) ? EVENTS[rec.event] : null;
+  if (!r) throw new TypeError('audit: unknown event');
+  if (!r.actors.includes(rec.actor_type)) throw new TypeError(`audit: actor_type not allowed for ${rec.event}`);
+  if (!r.results.includes(rec.result)) throw new TypeError(`audit: result not allowed for ${rec.event}`);
+  if (!r.target && rec.target !== null && rec.target !== undefined) throw new TypeError(`audit: ${rec.event} has no target`);
+  if (rec.detail === null || rec.detail === undefined) return rec;
+  if (typeof rec.detail !== 'object' || Array.isArray(rec.detail)) throw new TypeError('audit: detail must be an object');
+  const detail = {};
+  for (const [key, value] of Object.entries(rec.detail)) {
+    if (r.detail.includes(key) && isPrimitive(value)) detail[key] = value;
+    else onDrop(rec.event, key);
+  }
+  return { ...rec, detail: Object.keys(detail).length ? detail : null };
+}
+
+const safeKey = key => (/^[a-z0-9_]{1,40}$/.test(key) ? key : '(unprintable key)');
 
 function createMutex() {
   let tail = Promise.resolve();
@@ -75,7 +122,9 @@ function buildRow(rec) {
   };
 }
 
-function createAudit({ now = Date.now, lockTimeoutSec = 5 } = {}) {
+function createAudit({ now = Date.now, lockTimeoutSec = 5, log = null } = {}) {
+  const onDrop = (event, key) => { if (log) log.warn(`audit: dropped detail key ${safeKey(key)} on ${event}`); };
+
   const mutex = createMutex();
 
   async function lock(tx) {
@@ -96,7 +145,7 @@ function createAudit({ now = Date.now, lockTimeoutSec = 5 } = {}) {
   }
 
   async function append(tx, record) {
-    const base = buildRow(record);
+    const base = buildRow(applyPolicy(record, onDrop));
     await lock(tx);
     const [tail] = await tx.execute('SELECT hash FROM alphabot_audit.audit_log ORDER BY id DESC LIMIT 1');
     const row = { ...base, ts: new Date(now()), prev_hash: tail.length ? tail[0].hash : GENESIS };
@@ -108,4 +157,23 @@ function createAudit({ now = Date.now, lockTimeoutSec = 5 } = {}) {
   return { append };
 }
 
-module.exports = { createAudit, AuditUnavailableError, LOCK_NAME, buildRow };
+// Walks the whole chain in id order, a page at a time, so a long log never has to fit in memory (FR-036).
+// conn is anything with execute(): a pool or a connection. Returns auditChain's result.
+const PAGE_SIZE = 5000;
+const SELECT_PAGE = `SELECT id, ${COLUMNS.join(', ')} FROM alphabot_audit.audit_log WHERE id > ? ORDER BY id LIMIT `;
+async function verifyAll(conn, { pageSize = PAGE_SIZE } = {}) {
+  if (!Number.isSafeInteger(pageSize) || pageSize < 1) throw new TypeError('verifyAll: pageSize must be a positive integer');
+  const [anchor] = await conn.execute(
+    'SELECT event, detail FROM alphabot_audit.audit_log WHERE event = ? ORDER BY id DESC LIMIT 1', ['audit_purged']);
+  const v = new ChainVerifier({ boundaryPrevHash: boundaryFrom(anchor) });
+  let last = 0;
+  for (;;) {
+    const [rows] = await conn.execute(SELECT_PAGE + pageSize, [last]);   // pageSize is a checked integer, not input
+    if (v.pushAll(rows)) break;
+    if (rows.length < pageSize) break;
+    last = rows[rows.length - 1].id;
+  }
+  return v.result();
+}
+
+module.exports = { createAudit, AuditUnavailableError, LOCK_NAME, buildRow, applyPolicy, verifyAll, EVENTS };

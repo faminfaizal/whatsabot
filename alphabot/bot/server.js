@@ -16,7 +16,7 @@ const { newRef } = require('./lib/requestRef');
 
 // store, audit and makeTransaction are injectable so unit tests can start the app on the in-memory fakes.
 async function main({ env = process.env, log = createLogger(), makePool = createPool, listen = true,
-  store = adminStore, audit = createAudit(), makeTransaction = pool => fn => withTransaction(pool, fn) } = {}) {
+  store = adminStore, audit = createAudit({ log }), makeTransaction = pool => fn => withTransaction(pool, fn) } = {}) {
   let config;
   try {
     config = loadConfig(env);

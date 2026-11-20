@@ -4,6 +4,8 @@ const assert = require('node:assert/strict');
 const chain = require('../../lib/auditChain');
 const { createAudit, AuditUnavailableError } = require('../../lib/audit');
 const { fakeClock } = require('../helpers/clock');
+const { captureLog } = require('../helpers/captureLog');
+const { PLANTED, findLeaks } = require('../helpers/planted');
 
 // A fake shared database plus fake transactions that behave like db.withTransaction's tx object.
 function fakeDb({ lockResult = 1 } = {}) {
@@ -107,9 +109,30 @@ test('invalid records are refused before any lock is taken', async () => {
     { ...REC, actor_id: 'x'.repeat(65) },
     { ...REC, request_id: '' },
     { ...REC, client_ip: 'x'.repeat(46) },
-    { ...REC, detail: { note: 'x'.repeat(1100) } },
+    { ...REC, detail: { replaced_session: 'x'.repeat(1100) } },
+    { ...REC, event: 'not_an_event' },
+    { ...REC, actor_type: 'system' },
+    { ...REC, result: 'denied' },
+    { ...REC, target: 'someone' },
     { ...REC, detail: 'a raw string' },
   ];
   for (const rec of bad) await assert.rejects(audit.append(db.tx('a'), rec), TypeError, JSON.stringify(rec).slice(0, 60));
   assert.deepEqual(db.log, []);
+});
+
+test('T050: a detail key outside the event\'s allow-list is dropped and logged by name only, never by value', async () => {
+  const cap = captureLog();
+  const audit = createAudit({ log: cap.log });
+  const db = fakeDb();
+  const tx = db.tx('a');
+  await audit.append(tx, { ...REC, detail: { replaced_session: true, password: PLANTED.password, nested: { a: 1 } } });
+  await audit.append(tx, { ...REC, detail: { replaced_session: { code: PLANTED.totpCode } } });
+  await tx.end();
+  assert.equal(db.rows[0].detail, '{"replaced_session":true}');
+  assert.equal(db.rows[1].detail, null, 'a detail with nothing left is stored as NULL');
+  assert.equal(cap.lines.length, 3);
+  assert.match(cap.lines[0], /WARN audit: dropped detail key password on admin_login$/);
+  assert.match(cap.lines[1], /WARN audit: dropped detail key nested on admin_login$/);
+  assert.match(cap.lines[2], /WARN audit: dropped detail key replaced_session on admin_login$/);
+  assert.deepEqual(findLeaks(cap.text() + JSON.stringify(db.rows)), []);
 });

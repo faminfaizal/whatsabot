@@ -3,17 +3,20 @@
 // on error, and an audit whose records commit or roll back with their transaction (like the real ones).
 
 const { createFakeStore } = require('./fakeStore');
-const { AuditUnavailableError } = require('../../lib/audit');
+const { AuditUnavailableError, applyPolicy, buildRow } = require('../../lib/audit');
 
 function createFakeEnv() {
   const store = createFakeStore();
   const records = [];            // committed audit records
+  const dropped = [];            // { event, key } for every detail key the policy dropped (tests expect none)
   let failNext = null;           // event name (or '*') whose next append throws, as a DB outage would
 
   const audit = {
     async append(tx, rec) {
       if (failNext && (failNext === '*' || failNext === rec.event)) { failNext = null; throw new AuditUnavailableError('audit lock not acquired'); }
-      tx.state.audit.push({ ...rec });
+      const clean = applyPolicy(rec, (event, key) => dropped.push({ event, key }));   // same rules as lib/audit.js
+      buildRow(clean);
+      tx.state.audit.push({ ...clean });
       return { id: records.length + tx.state.audit.length, hash: 'x' };
     },
   };
@@ -42,7 +45,7 @@ function createFakeEnv() {
   }
 
   return {
-    store, audit, transaction, records,
+    store, audit, transaction, records, dropped,
     failAuditOnce(event = '*') { failNext = event; },
     events: () => records.map(r => r.event),
   };

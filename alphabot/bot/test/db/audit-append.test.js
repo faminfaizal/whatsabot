@@ -26,8 +26,8 @@ test('50 concurrent appends from two pools keep the chain intact', async () => {
       return withTransaction(pool, async tx => {
         await tx.execute('SELECT COUNT(*) AS n FROM alphabot.admins');   // a read before the lock (REPEATABLE READ trap)
         await audit.append(tx, {
-          request_id: newRef(), actor_type: 'admin', actor_id: `tester${i}`, event: 'admin_login',
-          result: 'ok', client_ip: '10.0.0.5', detail: { n: i, note: 'été ✓' },
+          request_id: newRef(), actor_type: 'admin', actor_id: `tester${i}`, event: 'admin_role_changed',
+          target: `t${i}`, result: 'ok', detail: { from: `été ${i}`, to: '✓ owner' },
         });
       });
     }));
