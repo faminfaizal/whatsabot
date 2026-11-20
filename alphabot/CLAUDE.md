@@ -110,6 +110,9 @@ Spec Kit lives in this folder (`.specify/`, `specs/`). The flow is `specify → 
 ## Commands (planned; update as built)
 ```sh
 cd /home/amin/whatapps/whatsabot
+# git: the repo is root-owned, so add this to every git command (never change the global config)
+git -c safe.directory=/home/amin/whatapps/whatsabot status --short
+git -c safe.directory=/home/amin/whatapps/whatsabot -c core.fileMode=false status --short   # hides the 100644→100755 mode noise
 sudo docker compose up -d --build alphabot      # [OPERATOR] build + start
 sudo docker compose run --rm alphabot-migrate   # [OPERATOR] apply migrations (profile `tools`, .env.alphabot-migrate)
 sudo docker logs --tail 100 -f alphabot         # logs (sudo: ask first)
