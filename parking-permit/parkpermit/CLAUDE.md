@@ -1,7 +1,7 @@
 # Parking Permit Approval (standalone app)
 
 A WhatsApp workflow for building parking permits, running as **its own app with its own WhatsApp
-number**, separate from whatsabot (it only borrows whatsabot's installed packages):
+number**, separate from whatsabot (its Docker image has its own packages):
 1. The applicant DMs the bot `PERMIT` plus a template.
 2. The bot posts a summary to the admin group, where any approver replies APPROVE or REJECT.
 3. The bot sends the applicant a PDF approval letter, the rejection reason, or an expiry notice.
@@ -11,18 +11,27 @@ Status: built and tested locally (139 tests, incl. real Chrome PDF renders). Rem
 verification with a test group and test phone (`tasks/todo.md` → task 10). Read `tasks/lessons.md` first.
 
 ## Environment (landmines)
-- Windows Server; whatsabot lives at `D:\whatsabot`, this app at `D:\whatsabot\parking-permit\parkpermit`.
-- **The server has NO internet.** No `npm install`. `deps.js` loads packages already installed for whatsabot:
-  `better-sqlite3` from `whatsabot/node_modules`; Baileys, express, jsonwebtoken, dotenv, qrcode, pino from
-  `whatsabot/server/node_modules` (override with `WHATSABOT_SERVER_DIR`). Don't add a dependency that isn't there.
+- **Production server:** Ubuntu 22.04 (kernel 5.15) at `10.49.39.144`, Docker 29. Repo at
+  `/home/amin/whatapps/whatsabot`, this app at `/home/amin/whatapps/whatsabot/parking-permit/parkpermit`
+  (files owned by root; edit with sudo). Runs as Docker container `parking-permit` from the root
+  `docker-compose.yml` → admin page http://10.49.39.144:8059 (container port 5100). Config in the repo-root
+  `.env.permit`. Data (permit.db, settings.json, WhatsApp login `auth/`, letters, logo/map) in volume
+  `permit_data` mounted at `/data`.
+- **The server has internet.** The image is built on the server (`npm ci` from this folder's
+  `package.json`/lock, apt for Chromium). Add a dependency the normal way: `package.json` + lock, then rebuild.
+  `deps.js` falling back to whatsabot's `server/node_modules` is a leftover from the old offline Windows server
+  (`D:\whatsabot`, PM2); it only matters when running outside Docker.
+- Applicants and admins don't need the VPN/LAN: everything they get (template, decisions, PDF letter) is sent
+  through WhatsApp, which the bot reaches outbound. Only the admin page needs the LAN.
+- Host Node is v12 (too old for this app); run tests inside a `node:22` container, not on the host.
 - WhatsApp library: **Baileys** (`@whiskeysockets/baileys` 6.7.x), not whatsapp-web.js. The permit modules were
   written against whatsapp-web.js shapes; `baileysAdapter.js` translates (see below).
-- PDF: **Google Chrome** on the server, run headless from the CLI by `pdf.js` (`findChrome()`: `CHROME_PATH`, then
-  the usual install paths, then Edge). No Puppeteer.
+- PDF: **Chromium** in the container (`CHROME_PATH=/usr/bin/chromium`, `--no-sandbox` on Linux), run headless
+  from the CLI by `pdf.js` (`findChrome()`: `CHROME_PATH`, then the usual install paths, then Edge). No Puppeteer.
+  Compose gives it `shm_size: 512m`.
 - Own WhatsApp number, own SQLite file (`data/permit.db`), own login folder (`data/auth`). Never point it at a
   whatsabot session folder: two processes on one WhatsApp login kick each other off (`connectionReplaced`).
-- Docker (production): `Dockerfile` here + root `docker-compose.yml` → http://10.49.39.144:8059. Image has Chromium (`CHROME_PATH=/usr/bin/chromium`, Chrome runs with `--no-sandbox` on Linux), packages from this folder's own `package.json`/lock (`deps.js` falls back to whatsabot's only outside Docker), data in volume `/data`. See `../../DEPLOY.md`.
-- Process (non-Docker): PM2 app `parking-permit` (`ecosystem.config.js`). Admin page on the LAN: `http://<server>:5100`.
+- Deploy details: `../../DEPLOY.md`. `ecosystem.config.js` (PM2) is for the old non-Docker setup only.
 
 ## Files (flat folder; tests use `./` requires)
 | File | Role |
@@ -74,20 +83,22 @@ PENDING ──approve──▶ APPROVED ─┐
 - `logo_path` / `map_path` are set only by the upload handler (files saved as `data/letterhead/{logo,map}.{png,jpg,webp}`,
   type sniffed from bytes; logo ≤ 1 MB, map ≤ 3 MB). `settings.save()` ignores them in input.
 
-## Config (.env next to server.js; see .env.example)
+## Config (production: repo-root `.env.permit`, see `.env.permit.example`; outside Docker: `.env` next to server.js)
 `PERMIT_ADMIN_USER`, `PERMIT_ADMIN_PASSWORD` (8+ chars, not a default), `PERMIT_JWT_SECRET` (32+ chars) — admin
 login is refused until all are set. `PERMIT_HOST` (default 0.0.0.0), `PERMIT_PORT` (5100). Optional:
 `CHROME_PATH`, `PERMIT_DATA_DIR`, `WHATSABOT_SERVER_DIR`. Login: 5 failures per IP in 15 min → 15 min lock.
 
 ## Commands (on the server)
-```bat
-cd /d D:\whatsabot\parking-permit\parkpermit
-node --test                         :: whole suite (~3 s); real-Chrome tests run when Chrome is found
-copy .env.example .env              :: then fill it in
-pm2 start ecosystem.config.js && pm2 save
-pm2 logs parking-permit --lines 100
+```sh
+cd /home/amin/whatapps/whatsabot
+sudo docker compose up -d --build parking     # rebuild + restart after a change
+sudo docker compose ps                         # status (healthcheck hits /healthz)
+sudo docker logs --tail 100 -f parking-permit  # logs
+# tests: host Node is v12, so run them in a node:22 container
+sudo docker run --rm -v "$PWD/parking-permit/parkpermit":/app -w /app node:22-bookworm-slim \
+  sh -c 'npm ci --no-audit --no-fund && node --test'   # real-Chrome tests skip unless Chromium is installed
 ```
-Requires Node 20+ (`node --test` discovery).
+Requires Node 20+ (`node --test` discovery). The `amin` user isn't in the `docker` group; use sudo.
 
 ## Rules for changes
 - **No PII in logs, file names or group confirmations.** Log the ref no. only. Tests assert this.
