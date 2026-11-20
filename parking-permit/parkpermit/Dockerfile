@@ -3,8 +3,12 @@
 # Build context: parking-permit/parkpermit (docker compose does that).
 
 FROM node:22-bookworm-slim AS deps
-RUN apt-get update \
- && apt-get install -y --no-install-recommends git ca-certificates python3 make g++ \
+# Use Node's bundled CA roots to bootstrap verified HTTPS on the slim image.
+RUN node -e "require('fs').writeFileSync('/tmp/apt-ca.pem', require('tls').rootCertificates.join('\n') + '\n')" \
+ && sed -i 's|http://deb.debian.org|https://deb.debian.org|g' /etc/apt/sources.list.d/debian.sources \
+ && apt-get -o Acquire::https::CAInfo=/tmp/apt-ca.pem -o APT::Update::Error-Mode=any update \
+ && apt-get -o Acquire::https::CAInfo=/tmp/apt-ca.pem install -y --no-install-recommends git ca-certificates python3 make g++ \
+ && rm -f /tmp/apt-ca.pem \
  && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY package.json package-lock.json ./
@@ -18,8 +22,11 @@ ENV NODE_ENV=production \
     PERMIT_DATA_DIR=/data \
     CHROME_PATH=/usr/bin/chromium
 # Chromium + fonts (Liberation = Arial metrics, so the letter lays out like the Windows preview)
-RUN apt-get update \
- && apt-get install -y --no-install-recommends chromium fonts-liberation fonts-noto-core \
+RUN node -e "require('fs').writeFileSync('/tmp/apt-ca.pem', require('tls').rootCertificates.join('\n') + '\n')" \
+ && sed -i 's|http://deb.debian.org|https://deb.debian.org|g' /etc/apt/sources.list.d/debian.sources \
+ && apt-get -o Acquire::https::CAInfo=/tmp/apt-ca.pem -o APT::Update::Error-Mode=any update \
+ && apt-get -o Acquire::https::CAInfo=/tmp/apt-ca.pem install -y --no-install-recommends ca-certificates chromium fonts-liberation fonts-noto-core \
+ && rm -f /tmp/apt-ca.pem \
  && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=deps /app/node_modules node_modules
