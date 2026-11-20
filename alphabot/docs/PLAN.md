@@ -208,7 +208,11 @@ The phase 2 MCP server gets no DB account. It reads the catalog and writes audit
 - `admins` holds a username, a **scrypt** hash (`node:crypto`), and a TOTP secret encrypted with **AES-256-GCM** using a key derived from `BOT_SECRET`.
   - Admin roles: `owner` (manages admins), `admin`, and `auditor` (read-only).
   - The first owner is created from `.env.alphabot` on first boot only, and has to enroll TOTP at first login. The QR comes from the existing `qrcode` dependency.
-- TOTP follows RFC 6238, implemented with `node:crypto` HMAC. It accepts ±1 time step and rejects a reused step.
+- **Passwords (agreed 2026-11-20):** the owner gives each new admin a one-time password. Every admin, the bootstrap owner included, must choose a new password at first sign-in, before TOTP enrolment, so the `.env.alphabot` bootstrap password stops working. Admins can change their own password later. Event `password_changed`.
+- **Admin lifecycle (clarified 2026-11-20, spec 001):** one-time passwords expire after 72 h. The owner resets a forgotten password with a new one-time password (`password_reset`; TOTP stays). The owner can re-enable a disabled admin, which sets a new one-time password and clears TOTP (`admin_enabled`). One session per admin: a new sign-in ends the previous one.
+- **Lockout auditing (clarified 2026-11-20):** failures before a lockout write `admin_login_failed` (5 at most), the lockout start writes `admin_lockout`, refusals during it are only counted in memory, and `admin_lockout_ended` records the count. This keeps audit growth bounded under a sign-in flood.
+- TOTP follows RFC 6238, implemented with `node:crypto` HMAC. It accepts ±1 time step and rejects a reused step. The last accepted step is stored on the `admins` row, so a captured code can't be replayed after a restart.
+- **Owner recovery (agreed 2026-11-20):** if the only owner loses their authenticator, an `[OPERATOR]` runs a one-off command from the bot image that clears that owner's TOTP and ends their sessions, using the app account (never the migrate credentials) and writing a system `2fa_reset` audit record. The dashboard has no back door.
 - Sessions are kept in memory, storing only a hash of the token, so a restart logs every admin out. Each session is an HttpOnly, SameSite=Strict cookie with a 30 min idle and 8 h absolute timeout, revocable from the dashboard.
   - Every mutating request needs an `X-Requested-With` header and a same-origin `Origin`.
   - Login lockout applies per IP and per username (5 failures in 15 min), counted in memory.
@@ -283,6 +287,14 @@ Tabs:
 5. The Overview, Activity and Audit tabs, retention, hardening, docs (`CLAUDE.md`, `DEPLOY.md`), and the end-to-end check on the server. **That completes the MVP.**
 6. Phase 2: extract `core/`, add `mcp/`, run the Ollama benchmark, add the orchestrator and the AI audit fields, then run the evaluation sets.
 
+**MVP features for Spec Kit (agreed 2026-11-20).** The MVP (steps 0–5) is built as four features, each its own `specs/NNN-name/`:
+1. `admin-foundation` (steps 0–1): admin sign-in with two-factor codes, admin management, the audit log. Spec: `specs/001-admin-foundation/`.
+2. `whatsapp-registration` (steps 2–3): WhatsApp link and unlink, sender identity, unknown numbers, `JOIN`/`DAFTAR`, approvals, roles, users.
+3. `command-gateway` (step 4): the command catalog, the executor and denylist, rate limits, `MENU`, seed commands, the Commands tab.
+4. `monitoring-retention` (step 5): the Overview, Activity and Audit tabs, hardening, docs, and the on-server check.
+
+Step 0 doesn't block feature 1: `mysql-setup.sql` ships with marked placeholders for the TLS settings and client host, an `[OPERATOR]` step fills them from the Step 0 results, and the script refuses to run until it is filled (agreed 2026-11-20).
+
 ## Verification
 - **Unit tests** (`node --test`), run in a `node:22` container because the host Node is v12:
   - **Denylist:** for every destructive or secret path in the 13 specs (pulled from `/openapi.json` into a fixture), the executor refuses it even when configured.
@@ -319,10 +331,7 @@ Tabs:
 
 ## Open questions
 - **Unknown-number reply across restarts.** The once-per-24 h reply throttle is in memory, so after a restart an unknown number can get one more reply. If that must not happen, derive the throttle from the audit log, as the daily quota is.
-- **TOTP last-used step.** Rejecting a reused step needs the last accepted step for each admin.
-  - If it is kept only in memory, a restart lets a captured code be replayed within its ±1-step window.
-  - Storing it on the `admins` row avoids that.
-  - Decide in the admin-auth feature plan.
+- ~~**TOTP last-used step.**~~ Resolved 2026-11-20: stored on the `admins` row (see §6).
 
 ## Outside this project (flagged, not changed)
 - All 13 upstream APIs have no authentication, and most listen on `0.0.0.0`. Anyone who can reach this server can call `delete-ont`, `cut` or `shutdown` directly, and AlphaBot's security doesn't change that. Adding auth or firewalling to those APIs is recommended separately.
