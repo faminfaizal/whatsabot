@@ -1,10 +1,13 @@
 # whatsabot (multi-user sender)  → http://10.49.39.144:8058
 # parking permit (own number)    → http://10.49.39.144:8059
+# alphabot admin page            → http://10.49.39.144:8061   (alphabot/CLAUDE.md; needs the shared MySQL)
 #
 #   cp .env.whatsabot.example .env.whatsabot   (and .env.permit.example → .env.permit), fill in
 #   docker compose up -d --build
+#   alphabot: cp .env.alphabot.example .env.alphabot (and .env.alphabot-migrate.example), see alphabot/CLAUDE.md
 #
-# Both apps hold a WhatsApp login, so each runs as exactly one container.
+# The WhatsApp apps hold a login, so each runs as exactly one container. alphabot keeps its sessions and
+# lockout counters in memory, so it also runs as exactly one container (never scale it).
 name: whatsabot
 
 services:
@@ -43,7 +46,54 @@ services:
     # Chromium renders the letters; its renderer needs more than Docker's 64 MB default /dev/shm headroom
     shm_size: "512m"
 
+  # AlphaBot (feature 001: admin page and audit). Own WhatsApp number later; never reuse another app's login.
+  alphabot:
+    build:
+      context: ./alphabot/bot
+      dockerfile: Dockerfile
+    image: alphabot:latest
+    container_name: alphabot                      # fixed name: one instance only (in-memory state)
+    restart: unless-stopped
+    env_file: .env.alphabot
+    environment:
+      TZ: Asia/Kuala_Lumpur
+      ADMIN_ORIGIN: http://${BIND_IP:-10.49.39.144}:8061
+    ports:
+      - "${BIND_IP:-10.49.39.144}:8061:5200"
+    volumes:
+      - alphabot_data:/data                       # MySQL CA file (and, later, the WhatsApp login)
+    user: node
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    cpus: 1.0
+    pids_limit: 128
+
+  # Migrations only: `docker compose run --rm alphabot-migrate` (profile tools; never started by `up`).
+  alphabot-migrate:
+    image: alphabot:latest
+    profiles: ["tools"]
+    env_file: .env.alphabot-migrate
+    command: ["node", "migrate.js"]
+    volumes:
+      - alphabot_data:/data:ro
+    user: node
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: "no"
+
 volumes:
   whatsabot_data:
   whatsabot_sessions:
   permit_data:
+  alphabot_data:

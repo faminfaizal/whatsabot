@@ -4,6 +4,7 @@
 |---|---|---|---|
 | whatsabot (multi-user sender + admin) | http://10.49.39.144:8058 | 5000 | `whatsabot_data` (SQLite, settings, contacts CSV, logs) and `whatsabot_sessions` (WhatsApp logins) |
 | parking permit (own number + admin page) | http://10.49.39.144:8059 | 5100 | `permit_data` (permit.db, settings, WhatsApp login, letters, logo/map) |
+| alphabot (admin page; WhatsApp bot to come) | http://10.49.39.144:8061 | 5200 | `alphabot_data` (MySQL CA file; later its own WhatsApp login). App data is in the shared MySQL |
 
 Each app holds a WhatsApp login, so each runs as **exactly one container** (never scale or run a second copy
 against the same volume: WhatsApp disconnects the older one).
@@ -65,3 +66,14 @@ WhatsApp logins and, for the permit app, applicant data until it is purged.
 - Time zone is `Asia/Kuala_Lumpur` in both containers (schedules, safe hours, letter dates).
 - Traffic is plain HTTP on the LAN. For HTTPS or a friendlier URL, put a reverse proxy in front (IIS ARR, nginx); both apps work behind one.
 - If a container is `unhealthy`: `docker compose logs <service>`. The permit page shows "Chrome found" on Status once the renderer is available.
+
+## 4. AlphaBot (admin page, audit log)
+AlphaBot keeps its data in the shared MySQL 9.3 (databases `alphabot` and `alphabot_audit`), not in a volume. Steps marked
+[OPERATOR] are run by a person on the server; the agent only prepares them. Full detail: `alphabot/specs/001-admin-foundation/quickstart.md`
+and `alphabot/docs/runbook-recovery.md`.
+1. [OPERATOR] A MySQL admin runs `alphabot/deploy/mysql-setup.sql` once, after filling its placeholders in a server-local copy (never committed).
+2. `cp .env.alphabot.example .env.alphabot` and `cp .env.alphabot-migrate.example .env.alphabot-migrate`, fill in, `chmod 600`. Copy the MySQL `ca.pem` into the `alphabot_data` volume at the `DB_CA_FILE` path.
+3. [OPERATOR] `sudo docker compose run --rm alphabot-migrate` prints `applied 001_init`, `applied 002_audit`, `applied 003_purge`, `ok`.
+4. [OPERATOR] A MySQL admin runs `alphabot/deploy/mysql-grant-purge.sql` (host filled in) so the bot can run the audit purge.
+5. [OPERATOR] `sudo docker compose up -d --build alphabot`, then check `:8061/healthz`, sign in as the bootstrap owner and run the quickstart §4 checks.
+Allow TCP 8061 in the host firewall. Run exactly one `alphabot` container: sessions and lockout counters live in memory.

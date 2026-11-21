@@ -315,14 +315,14 @@ description: "Task list for feature 001 admin-foundation"
 
 ### Tests for User Story 4 ⚠️
 
-- [ ] T059 [P] [US4] Write `bot/test/unit/lockout.test.js` with the fake clock:
+- [x] T059 [P] [US4] Write `bot/test/unit/lockout.test.js` with the fake clock:
   - 5 failures by IP, or by username, lock it; the 6th is refused even with correct credentials (SC-010)
   - the lockout check happens before the password is checked
   - refusals are counted; 1,000 refusals then expiry give exactly 5 `admin_login_failed`, 1 `admin_lockout` and 1 `admin_lockout_ended` with `refused: 1000` (FR-017a)
   - an entry evicted by the cap also writes `admin_lockout_ended`
   - unknown usernames are counted and recorded as `unknown`
   - a new instance starts at zero (FR-014)
-- [ ] T060 [P] [US4] Write `bot/test/unit/session-routes.test.js` over HTTP with the fake clock:
+- [x] T060 [P] [US4] Write `bot/test/unit/session-routes.test.js` over HTTP with the fake clock:
   - idle 30 min and absolute 8 h return `401`
   - logout gives `204`, and the old cookie then gets `401`
   - logout still ends the session when the audit write fails (spec Assumptions)
@@ -333,12 +333,12 @@ description: "Task list for feature 001 admin-foundation"
 
 ### Implementation for User Story 4
 
-- [ ] T061 [US4] Implement `bot/lib/lockout.js` to pass T059, using `boundedMap` with the `onEvict` audit hook (R9). Entries follow the in-memory Lockout shape in data-model.md.
-- [ ] T062 [US4] Wire the lockout into `bot/lib/authService.js`:
+- [x] T061 [US4] Implement `bot/lib/lockout.js` to pass T059, using `boundedMap` with the `onEvict` audit hook (R9). Entries follow the in-memory Lockout shape in data-model.md.
+- [x] T062 [US4] Wire the lockout into `bot/lib/authService.js`:
   - `login` checks before verifying and records failures
   - a wrong current password in `changeOwnPassword` counts as a failure
   - start the 60 s sweep timer (`unref`) from `bot/server.js`
-- [ ] T063 [US4] Add `POST /api/auth/logout` to `bot/lib/http.js` (`admin_logout`, ending the session even if the audit write fails), and a sign-out button plus `401` handling in `bot/admin/js/app.js`.
+- [x] T063 [US4] Add `POST /api/auth/logout` to `bot/lib/http.js` (`admin_logout`, ending the session even if the audit write fails), and a sign-out button plus `401` handling in `bot/admin/js/app.js`.
 
 **Checkpoint**: P1 and P2 are complete.
 
@@ -352,7 +352,7 @@ description: "Task list for feature 001 admin-foundation"
 
 ### Tests for User Story 5 ⚠️
 
-- [ ] T064 [P] [US5] Write `bot/test/db/purge.test.js`:
+- [x] T064 [P] [US5] Write `bot/test/db/purge.test.js`:
   - `CALL purge_older_than(30)` is refused
   - rows back-dated by root plus a `purge_older_than(365)`: only the old rows go, exactly one `audit_purged` is written, and the Node `verifyAll` reports `intact` (the SQL and Node canonical cross-check)
   - a run with nothing old still writes exactly one anchor with `deleted: 0`, and verification stays `intact` (constitution V)
@@ -360,18 +360,18 @@ description: "Task list for feature 001 admin-foundation"
   - after a partial purge, `boundary_prev_hash` equals the first kept row's `prev_hash`
   - an edit after a purge is still reported at its row (SC-004)
   - the app account can `CALL` the procedure but still can't `DELETE`
-- [ ] T065 [P] [US5] Write `bot/test/unit/purge-scheduler.test.js` with fake timers:
+- [x] T065 [P] [US5] Write `bot/test/unit/purge-scheduler.test.js` with fake timers:
   - the first run comes 5 min after start, then every 24 h
   - it reads `audit_retention_days`, defaulting to 365, and refuses values under 90 (FR-030)
   - a zero-deletion run still results in one `audit_purged` record
 
 ### Implementation for User Story 5
 
-- [ ] T066 [US5] Write `bot/migrations/003_purge.sql`: the `SQL SECURITY DEFINER` procedure `alphabot_audit.purge_older_than(days)` (R10 steps 1–6).
+- [x] T066 [US5] Write `bot/migrations/003_purge.sql`: the `SQL SECURITY DEFINER` procedure `alphabot_audit.purge_older_than(days)` (R10 steps 1–6).
   - The canonical v1 hash is built in SQL with `CONCAT(LENGTH(x), ':', x)` and `SHA2(…, 256)`, with the field order of the `data-model.md` audit_log columns.
   - This is a third migration, separate from plan.md's two, so that US5 stays independent and 002 is never edited.
-- [ ] T067 [US5] Write `deploy/mysql-grant-purge.sql` (contracts/operator.md §3, with the same host guard), and make `bot/test/db/run.sh` apply it after migrating.
-- [ ] T068 [US5] Add `purge()` to `bot/lib/audit.js` (`CALL` with the retention setting) and the scheduler to `bot/server.js` (both timers `unref`'d) to pass T065 (FR-031, FR-032).
+- [x] T067 [US5] Write `deploy/mysql-grant-purge.sql` (contracts/operator.md §3, with the same host guard), and make `bot/test/db/run.sh` apply it after migrating.
+- [x] T068 [US5] Add `purge()` to `bot/lib/audit.js` (`CALL` with the retention setting) and the scheduler to `bot/server.js` (both timers `unref`'d) to pass T065 (FR-031, FR-032).
 
 **Checkpoint**: retention works.
 
@@ -385,11 +385,11 @@ description: "Task list for feature 001 admin-foundation"
 
 ### Tests for User Story 6 ⚠️
 
-- [ ] T069 [P] [US6] Write `bot/test/unit/health.test.js`:
+- [x] T069 [P] [US6] Write `bot/test/unit/health.test.js`:
   - `200 {"status":"ok"}` when `SELECT 1` answers within 2 s
   - otherwise `503 {"status":"unhealthy"}`
   - the body has exactly that one key and no other headers revealing versions (FR-035)
-- [ ] T070 [P] [US6] Write `bot/test/unit/cli-recover.test.js` with an injected stdin and stdout:
+- [x] T070 [P] [US6] Write `bot/test/unit/cli-recover.test.js` with an injected stdin and stdout:
   - `recover-owner` refuses anyone who is not an active owner
   - `--reset 2fa` clears TOTP, bumps `session_version` and writes `2fa_reset` with actor `system` and `via: cli`
   - `--reset password` asks twice with echo off, applies the policy, sets a 72 h expiry, and writes `password_reset`
@@ -397,8 +397,8 @@ description: "Task list for feature 001 admin-foundation"
 
 ### Implementation for User Story 6
 
-- [ ] T071 [US6] Add `GET /healthz` to `bot/lib/http.js` to pass T069.
-- [ ] T072 [US6] Implement `bot/cli.js recover-owner` to pass T070 (contracts/operator.md §4). It reuses `adminStore`, `audit` and `passwords`.
+- [x] T071 [US6] Add `GET /healthz` to `bot/lib/http.js` to pass T069.
+- [x] T072 [US6] Implement `bot/cli.js recover-owner` to pass T070 (contracts/operator.md §4). It reuses `adminStore`, `audit` and `passwords`.
 - [ ] T073 [US6] Write `bot/Dockerfile` with three stages:
   - `css` (`node:22-bookworm-slim`): `npm ci`, then `npm run build:css`
   - `deps`: `npm ci --omit=dev`
@@ -408,8 +408,8 @@ description: "Task list for feature 001 admin-foundation"
 - [ ] T074 [US6] Add the services `alphabot` and `alphabot-migrate` to `../docker-compose.yml`, per PLAN.md §8:
   - `alphabot`: `container_name: alphabot`, port `${BIND_IP:-10.49.39.144}:8061:5200`, `env_file: .env.alphabot`, volume `alphabot_data:/data`, `user: node`, `read_only: true`, `tmpfs: /tmp`, `cap_drop: [ALL]`, `no-new-privileges`, memory 256 MB and CPU limits
   - `alphabot-migrate`: profile `tools`, `env_file: .env.alphabot-migrate`, `command: node migrate.js`
-- [ ] T075 [P] [US6] Create `../.env.alphabot.example` and `../.env.alphabot-migrate.example` with placeholders only (`data-model.md` "Env"; constitution I).
-- [ ] T076 [P] [US6] Write `docs/runbook-recovery.md`:
+- [x] T075 [P] [US6] Create `../.env.alphabot.example` and `../.env.alphabot-migrate.example` with placeholders only (`data-model.md` "Env"; constitution I).
+- [x] T076 [P] [US6] Write `docs/runbook-recovery.md`:
   - owner recovery with `recover-owner` (both modes)
   - rotating `BOT_SECRET`, which forces a 2FA reset for every admin (R5)
   - `verify-audit`, and what to do if it reports `broken`
@@ -420,15 +420,15 @@ description: "Task list for feature 001 admin-foundation"
 
 ## Phase 9: Polish & Cross-Cutting Concerns
 
-- [ ] T077 Write `bot/test/unit/audit-coverage.test.js`: drive every FR-022 action once through HTTP with the fake store, and assert exactly one record per action with the right event, actor, target and result, and for sign-in events (`admin_login`, `admin_login_failed`, `admin_lockout`) the caller's `client_ip` (SC-003, FR-023).
-- [ ] T078 Complete `bot/test/unit/leak-scan.test.js`, started in T005 (constitution VII; parking-permit lesson 7: assert specific strings):
+- [x] T077 Write `bot/test/unit/audit-coverage.test.js`: drive every FR-022 action once through HTTP with the fake store, and assert exactly one record per action with the right event, actor, target and result, and for sign-in events (`admin_login`, `admin_login_failed`, `admin_lockout`) the caller's `client_ip` (SC-003, FR-023).
+- [x] T078 Complete `bot/test/unit/leak-scan.test.js`, started in T005 (constitution VII; parking-permit lesson 7: assert specific strings):
   - run the full flow with planted values: password, one-time password, code, base32 secret, cookie token, `scrypt$` prefix, `/app/`, `/data/`, and a phone number
   - capture every response body and header, and all stdout through `captureLog`
   - assert none of the planted values appears, apart from the one allowed `manualKey` response (SC-007, FR-039)
-- [ ] T079 [P] Write `bot/test/unit/no-raw-query.test.js`: no `.query(` and no `multipleStatements: true` anywhere under `bot/lib/`, `bot/server.js` or `bot/cli.js`. `migrate.js` is the only allowed exception (constitution VII, v1.0.3).
+- [x] T079 [P] Write `bot/test/unit/no-raw-query.test.js`: no `.query(` and no `multipleStatements: true` anywhere under `bot/lib/`, `bot/server.js` or `bot/cli.js`. `migrate.js` is the only allowed exception (constitution VII, v1.0.3).
 - [ ] T080 Run the full unit suite and `bot/test/db/run.sh` (without sudo). Both must be green, and the script's `trap` must report that its container and network were removed.
 - [ ] T081 Ask Min to approve `sudo docker build -t alphabot:test bot` (quickstart §3). Check the CSS stage output and that no Tailwind binary is in the runtime image.
-- [ ] T082 Update the docs:
+- [x] T082 Update the docs:
   - `docs/PLAN.md` §8: `ADMIN_ORIGIN`, `mysql-grant-purge.sql`, migration 003. (§5 columns and events were updated before implementation; only re-check them against the code.)
   - the `alphabot/CLAUDE.md` Commands section: `test/db/run.sh`, `cli.js verify-audit`, `recover-owner`
   - the root `../CLAUDE.md` and `../DEPLOY.md`: the new service, port 8061, env files, operator steps

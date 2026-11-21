@@ -249,7 +249,8 @@ Tabs:
   - a fixed `container_name: alphabot`, so the service can't be scaled and exactly one instance holds the in-memory state
   - a multi-stage Dockerfile: a build stage runs the pinned Tailwind CLI, and the runtime image gets only the compiled stylesheet
 - The container reaches MySQL at `10.49.39.144:3306` and the upstream APIs at `10.49.39.144:55xx`.
-- `.env.alphabot`: `BOT_ADMIN_USER`, `BOT_ADMIN_PASSWORD` (bootstrap only), `BOT_SECRET` (32+ random bytes), `DB_HOST`, `DB_PORT`, `DB_USER=alphabot_app`, `DB_PASSWORD`, `DB_CA_FILE`.
+- `.env.alphabot`: `BOT_ADMIN_USER`, `BOT_ADMIN_PASSWORD` (bootstrap only), `BOT_SECRET` (32+ random bytes), `DB_HOST`, `DB_PORT`, `DB_USER=alphabot_app`, `DB_PASSWORD`, `DB_CA_FILE`. `ADMIN_ORIGIN` (the exact origin the dashboard is served from, `http://${BIND_IP}:8061`) is set by `docker-compose.yml`, not the env file.
+- Migrations are `001_init`, `002_audit` and `003_purge` (the `purge_older_than` procedure). After the first migrate a MySQL admin runs `deploy/mysql-grant-purge.sql` to give the app account `EXECUTE` on that procedure (and nothing else on the audit log beyond `SELECT, INSERT`).
 - `.env.alphabot-migrate`: the `alphabot_migrate` credentials, used only by the `alphabot-migrate` service. That service uses compose profile `tools` and the same image; it runs `node migrate.js` and exits.
 - Update the root `CLAUDE.md` and `DEPLOY.md` with the new service, port and env files.
 

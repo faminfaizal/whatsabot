@@ -128,3 +128,57 @@ test('audit.js dropped-key warnings and cli.js verify-audit errors carry no plan
   assert.ok(text().includes('verify-audit failed'));
   assert.deepEqual(findLeaks(text() + out.join('\n')), []);
 });
+
+test('authService.js: lockout-summary and sign-out failure log lines carry no planted value (T062, T063)', async () => {
+  const { createAuthService } = require('../../lib/authService');
+  const { createSessionStore } = require('../../lib/sessions');
+  const { createSecretBox } = require('../../lib/secretBox');
+  const { log, text } = captureLog();
+  const boom = async () => { throw Object.assign(new Error(`${PLANTED.password} ${PLANTED.sessionToken} /data/x`), { code: 'ECONNREFUSED' }); };
+  const auth = createAuthService({ store: {}, audit: {}, transaction: boom, sessions: createSessionStore(),
+    secretBox: createSecretBox('s'.repeat(40)), log });
+  await auth.recordLockoutEnded({ scope: 'ip', refused: 3 });
+  await auth.logout({ token: PLANTED.sessionToken, admin: { username: 'owner' }, ip: '10.0.0.5', ref: 'A-7KQ2MX' });
+  assert.ok(text().includes('lockout summary could not be audited'));
+  assert.ok(text().includes('sign-out could not be audited'));
+  assert.deepEqual(findLeaks(text()), []);
+});
+
+// T078 / SC-007 / FR-039: the whole flow (sign-in, enrolment, every admin action, lockout) with planted values in the
+// inputs. Every response body and header, every log line and every audit record is scanned.
+test('full flow: no password, code, secret, token, hash, path or phone number reaches a response, header, log line or record', async () => {
+  const { runFullFlow } = require('../helpers/fullFlow');
+  const totp = require('../../lib/totp');
+  const f = await runFullFlow();
+  const secretB32 = totp.base32Encode(f.secret);
+  const secretGrouped = f.manual.json.manualKey;
+  const typed = [PLANTED.password, PLANTED.oneTimePassword, PLANTED.totpCode, PLANTED.sessionToken, PLANTED.phone, '60123456789',
+    f.planted.RESET_OTP, f.planted.NEW_PASSWORD, f.planted.SECOND_PASSWORD];
+  const records = JSON.stringify(f.env.records);
+  const logs = f.cap.text();
+
+  // Bodies: the secret appears only in the one enrolment response (FR-004); nothing typed ever comes back.
+  for (const r of f.responses) {
+    const allowed = r === f.manual ? ['totpSecretBase32'] : [];
+    assert.deepEqual(findLeaks(r.text, { allow: allowed }), [], r.text.slice(0, 60));
+    for (const s of typed) assert.ok(!r.text.includes(s), 'a typed value came back in a body');
+    if (r !== f.manual) assert.ok(!r.text.includes(secretB32) && !r.text.includes(secretGrouped), 'the TOTP secret is in one response only');
+    for (const t of f.tokens) assert.ok(!r.text.includes(t), 'a token is only ever in a cookie');
+  }
+  assert.ok(f.manual.text.includes(secretGrouped), 'the enrolment response does carry the key');
+
+  // Headers: everything except the cookies that legitimately carry tokens.
+  for (const r of f.responses) {
+    const headers = Object.entries(r.headers).filter(([k]) => k !== 'set-cookie').map(([k, v]) => `${k}: ${v}`).join('\n');
+    assert.deepEqual(findLeaks(headers), [], 'a header leaks');
+    for (const s of [...typed, secretB32, ...f.tokens]) assert.ok(!headers.includes(s), 'a header carries a secret');
+    for (const c of r.headers['set-cookie'] || []) assert.doesNotMatch(c, /scrypt|password|\/app\/|\/data\//i);
+  }
+
+  // Logs and audit records.
+  for (const [name, text] of [['log', logs], ['records', records]]) {
+    assert.deepEqual(findLeaks(text), [], name);
+    for (const s of [...typed, secretB32, secretGrouped, ...f.tokens]) assert.ok(!text.includes(s), `${name} holds a secret`);
+    assert.doesNotMatch(text, /scrypt\$|\/app\/|\/data\//, name);
+  }
+});

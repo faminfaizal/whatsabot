@@ -6,7 +6,7 @@ A WhatsApp bot that lets approved staff query the network APIs (OLT/ONT, AGG, Me
 
 Admins approve sign-ups and watch an activity and audit dashboard.
 
-**Status: planned, not built yet.**
+**Status: feature 001 (`specs/001-admin-foundation/`) is built and tested; the [OPERATOR] rollout is pending. Everything after it (WhatsApp, registration, commands) is planned.**
 - The rules are in the constitution, `.specify/memory/constitution.md`. The agreed design is in `docs/PLAN.md`.
 - Update `PLAN.md` when a decision changes. Changing a decision that the constitution fixes needs an amendment: a written rationale, the user's approval and a version bump.
 - Fill in the Commands section below as modules land.
@@ -125,6 +125,8 @@ cd /home/amin/whatapps/whatsabot/alphabot
 bot/test/db/run.sh        # DB tests: run WITHOUT sudo; it issues only the sudo docker commands constitution I allows
 ```
 DB tests run against a throwaway `mysql:9.3` (private network, no published port, random per-run credentials), never the shared server. `run.sh` first proves the setup script's placeholder guard, applies the setup, then runs `npm run test:db` (migrations run inside the tests) and removes its container and network.
+- `run.sh` also migrates first (`test/db/prepare.js`) and applies `deploy/mysql-grant-purge.sql` (checking that its unfilled placeholder guard refuses), then runs the DB tests.
+- Operator commands inside the running container [OPERATOR]: `sudo docker compose exec alphabot node cli.js verify-audit`, and `... node cli.js recover-owner --username <u> --reset 2fa|password` (needs a terminal). See `docs/runbook-recovery.md`.
 - `npm test` runs `test/unit/*.test.js`; `npm run test:db` runs `test/db/*.test.js` one file at a time. Node 22 doesn't expand a bare folder passed to `node --test`.
 - **Docker from the agent session:** `amin`'s sudo needs a password and `amin` isn't in the `docker` group, so the agent can't run any container itself. Min runs the two test commands above and pastes the summary. (Options discussed 2026-11-20: keep that, a narrow passwordless sudoers wrapper, or the docker group, which is root-equivalent; undecided.)
 

@@ -10,7 +10,7 @@ protection, and an admin panel.
 - Storage: **SQLite** via `better-sqlite3` at `server/data/whatsabot.db` (WAL mode). **Not Oracle.**
 
 ## Deploy (Docker)
-Production runs from `docker-compose.yml`: whatsabot on 10.49.39.144:8058 (the API server also serves the built client), parking permit on :8059. See `DEPLOY.md`. One container per app (each holds WhatsApp logins). Env in `.env.whatsabot` / `.env.permit` (examples committed, real files gitignored). Data lives in volumes `whatsabot_data` (server/data), `whatsabot_sessions`, `permit_data`.
+Production runs from `docker-compose.yml`: whatsabot on 10.49.39.144:8058 (the API server also serves the built client), parking permit on :8059, AlphaBot admin page on :8061 (`alphabot/`, its own app with its own WhatsApp number and the shared MySQL; see `alphabot/CLAUDE.md`). See `DEPLOY.md`. One container per app (each holds WhatsApp logins or in-memory state). Env in `.env.whatsabot` / `.env.permit` / `.env.alphabot` / `.env.alphabot-migrate` (examples committed, real files gitignored). Data lives in volumes `whatsabot_data` (server/data), `whatsabot_sessions`, `permit_data`, `alphabot_data`.
 
 ## Run (local dev)
 ```
