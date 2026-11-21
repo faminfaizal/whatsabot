@@ -399,13 +399,13 @@ description: "Task list for feature 001 admin-foundation"
 
 - [x] T071 [US6] Add `GET /healthz` to `bot/lib/http.js` to pass T069.
 - [x] T072 [US6] Implement `bot/cli.js recover-owner` to pass T070 (contracts/operator.md §4). It reuses `adminStore`, `audit` and `passwords`.
-- [ ] T073 [US6] Write `bot/Dockerfile` with three stages:
+- [x] T073 [US6] Write `bot/Dockerfile` with three stages:
   - `css` (`node:22-bookworm-slim`): `npm ci`, then `npm run build:css`
   - `deps`: `npm ci --omit=dev`
   - `runtime` (`node:22-bookworm-slim`): `USER node`, only the app files plus `admin/assets/app.css`, `HEALTHCHECK` on `/healthz`, `CMD ["node","server.js"]`
 
   Pin the base image by digest at implement time.
-- [ ] T074 [US6] Add the services `alphabot` and `alphabot-migrate` to `../docker-compose.yml`, per PLAN.md §8:
+- [x] T074 [US6] Add the services `alphabot` and `alphabot-migrate` to `../docker-compose.yml`, per PLAN.md §8:
   - `alphabot`: `container_name: alphabot`, port `${BIND_IP:-10.49.39.144}:8061:5200`, `env_file: .env.alphabot`, volume `alphabot_data:/data`, `user: node`, `read_only: true`, `tmpfs: /tmp`, `cap_drop: [ALL]`, `no-new-privileges`, memory 256 MB and CPU limits
   - `alphabot-migrate`: profile `tools`, `env_file: .env.alphabot-migrate`, `command: node migrate.js`
 - [x] T075 [P] [US6] Create `../.env.alphabot.example` and `../.env.alphabot-migrate.example` with placeholders only (`data-model.md` "Env"; constitution I).
@@ -426,13 +426,13 @@ description: "Task list for feature 001 admin-foundation"
   - capture every response body and header, and all stdout through `captureLog`
   - assert none of the planted values appears, apart from the one allowed `manualKey` response (SC-007, FR-039)
 - [x] T079 [P] Write `bot/test/unit/no-raw-query.test.js`: no `.query(` and no `multipleStatements: true` anywhere under `bot/lib/`, `bot/server.js` or `bot/cli.js`. `migrate.js` is the only allowed exception (constitution VII, v1.0.3).
-- [ ] T080 Run the full unit suite and `bot/test/db/run.sh` (without sudo). Both must be green, and the script's `trap` must report that its container and network were removed.
-- [ ] T081 Ask Min to approve `sudo docker build -t alphabot:test bot` (quickstart §3). Check the CSS stage output and that no Tailwind binary is in the runtime image.
+- [x] T080 Run the full unit suite and `bot/test/db/run.sh` (without sudo). Both must be green, and the script's `trap` must report that its container and network were removed.
+- [x] T081 Ask Min to approve `sudo docker build -t alphabot:test bot` (quickstart §3). Check the CSS stage output and that no Tailwind binary is in the runtime image.
 - [x] T082 Update the docs:
   - `docs/PLAN.md` §8: `ADMIN_ORIGIN`, `mysql-grant-purge.sql`, migration 003. (§5 columns and events were updated before implementation; only re-check them against the code.)
   - the `alphabot/CLAUDE.md` Commands section: `test/db/run.sh`, `cli.js verify-audit`, `recover-owner`
   - the root `../CLAUDE.md` and `../DEPLOY.md`: the new service, port 8061, env files, operator steps
-- [ ] T083 Re-check the plan.md Constitution Check against the code as built, and tick the done tasks in this file.
+- [x] T083 Re-check the plan.md Constitution Check against the code as built, and tick the done tasks in this file.
 
 ---
 

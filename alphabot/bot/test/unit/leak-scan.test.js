@@ -182,3 +182,41 @@ test('full flow: no password, code, secret, token, hash, path or phone number re
     assert.doesNotMatch(text, /scrypt\$|\/app\/|\/data\//, name);
   }
 });
+
+test('health, purge scheduler, recover-owner and admin-list log lines carry no planted value (T071, T068, T072, T057)', async () => {
+  const { createApp, registerAdminRoutes } = require('../../lib/http');
+  const { createPurgeScheduler } = require('../../lib/purgeScheduler');
+  const { createFakeStore } = require('../helpers/fakeStore');
+  const { run } = require('../../cli');
+  const { listen, request, close } = require('../helpers/http');
+  const { log, text } = captureLog();
+  const boom = Object.assign(new Error(`${PLANTED.password} ${PLANTED.sessionToken} /data/x 10.49.39.144`), { code: 'ECONNREFUSED' });
+
+  const app = createApp({ config: { adminOrigin: 'http://10.49.39.144:8061' }, log, ping: async () => { throw boom; } }, a => {
+    const mw = { session: (req, res, next) => { req.admin = { id: 1, username: 'owner', role: 'owner' }; next(); } };
+    registerAdminRoutes(a, { admins: { list: async () => { throw boom; } }, mw, log });
+  });
+  const server = await listen(app);
+  try {
+    assert.equal((await request(server, { path: '/healthz' })).status, 503);
+    assert.equal((await request(server, { path: '/api/admins' })).status, 503);
+  } finally { await close(server); }
+
+  const failing = createPurgeScheduler({ store: createFakeStore({ settings: {} }), reader: null, purge: async () => { throw boom; }, log });
+  await failing.runOnce();
+  await createPurgeScheduler({ store: createFakeStore({ settings: { audit_retention_days: PLANTED.password } }), reader: null,
+    purge: async () => 0, log }).runOnce();
+  await createPurgeScheduler({ store: createFakeStore({ settings: {} }), reader: null, purge: async () => 0, log }).runOnce();
+
+  const out = [];
+  await run(['recover-owner', '--username', 'owner', '--reset', '2fa'], { env: { BOT_SECRET: 's'.repeat(40),
+    ADMIN_ORIGIN: 'http://10.49.39.144:8061', DB_HOST: 'h', DB_USER: 'u', DB_PASSWORD: PLANTED.password, DB_CA_FILE: '/data/ca.pem' },
+  out: l => out.push(l), log, makePool: () => ({ end: async () => {} }), store: { findByUsername: async () => { throw boom; } },
+  audit: {}, makeTransaction: () => async () => { throw boom; } });
+
+  for (const line of ['health check failed', 'admin list failed', 'audit purge failed', 'audit purge skipped', 'audit purge done', 'recover-owner failed']) {
+    assert.ok(text().includes(line), line);
+  }
+  assert.deepEqual(findLeaks(text() + out.join('\n')), []);
+  assert.doesNotMatch(text() + out.join('\n'), /10\.49\.39\.144:8061|ECONNREFUSED.*10\.49/);
+});

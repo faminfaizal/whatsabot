@@ -71,6 +71,17 @@ Each admin change and its audit record commit in one MySQL transaction across th
 
 **Gate result**: PASS. No constitution deviations remain: the enrolment secret is covered by VI's exception (v1.0.2) and `migrate.js`'s `query()` by VII's migration exception (v1.0.3). Complexity Tracking lists one added step. Nothing is unresolved.
 
+### As built (re-checked 2026-11-21, T083)
+
+Every row above still holds against the code. Differences from the design, none of which touches a principle:
+
+- **Purge deletes a contiguous prefix** (`id <=` the newest row older than the cutoff), not `ts < cutoff`, so a clock step backwards can't leave a gap in the chain. R10 step 4 says the same now.
+- **Owner check lives in `adminService`**, not only in the `owner` middleware, so a refused attempt is audited as `denied` (FR-020). The `owner` middleware exists and is tested but no route needs it.
+- **`safeEqual` was not copied** from parking-permit: nothing in this feature compares a shared secret in constant time (passwords use scrypt `verify`, sessions use hashed lookups).
+- **DB test setup**: `run.sh` migrates through `test/db/prepare.js` before applying `mysql-grant-purge.sql`, because the grant needs migration 003's procedure to exist.
+- **Not yet verified on a real image**: T073 (Dockerfile) and T074 (compose services) were written and read, never built (`sudo docker` is [OPERATOR]/Min-approved only).
+- **Log lines and the leak scan**: each new stdout line is asserted clean in `leak-scan.test.js` (health, purge, recover-owner, admin list, lockout summary, sign-out, dropped audit key, session check, bootstrap).
+
 ### State classification (constitution IV)
 
 Full detail and in-memory shapes: [data-model.md](data-model.md).

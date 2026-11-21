@@ -121,7 +121,7 @@ All versions are pinned exactly in `package-lock.json`, choosing releases at lea
 1. `SIGNAL` if `days < 90`.
 2. `GET_LOCK('alphabot_audit', 5)`.
 3. Read the tail hash **before** deleting: `@tail` = the `hash` of the highest `id` (genesis if the table is empty).
-4. Delete rows with `ts < UTC_TIMESTAMP(3) - INTERVAL days DAY`.
+4. Delete the contiguous oldest rows: every row with `id` up to the newest row whose `ts < UTC_TIMESTAMP(3) - INTERVAL days DAY` (the same rows in normal use, and no gap in the chain if a clock ever stepped back).
 5. Insert one `audit_purged` anchor every run, even when `deleted` is 0 (constitution V), with actor `system` and detail `{"deleted":n,"cutoff":"…","boundary_prev_hash":"…"}`. Its `prev_hash` is `@tail`, so it continues the chain as it stood before the delete. `boundary_prev_hash` is:
    - the `prev_hash` of the lowest-`id` row still kept, if any row other than the new anchor remains
    - otherwise (every row was deleted) the anchor's own `prev_hash`, `@tail`, so the anchor itself is the first row and verifies through the boundary rule

@@ -4,39 +4,40 @@ Rules: [`CLAUDE.md`](CLAUDE.md) and the constitution, [`.specify/memory/constitu
 
 ## Handoff
 
-*Updated: 2026-11-20* · repo: `/home/amin/whatapps/whatsabot` · branch: `alphabot-constitution` (uncommitted: `alphabot/bot/`, `alphabot/deploy/` untracked + 5 modified AlphaBot docs; 12 commits ahead of `main`, no upstream)
-*Spec Kit:* `specs/001-admin-foundation/` · phase: implement · tasks: 27/89, next `T028` (written, not yet run)
+*Updated: 2026-11-21* · repo: `/home/amin/whatapps/whatsabot` · branch: `alphabot-constitution` (5 uncommitted modified files, 17 commits ahead of `main`, no upstream; head `a7b57f3`)
+*Spec Kit:* `specs/001-admin-foundation/` · phase: implement, all code written (US1-US6 + polish) · tasks: 83/89, next `T084` (all agent tasks done; only the [OPERATOR] rollout is left)
 
-**Start with:** ask Min to run the unit tests (command below) and paste the summary. Expect 101 + about 41 new = ~142, all passing (new: `totp`, `sessions`, `authService`, plus 1 leak-scan test). If green, tick T028, T029, T030, T034, T035, T036, then continue US1 with T031 (auth-routes test), T037-T038 (middleware and routes in `lib/http.js`), T033 (DB test, then Min runs `bot/test/db/run.sh`), T039 (bootstrap in `server.js`), then the pages T032, T040-T045.
+**Start with:** nothing for the agent. Ask Min where the rollout stands (T084 Step 0 inspection, T085 `mysql-setup.sql`, T086 env files + `ca.pem`, T087 migrate, T088 purge grant, T089 up + quickstart §4) and help with any failure from the pasted output. If Min wants more code first: commit the uncommitted files, then `/speckit-specify` feature 002 `whatsapp-registration`.
 
-**Verify first** (`$G` is the git prefix from the handoff skill):
-- `$G log --oneline -1` → expect `cfc3457 chore: record filesystem mode changes ...` or newer
-- `grep -c '^- \[[xX]\]' alphabot/specs/001-admin-foundation/tasks.md` → expect `27`
-- `ls alphabot/bot/lib` → expect 14 files, including `authService.js`, `sessions.js`, `totp.js`
-- Unit tests (Min runs; the agent can't, see Gotchas): `cd /home/amin/whatapps/whatsabot/alphabot && sudo docker run --rm -v "$PWD/bot":/app -v alphabot_test_modules:/app/node_modules -w /app node:22-bookworm-slim sh -c 'npm ci --no-audit --no-fund --ignore-scripts && npm test'`
+**Verify first:**
+- `grep -c '^- \[[xX]\]' alphabot/specs/001-admin-foundation/tasks.md` -> expect `83`
+- `git -c safe.directory=/home/amin/whatapps/whatsabot -C /home/amin/whatapps/whatsabot log --oneline -1` -> expect `a7b57f3` or newer
+- Unit (Min runs): `cd /home/amin/whatapps/whatsabot/alphabot && sudo docker run --rm -v "$PWD/bot":/app -v alphabot_test_modules:/app/node_modules -w /app node:22-bookworm-slim sh -c 'npm ci --no-audit --no-fund --ignore-scripts && npm test'`
+- DB (Min runs, no sudo): `cd /home/amin/whatapps/whatsabot/alphabot && bot/test/db/run.sh`
 
-- **State:**
-  - Phases 1-2 done and verified on 2026-11-20 by Min's runs: unit 101/101 passing, DB 15/15 passing (`bot/test/db/run.sh`, cleanup removed container and network).
-  - Proven against real MySQL 9.3: setup script and its placeholder guard, exact grants, `REQUIRE SSL`, migrations 001-002 (idempotent), `READ COMMITTED` via prepared statement, 50 concurrent audit appends from two pools with the hash chain recomputing after the round trip.
-  - Lockfile pinned (`--before=2026-11-06`): express 4.22.3, mysql2 3.24.6, qrcode 1.5.4, dev @tailwindcss/cli 4.3.4; 173 entries, all from registry.npmjs.org with integrity.
-- **Not verified:** `lib/totp.js`, `lib/sessions.js`, `lib/authService.js` and their tests (T028-T030, T034-T036), plus `test/helpers/fakeEnv.js` and the new leak-scan test: written 2026-11-20, never run.
-- **In progress:** none mid-edit. US1 backend core written; routes, bootstrap call and pages not started.
+- **State:** every story's code and tests exist. Last green runs (Min, 2026-11-21): unit 218/218, DB 30/30 (`run.sh` cleanup lines printed). Image built by Min: runs as `node`, healthcheck set, `app.css` present, no Tailwind package or binary (an empty `node_modules/@tailwindcss` folder is harmless); `docker compose config` OK with stand-in env files. Features working: password + TOTP sign-in, audit with per-event allow-list and hash chain, owner admin management, lockout, sign-out, purge procedure + daily scheduler, `/healthz`, `cli.js verify-audit` and `recover-owner`.
+- **Not verified:**
+  - pages in a real browser, including the Admins tab and Sign out (the keyboard walkthrough SC-009 is part of T089)
+  - `readHidden` in `cli.js` (TTY echo-off prompt): only the injected-prompt path is tested
+  - everything against the real shared MySQL (TLS with the pinned CA, `Ssl_cipher`, the client IP in audit records behind Docker): T089
+- **In progress:** nothing mid-edit. Uncommitted: this README, `bot/test/unit/leak-scan.test.js`, `specs/.../plan.md` ("As built" note), `research.md` (R10 step 4), `tasks.md` (T083 ticked).
 - **Waiting on:**
-  - Min: run the unit tests above; decide how the agent gets docker access (keep pasting results / narrow sudoers wrapper for the test commands / docker group = root-equivalent); commit when happy (suggested below); merge to `main` and push decision.
-  - MySQL admin: Step 0 inspection account (T084), only needed for the operator rollout.
-- **Next:** T031 → T037 → T038 → T033 → T039 → T032, T040-T045 (US1 checkpoint = MVP sign-in), then US2 T046-T052.
+  - Min: commit the uncommitted files; the merge to `main` and push decision; still-undecided docker access for the agent (keep pasting results / narrow sudoers wrapper / docker group = root-equivalent)
+  - Min at the server, in order: T084 Step 0 MySQL inspection, T085 `mysql-setup.sql` (filled copy, never committed), T086 env files + `ca.pem` into `alphabot_data`, T087 `docker compose run --rm alphabot-migrate`, T088 `mysql-grant-purge.sql`, T089 `docker compose up -d --build alphabot` + quickstart §4 checks
+  - MySQL admin: T084/T085/T088 above
+- **Next:** the rollout T084-T089 (Min) (steps are in `DEPLOY.md` §4, `specs/001-admin-foundation/quickstart.md`, `docs/runbook-recovery.md`). After rollout: feature 002 `whatsapp-registration` via `/speckit-specify` (see `docs/PLAN.md` "MVP features for Spec Kit").
 - **Read only if needed:**
-  - `specs/001-admin-foundation/contracts/admin-api.md`: route shapes for T038
-  - `bot/lib/authService.js`: result shapes `{ok, next, sessionToken|pendingToken}` / `{ok:false, code}` that the routes map to 200/401/400/503
-  - `specs/001-admin-foundation/research.md` R7 (per-request revalidation), R10 (audit append; READ COMMITTED note)
+  - `specs/001-admin-foundation/plan.md` "As built": the deviations from design (purge deletes a contiguous prefix by id; owner check lives in `adminService`; no `safeEqual`; `prepare.js`)
+  - `bot/test/helpers/fullFlow.js`: drives every audited action over HTTP; used by `audit-coverage` and the full-flow leak scan
+  - `bot/migrations/003_purge.sql`: the SQL canonical hash must match `lib/auditChain.js` (proven by `test/db/purge.test.js`)
 - **Facts:**
-  - Test commands and the docker limitation are in `alphabot/CLAUDE.md` Commands. `npm test` = `test/unit/*.test.js`; `npm run test:db` = `test/db/*.test.js`, one file at a time.
-  - `lib/http.js` exports `createApp(deps, registerRoutes)` and `wrap()`; routes are registered between the CSRF/body middleware and the 404/error handlers.
-  - Services take `transaction` (prod: `fn => withTransaction(pool, fn)`) and `reader` (prod: the pool); unit tests use `test/helpers/fakeEnv.js` (rolling-back fake transactions and audit).
-  - Constitution v1.0.3. Decisions from earlier today are in `docs/PLAN.md` (§5, §6, Build order).
+  - Port 8061 -> container 5200, container `alphabot`, volume `alphabot_data` (MySQL CA at `DB_CA_FILE`), databases `alphabot` and `alphabot_audit`, accounts `alphabot_app` / `alphabot_migrate`. Env files `.env.alphabot` and `.env.alphabot-migrate` at the repo root (names only; examples committed). `ADMIN_ORIGIN` comes from compose.
+  - Base image pinned by digest in `bot/Dockerfile` (`node:22-bookworm-slim`, looked up 2026-11-21 from the public registry).
+  - Refs are `A-` plus 6 chars from `0-9A-HJKMNP-TV-Z` (no I, L, O, U): test data like `A-BOOT01` is invalid.
+  - Commits use `-c user.name=faminfaizal -c user.email=faminfaizal@gmail.com` and the attribution line from the session reminder.
 - **Gotchas:**
-  - The agent session can't run docker: `amin`'s sudo needs a password and `amin` isn't in the `docker` group. Every test run goes through Min.
-  - Run `bot/test/db/run.sh` without sudo; it refuses to run as root.
-  - Git: root-owned repo, use the `-c safe.directory` prefix; no git identity, so commit with `-c user.name/-c user.email` from the initial commit `8d48f56`.
-  - The last 4 commits on this branch touch whatsabot and parking-permit (Dockerfiles, `server/whatsapp.js`, parking-permit docs, 80 mode changes); they will go to `main` with the merge.
+  - The agent can't run docker: all test runs go through Min. A paste identical to the previous one (same `duration_ms`) is a re-paste, not a new run.
+  - A purge anchor's `request_id` is `PURGE`, not a ref; `audit-coverage` only checks refs on records written by Node.
+  - After rotating `BOT_SECRET`, an enrolled admin's sign-in fails with 503 until their 2FA is reset (`recover-owner` for the owner).
+  - `parking-permit/` and the whatsabot app were changed earlier on this branch (Dockerfiles, `server/whatsapp.js`, docs, mode changes) and go to `main` with the merge.
   - Parking-permit's `wrap()` echoes `e.message`; never copy that (FR-029).
