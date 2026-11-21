@@ -176,4 +176,15 @@ async function verifyAll(conn, { pageSize = PAGE_SIZE } = {}) {
   return v.result();
 }
 
-module.exports = { createAudit, AuditUnavailableError, LOCK_NAME, buildRow, applyPolicy, verifyAll, EVENTS };
+// Calls the retention procedure (migration 003; FR-031). The procedure refuses fewer than 90 days, deletes only
+// rows older than that, and always writes one audit_purged anchor. Returns the number of rows deleted.
+async function purge(conn, days) {
+  if (!Number.isInteger(days) || days < 90) throw new TypeError('purge: days must be an integer of at least 90');
+  const [result] = await conn.execute('CALL alphabot_audit.purge_older_than(?)', [days]);
+  const rows = Array.isArray(result) && Array.isArray(result[0]) ? result[0] : result;   // [[{ deleted }], header] or [{ deleted }]
+  const deleted = Array.isArray(rows) && rows[0] ? Number(rows[0].deleted) : NaN;
+  if (!Number.isSafeInteger(deleted)) throw new Error('purge: the procedure returned no count');
+  return deleted;
+}
+
+module.exports = { createAudit, AuditUnavailableError, LOCK_NAME, buildRow, applyPolicy, verifyAll, purge, EVENTS };

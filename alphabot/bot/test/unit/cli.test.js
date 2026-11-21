@@ -128,6 +128,6 @@ test('verify-audit: a bad setting names it and exits 1; an unknown command print
   for (const argv of [[], ['nope'], ['verify-audit', '--extra']]) {
     r = await cli(argv, fakePool([]));
     assert.equal(r.code, 1, JSON.stringify(argv));
-    assert.deepEqual(r.lines, ['usage: node cli.js verify-audit']);
+    assert.deepEqual(r.lines, ['usage: node cli.js verify-audit | recover-owner --username <name> --reset 2fa|password']);
   }
 });

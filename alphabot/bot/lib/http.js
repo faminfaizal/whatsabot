@@ -20,7 +20,7 @@ function fail(res, status, error) {
 }
 
 // registerRoutes(app) adds the feature routes between the base middleware and the 404/error handlers.
-function createApp({ config, log, adminDir = DEFAULT_ADMIN_DIR }, registerRoutes = () => {}) {
+function createApp({ config, log, adminDir = DEFAULT_ADMIN_DIR, ping = null, healthTimeoutMs = 2000 }, registerRoutes = () => {}) {
   const app = express();
   app.disable('x-powered-by');
   app.disable('etag');
@@ -36,6 +36,26 @@ function createApp({ config, log, adminDir = DEFAULT_ADMIN_DIR }, registerRoutes
     });
     if (req.path.startsWith('/api/')) res.set('Cache-Control', 'no-store');
     next();
+  });
+
+  // FR-035: public health check. 200 only when the process is up and the DB answered SELECT 1 within 2 s;
+  // otherwise 503. The body is that one key and nothing else: no version, path, host or error text.
+  app.get('/healthz', async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    let timer;
+    try {
+      if (typeof ping !== 'function') throw new Error('no ping');
+      await Promise.race([
+        Promise.resolve().then(ping),
+        new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('timeout')), healthTimeoutMs); timer.unref(); }),
+      ]);
+      return res.status(200).json({ status: 'ok' });
+    } catch (err) {
+      log.warn(`health check failed (${(err && (err.code || err.name)) || 'unknown'})`, res.locals.ref);
+      return res.status(503).json({ status: 'unhealthy' });
+    } finally {
+      clearTimeout(timer);
+    }
   });
 
   // FR-016: every write needs the dashboard's header and its exact origin. Checked before the body is read,
@@ -211,6 +231,13 @@ function registerAuthRoutes(app, { auth, mw }) {
     if (!b) return invalid(res);
     const out = await auth.enrolConfirm({ pendingToken: req.pendingToken, code: b.code, ip: clientIp(req), ref: res.locals.ref });
     return reply(res, out, COULDNT_SAVE);
+  }));
+
+  // The session ends even if the audit write fails; the answer is always 204 (spec Assumptions).
+  app.post('/api/auth/logout', mw.session, wrap(async (req, res) => {
+    await auth.logout({ token: readCookie(req, SESSION_COOKIE), admin: req.admin, ip: clientIp(req), ref: res.locals.ref });
+    clearCookie(res, SESSION_COOKIE);
+    return res.status(204).end();
   }));
 
   app.get('/api/me', mw.session, (req, res) => res.json({ username: req.admin.username, role: req.admin.role }));

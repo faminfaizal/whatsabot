@@ -1,5 +1,5 @@
 // App shell: who is signed in (GET /api/me), tab navigation, and a 401 anywhere returns to sign-in.
-import { get } from './api.js';
+import { get, post } from './api.js';
 import { byId, showError } from './dom.js';
 import { initAdmins } from './admins.js';
 
@@ -48,6 +48,12 @@ async function init() {
   byId('who').hidden = false;
   await initAdmins(me.data, alert);
 }
+
+// Sign out: the server ends the session even if its audit write fails, so go back to sign-in either way.
+byId('signout').addEventListener('click', async () => {
+  await post('/api/auth/logout');
+  window.location.assign('index.html');
+});
 
 setupTabs(document.querySelector('[role="tablist"]'));
 init();

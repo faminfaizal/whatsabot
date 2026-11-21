@@ -9,11 +9,12 @@
 const passwords = require('./passwords');
 const totp = require('./totp');
 const { bootstrapSettings } = require('./config');
+const { newRef } = require('./requestRef');
 
 const AUTH_FAILED = Object.freeze({ ok: false, code: 'auth_failed' });
 const UNAVAILABLE = Object.freeze({ ok: false, code: 'unavailable' });
 
-function createAuthService({ store, audit, transaction, sessions, secretBox, log, reader = null, now = Date.now }) {
+function createAuthService({ store, audit, transaction, sessions, secretBox, log, reader = null, now = Date.now, lockout = null }) {
   const date = () => new Date(now());
 
   async function bootstrapIfEmpty(env, ref) {
@@ -30,12 +31,24 @@ function createAuthService({ store, audit, transaction, sessions, secretBox, log
     });
   }
 
-  async function recordFailure({ admin, reason, ip, ref }) {
+  // One failed sign-in: counted for the lockout, then audited. The attempt that starts a lockout also writes one
+  // admin_lockout record per locked scope (FR-017a), in the same transaction as its admin_login_failed.
+  async function recordFailure({ admin, reason, ip, ref, username }) {
+    const started = lockout ? lockout.recordFailure(ip, admin ? admin.username : username) : [];
+    const actor = admin ? admin.username : 'unknown';
     try {
-      await transaction(tx => audit.append(tx, {
-        request_id: ref, actor_type: 'admin', actor_id: admin ? admin.username : 'unknown', event: 'admin_login_failed',
-        client_ip: ip || null, result: 'denied', detail: { reason },
-      }));
+      await transaction(async tx => {
+        await audit.append(tx, {
+          request_id: ref, actor_type: 'admin', actor_id: actor, event: 'admin_login_failed',
+          client_ip: ip || null, result: 'denied', detail: { reason },
+        });
+        for (const scope of started) {
+          await audit.append(tx, {
+            request_id: ref, actor_type: 'admin', actor_id: actor, event: 'admin_lockout',
+            client_ip: ip || null, result: 'rate_limited', detail: { scope },
+          });
+        }
+      });
       return AUTH_FAILED;
     } catch (err) {
       log.error(`sign-in failure could not be audited (${err.code || err.name})`, ref);
@@ -43,8 +56,19 @@ function createAuthService({ store, audit, transaction, sessions, secretBox, log
     }
   }
 
+  // Called by the lockout when a locked entry ends: one summary record with the refused count (FR-017a).
+  async function recordLockoutEnded({ scope, refused }) {
+    const ref = newRef();
+    try {
+      await transaction(tx => audit.append(tx, { request_id: ref, actor_type: 'system', actor_id: 'system',
+        event: 'admin_lockout_ended', result: 'rate_limited', detail: { scope, refused } }));
+    } catch (err) {
+      log.error(`lockout summary could not be audited (${err.code || err.name})`, ref);
+    }
+  }
+
   // Issues the session. `extra(tx)` adds the step's own change and audit record before admin_login.
-  async function finishSignIn({ admin, step, ip, ref, extra = async () => {} }) {
+  async function finishSignIn({ admin, step, ip, ref, username, extra = async () => {} }) {
     const replaced = sessions.hasSessionFor(admin.id);
     const fresh = await transaction(async tx => {
       if (step !== null && !(await store.consumeTotpStep(tx, admin.id, step))) return null;
@@ -54,21 +78,23 @@ function createAuthService({ store, audit, transaction, sessions, secretBox, log
         client_ip: ip || null, result: 'ok', detail: { replaced_session: replaced } });
       return store.findById(tx, admin.id);
     });
-    if (!fresh) return recordFailure({ admin, reason: 'code_reused', ip, ref });   // lost a race for the same code (FR-007)
+    if (!fresh) return recordFailure({ admin, reason: 'code_reused', ip, ref, username });   // lost a race for the same code (FR-007)
     const { token } = sessions.create({ adminId: fresh.id, username: fresh.username, sessionVersion: fresh.session_version });
     return { ok: true, next: 'done', sessionToken: token, replaced };
   }
 
   async function login({ username, password, code, ip, ref }) {
+    // Lockout first, before any password work: a locked IP or username is refused and only counted (SC-010).
+    if (lockout && lockout.check(ip, username)) return AUTH_FAILED;
     try {
       const uname = passwords.normalizeUsername(username);
       const admin = uname ? await store.findByUsername(reader, uname) : null;
       const passOk = admin ? await passwords.verify(password, admin.password_hash) : await passwords.verifyDummy(password);
-      if (!admin || !passOk) return recordFailure({ admin, reason: 'credentials', ip, ref });
-      if (admin.status !== 'active') return recordFailure({ admin, reason: 'disabled', ip, ref });
+      if (!admin || !passOk) return recordFailure({ admin, reason: 'credentials', ip, ref, username });
+      if (admin.status !== 'active') return recordFailure({ admin, reason: 'disabled', ip, ref, username });
       const t = now();
       if (admin.must_change_password && admin.otp_expires_at && admin.otp_expires_at.getTime() <= t) {
-        return recordFailure({ admin, reason: 'otp_expired', ip, ref });
+        return recordFailure({ admin, reason: 'otp_expired', ip, ref, username });
       }
 
       if (!admin.totp_secret_enc) {
@@ -80,17 +106,17 @@ function createAuthService({ store, audit, transaction, sessions, secretBox, log
       const step = totp.match(secret, code, t, admin.totp_last_step);
       if (step === null) {
         const reused = totp.match(secret, code, t, null) !== null;
-        return recordFailure({ admin, reason: reused ? 'code_reused' : 'credentials', ip, ref });
+        return recordFailure({ admin, reason: reused ? 'code_reused' : 'credentials', ip, ref, username });
       }
 
       if (admin.must_change_password) {
         // The code is checked and used up now; the session comes after the new password (contracts: next change_password).
         const consumed = await transaction(tx => store.consumeTotpStep(tx, admin.id, step));
-        if (!consumed) return recordFailure({ admin, reason: 'code_reused', ip, ref });
+        if (!consumed) return recordFailure({ admin, reason: 'code_reused', ip, ref, username });
         return { ok: true, next: 'change_password',
           pendingToken: sessions.createPending({ adminId: admin.id, username: admin.username, step: 'change_password', codeVerified: true }) };
       }
-      return await finishSignIn({ admin, step, ip, ref });
+      return await finishSignIn({ admin, step, ip, ref, username });
     } catch (err) {
       log.error(`sign-in failed (${err.code || err.name})`, ref);
       return UNAVAILABLE;
@@ -176,7 +202,10 @@ function createAuthService({ store, audit, transaction, sessions, secretBox, log
     try {
       const admin = await store.findById(reader, adminId);
       if (!admin || admin.status !== 'active') return AUTH_FAILED;
-      if (!(await passwords.verify(currentPassword, admin.password_hash))) return AUTH_FAILED;
+      if (lockout && lockout.check(ip, admin.username)) return AUTH_FAILED;
+      if (!(await passwords.verify(currentPassword, admin.password_hash))) {
+        return recordFailure({ admin, reason: 'credentials', ip, ref, username: admin.username });   // counts towards the lockout
+      }
       const invalid = await checkNewPassword(admin, newPassword);
       if (invalid) return invalid;
       const hash = await passwords.hash(newPassword);
@@ -206,7 +235,18 @@ function createAuthService({ store, audit, transaction, sessions, secretBox, log
     return { admin, session: s };
   }
 
-  return { bootstrapIfEmpty, login, firstPassword, enrolStart, enrolConfirm, changeOwnPassword, authenticate };
+  // Sign-out: the session ends first, so it ends even if the audit write fails (spec Assumptions).
+  async function logout({ token, admin, ip, ref }) {
+    sessions.end(token);
+    try {
+      await transaction(tx => audit.append(tx, { request_id: ref, actor_type: 'admin', actor_id: admin.username,
+        event: 'admin_logout', client_ip: ip || null, result: 'ok' }));
+    } catch (err) {
+      log.error(`sign-out could not be audited (${err.code || err.name})`, ref);
+    }
+  }
+
+  return { logout, recordLockoutEnded, bootstrapIfEmpty, login, firstPassword, enrolStart, enrolConfirm, changeOwnPassword, authenticate };
 }
 
 module.exports = { createAuthService, AUTH_FAILED, UNAVAILABLE };
