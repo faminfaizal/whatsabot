@@ -14,6 +14,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { load } = require('./deps');
+const { createSentCache } = require('./sentCache');
 
 const MAX_BACKOFF_MS = 5 * 60_000;
 const MAX_QR_ROUNDS = 3;
@@ -23,7 +24,7 @@ function createConnection({ authDir, onOpen = () => {}, onClose = () => {}, onMe
                             onUpdates = () => {}, log = console, baileys = load('@whiskeysockets/baileys'),
                             qrcode = load('qrcode'), logger = load('pino')({ level: 'silent' }) }) {
   const makeWASocket = baileys.default || baileys.makeWASocket;
-  const { useMultiFileAuthState, DisconnectReason, fetchLatestBaileysVersion } = baileys;
+  const { useMultiFileAuthState, DisconnectReason, fetchLatestWaWebVersion } = baileys;
 
   let sock = null;
   let state = 'idle';
@@ -34,16 +35,35 @@ function createConnection({ authDir, onOpen = () => {}, onClose = () => {}, onMe
   let timer = null;
   let stopped = false;
   let lastError = null;
+  let lastGoodVersion = null;
+  // Messages hold applicant PII, so they stay for an hour at most
+  const sentCache = createSentCache({ ttlMs: 60 * 60_000 });
 
   const isLinked = () => fs.existsSync(path.join(authDir, 'creds.json'))
     && (() => { try { return !!JSON.parse(fs.readFileSync(path.join(authDir, 'creds.json'), 'utf8')).me; } catch { return false; } })();
 
   async function latestVersion() {
-    // The server has no internet; don't let the version lookup hold up connecting
+    // Live WhatsApp Web version: the one on the Baileys GitHub can be stale and rejected with 405.
+    // On failure the lookup returns isLatest:false. Don't let it hold up connecting; every
+    // reconnect looks it up again.
+    let timeout;
     try {
-      const r = await Promise.race([fetchLatestBaileysVersion(), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 5000))]);
+      const r = await Promise.race([
+        fetchLatestWaWebVersion({ timeout: 5000 }),
+        new Promise((_, rej) => { timeout = setTimeout(() => rej(new Error('timeout')), 5000); }),
+      ]);
+      if (!r.isLatest || !Array.isArray(r.version) || r.version.length !== 3
+        || !r.version.every(n => Number.isSafeInteger(n) && n >= 0)) {
+        throw new Error(r.error?.message || 'invalid version response');
+      }
+      lastGoodVersion = r.version;
       return r.version;
-    } catch { return FALLBACK_VERSION; }
+    } catch (e) {
+      log.warn(`[permit] WhatsApp Web version lookup failed (${e.message}); using ${lastGoodVersion ? 'the last good' : 'the built-in'} version`);
+      return lastGoodVersion || FALLBACK_VERSION;
+    } finally {
+      clearTimeout(timeout);
+    }
   }
 
   function schedule(ms) {
@@ -59,10 +79,20 @@ function createConnection({ authDir, onOpen = () => {}, onClose = () => {}, onMe
       fs.mkdirSync(authDir, { recursive: true });
       const { state: auth, saveCreds } = await useMultiFileAuthState(authDir);
       const s = makeWASocket({
+        ...sentCache.socketOptions,
         version: await latestVersion(), auth, logger,
         browser: ['Parking Permit Bot', 'Chrome', '1.0.0'],
         syncFullHistory: false, markOnlineOnConnect: false, connectTimeoutMs: 60_000,
       });
+      // Every send goes through here, so it can be resent if the recipient can't decrypt it.
+      // "Delete for everyone" also drops the original.
+      const send = s.sendMessage;
+      s.sendMessage = async (jid, content, ...rest) => {
+        if (content?.delete?.id) sentCache.forget(content.delete.id);
+        const sent = await send(jid, content, ...rest);
+        sentCache.remember(sent);
+        return sent;
+      };
       sock = s;
       s.ev.on('creds.update', saveCreds);
       s.ev.on('messages.upsert', e => { if (sock === s) onMessages(e); });
@@ -103,6 +133,7 @@ function createConnection({ authDir, onOpen = () => {}, onClose = () => {}, onMe
 
       if (code === DisconnectReason.loggedOut) {
         // The bot was unlinked from the phone: its credentials are dead
+        sentCache.clear();
         fs.rmSync(authDir, { recursive: true, force: true });
         state = 'idle';
         me = null;
@@ -164,6 +195,7 @@ function createConnection({ authDir, onOpen = () => {}, onClose = () => {}, onMe
       const s = sock;
       if (s) { try { await s.logout(); } catch {} }
       sock = null;
+      sentCache.clear();
       fs.rmSync(authDir, { recursive: true, force: true });
       state = 'idle';
       me = null;

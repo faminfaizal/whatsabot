@@ -58,7 +58,8 @@ ADMIN_JWT_SECRET=...        # required; refused if missing, "secret" or "changem
   "online"; a `clients[sid]` entry also exists while still connecting.
 - **Queue:** persisted in `queue_jobs`. A job whose session is offline or cooling down **waits**
   (re-checked every 30s and when a session connects), failing only after 24h; missing user / banned /
-  no credits fail immediately. One-off schedules go `pending → queued → sent|failed`.
+  no credits fail immediately. A number that isn't on WhatsApp fails without using a credit or counting
+  towards the cooldown; an inconclusive lookup sends as normal (`checkRecipient` in `whatsapp.js`). One-off schedules go `pending → queued → sent|failed`.
   A job mid-send when the process dies is sent again after restart.
 - **Scraper:** schedules are owned by the `system` users row (no phone; hidden from user lists,
   kept by `cleanup.js`) and sent from the first connected session. Imported msg_ids live in

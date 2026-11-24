@@ -10,10 +10,17 @@ const path = require('path');
 const fs = require('fs');
 const pino = require('pino');
 const db = require('./db');
+const { createSentCache, ttlMap } = require('./sentCache');
 
 const clients = {};
 const creating = {};
 const reconnectAttempts = {};          // sessionId → consecutive failed connects (in memory)
+const reconnectTimers = {};            // sessionId → pending reconnect (at most one per session)
+const sentCaches = {};                 // sessionId → recently sent messages, kept across reconnects
+const DAY_MS = 24 * 60 * 60 * 1000;
+const onWhatsAppYes = ttlMap(10000, 7 * DAY_MS);   // digits → JID to send to
+const onWhatsAppNo = ttlMap(10000, DAY_MS);        // digits → true
+const LOOKUP_TIMEOUT_MS = 15000;
 const retired = new Set();             // sessions merged into another; never reconnect them
 const MAX_UNLINKED_ATTEMPTS = 3;       // Stop retrying an unlinked session after repeated failures
 const MAX_BACKOFF_MS = 5 * 60 * 1000;  // linked sessions retry forever, backing off to 5 min
@@ -28,8 +35,14 @@ function getAllClients() { return clients; }
 // True only once the socket has opened (a client entry exists while it is still connecting)
 function isConnected(sessionId) { return !!clients[sessionId]?.ready; }
 
+function dropSentCache(sessionId) {
+  sentCaches[sessionId]?.clear();
+  delete sentCaches[sessionId];
+}
+
 // Logged-out credentials can never reconnect; clear them so the next start shows a fresh QR
 function clearAuth(sessionId) {
+  dropSentCache(sessionId);
   if (!SESSION_ID_RE.test(sessionId)) return;
   try {
     fs.rmSync(path.join(__dirname, 'sessions', sessionId, 'auth'), { recursive: true, force: true });
@@ -76,6 +89,37 @@ async function refreshContacts(sessionId) {
 
 const logger = pino({ level: 'silent' });
 
+// Retries after a dropped connection or a failed connect: linked sessions forever with backoff,
+// never-scanned ones a few times.
+function scheduleReconnect(sessionId, reason) {
+  if (reconnectTimers[sessionId] || retired.has(sessionId)) return;
+  const user = db.getUser(sessionId);
+  if (user?.banned || user?.status === 'logged_out') return;
+  const linked = !!user?.phone;
+
+  const attempt = (reconnectAttempts[sessionId] || 0) + 1;
+  reconnectAttempts[sessionId] = attempt;
+  if (!linked && attempt > MAX_UNLINKED_ATTEMPTS) {
+    delete reconnectAttempts[sessionId];
+    console.log(`🛑 ${sessionId}: unlinked session failed after ${MAX_UNLINKED_ATTEMPTS} retries (${reason}), stopping`);
+    return;
+  }
+  const delay = linked ? Math.min(5000 * 2 ** (attempt - 1), MAX_BACKOFF_MS) : 5000;
+  console.log(`🔄 Reconnecting ${sessionId} in ${Math.round(delay / 1000)}s (attempt ${attempt})`);
+  reconnectTimers[sessionId] = setTimeout(() => {
+    delete reconnectTimers[sessionId];
+    if (linked) {
+      // Banned, logged out or deleted while waiting: don't bring it back
+      const now = db.getUser(sessionId);
+      if (!now?.phone || now.banned || now.status === 'logged_out') {
+        delete reconnectAttempts[sessionId];
+        return;
+      }
+    }
+    createClient(sessionId).catch(e => console.error(`Reconnect failed for ${sessionId}:`, e.message));
+  }, delay);
+}
+
 async function createClient(sessionId) {
   if (retired.has(sessionId)) return null;
   if (clients[sessionId]?.socket) {
@@ -106,7 +150,9 @@ async function createClient(sessionId) {
     }
     console.log(`📱 WA version (live): ${version.join('.')}`);
 
+    const sentCache = sentCaches[sessionId] || (sentCaches[sessionId] = createSentCache());
     const sock = makeWASocket({
+      ...sentCache.socketOptions,
       version,
       auth: state,
       logger,
@@ -149,6 +195,7 @@ async function createClient(sessionId) {
           const allUsers = db.getUsers();
           delete allUsers[sessionId];
           db.saveUsers(allUsers);
+          dropSentCache(sessionId);
           console.log(`🧹 Removed ghost session: ${sessionId}`);
         }
         if (io) io.to(sessionId).emit('disconnected', 'Connection closed');
@@ -172,16 +219,7 @@ async function createClient(sessionId) {
           return;
         }
 
-        const attempt = (reconnectAttempts[sessionId] || 0) + 1;
-        reconnectAttempts[sessionId] = attempt;
-        if (!linked && attempt > MAX_UNLINKED_ATTEMPTS) {
-          delete reconnectAttempts[sessionId];
-          console.log(`🛑 ${sessionId}: unlinked session failed after ${MAX_UNLINKED_ATTEMPTS} retries (last code: ${statusCode}), stopping`);
-          return;
-        }
-        const delay = linked ? Math.min(5000 * 2 ** (attempt - 1), MAX_BACKOFF_MS) : 5000;
-        console.log(`🔄 Reconnecting ${sessionId} in ${Math.round(delay / 1000)}s (attempt ${attempt})`);
-        setTimeout(() => createClient(sessionId), delay);
+        scheduleReconnect(sessionId, `last code: ${statusCode}`);
       }
 
       if (connection === 'open') {
@@ -276,6 +314,8 @@ async function createClient(sessionId) {
     console.error(`❌ createClient failed for ${sessionId}:`, e.message);
     console.error(e.stack);
     delete clients[sessionId];
+    // No socket means no 'close' event will come, so retry from here
+    scheduleReconnect(sessionId, e.message);
   } finally {
     delete creating[sessionId];
   }
@@ -283,10 +323,49 @@ async function createClient(sessionId) {
   return clients[sessionId];
 }
 
-async function sendMessage(sessionId, to, message) {
-  const client = clients[sessionId];
-  if (!client?.ready) throw new Error('Client not connected');
+// Is this phone JID on WhatsApp? Returns { exists, jid }. Anything inconclusive counts as "exists",
+// so a broken lookup never blocks a send.
+// Baileys leaves unregistered numbers out of the result, which looks the same as an empty answer.
+// So our own number goes in the same query: only an answer that includes it proves the other is missing.
+async function checkRecipient(sock, jid) {
+  const digits = jid.split('@')[0].split(':')[0];
+  const unknown = { exists: true, jid };
+  if (!digits) return { exists: false, jid };
+  const cached = onWhatsAppYes.get(digits);
+  if (cached) return { exists: true, jid: cached };
+  if (onWhatsAppNo.get(digits)) return { exists: false, jid };
 
+  const own = String(sock.user?.id || '').split('@')[0].split(':')[0];
+  if (!own || own === digits) return unknown;
+
+  let timer;
+  try {
+    const results = await Promise.race([
+      sock.onWhatsApp(`${digits}@s.whatsapp.net`, `${own}@s.whatsapp.net`),
+      new Promise((_, rej) => { timer = setTimeout(() => rej(new Error('timeout')), LOOKUP_TIMEOUT_MS); }),
+    ]);
+    if (!Array.isArray(results)) return unknown;
+    const isOwn = r => String(r.jid || '').split('@')[0].split(':')[0] === own;
+    const found = results.find(r => r.exists && !isOwn(r));
+    if (found) {
+      // WhatsApp may know the number under another form (e.g. Brazil, Mexico)
+      const target = String(found.jid || '').endsWith('@s.whatsapp.net') ? found.jid : jid;
+      onWhatsAppYes.set(digits, target);
+      return { exists: true, jid: target };
+    }
+    if (!results.some(isOwn)) return unknown;
+    onWhatsAppNo.set(digits, true);
+    return { exists: false, jid };
+  } catch (e) {
+    console.warn(`Number lookup failed (${e.message}); sending without it`);
+    return unknown;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// The user, if they may send right now; throws the reason otherwise
+function requireSender(sessionId) {
   const user = db.getUser(sessionId);
   if (!user) throw new Error('User not found');
   if (user.banned) throw new Error('Account is banned');
@@ -295,11 +374,36 @@ async function sendMessage(sessionId, to, message) {
   if (user.cooldownUntil && new Date() < new Date(user.cooldownUntil)) {
     throw new Error(`In cooldown until ${user.cooldownUntil}`);
   }
+  return user;
+}
 
-  const jid = to.includes('@') ? to : `${to.replace(/\D/g, '')}@s.whatsapp.net`;
+async function sendMessage(sessionId, to, message) {
+  const client = clients[sessionId];
+  if (!client?.ready) throw new Error('Client not connected');
+  requireSender(sessionId);
+
+  let jid = to.includes('@') ? to : `${to.replace(/\D/g, '')}@s.whatsapp.net`;
+
+  if (jid.endsWith('@s.whatsapp.net')) {
+    const recipient = await checkRecipient(client.socket, jid);
+    if (!recipient.exists) {
+      // Not the sender's fault: no credit used and no step towards the failure cooldown
+      const error = 'Number is not on WhatsApp (include the country code)';
+      db.addUserLog(sessionId, {
+        to: jid, toDisplay: to,
+        message: message.substring(0, 100),
+        status: 'failed', error,
+      });
+      if (io) io.to(sessionId).emit('message_failed', { to, error });
+      throw new Error(error);
+    }
+    jid = recipient.jid;
+  }
+  const user = requireSender(sessionId);   // re-read: credits or a ban may have changed during the lookup
 
   try {
-    await client.socket.sendMessage(jid, { text: message });
+    const sent = await client.socket.sendMessage(jid, { text: message });
+    sentCaches[sessionId]?.remember(sent);
 
     db.saveUser(sessionId, {
       credits: user.credits - 1,
@@ -343,6 +447,7 @@ async function destroyClient(sessionId) {
     try { await clients[sessionId].socket.logout(); } catch {}
     delete clients[sessionId];
   }
+  dropSentCache(sessionId);
 }
 
 // Reconnects every linked session on server start, so scheduled sends don't wait for a browser
