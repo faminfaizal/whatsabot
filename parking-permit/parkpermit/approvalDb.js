@@ -10,12 +10,11 @@
 const MAX_TIMEOUT_HOURS = 48;   // WhatsApp "delete for everyone" window is ~2 days
 const FORCE_PURGE_DAYS = 7;     // purge even if client notification keeps failing
 
-const SCHEMA = `
-CREATE TABLE IF NOT EXISTS approval_log (
+const logDdl = name => `CREATE TABLE IF NOT EXISTS ${name} (
   id                 INTEGER PRIMARY KEY,
   ref_no             TEXT NOT NULL UNIQUE,
   request_type       TEXT NOT NULL DEFAULT 'PARKING_PERMIT',
-  status             TEXT NOT NULL CHECK (status IN ('PENDING','APPROVED','REJECTED','EXPIRED')),
+  status             TEXT NOT NULL CHECK (status IN ('PENDING','APPROVED','REJECTED','EXPIRED','CANCELLED')),
   permit_start       TEXT NOT NULL,             -- YYYY-MM-DD
   permit_end         TEXT NOT NULL,             -- YYYY-MM-DD
   approver_name      TEXT,                      -- from admin whitelist, not phone no.
@@ -24,8 +23,12 @@ CREATE TABLE IF NOT EXISTS approval_log (
   decided_at         TEXT,
   client_notified_at TEXT,
   purged_at          TEXT,
+  reminded_at        TEXT,                      -- admin-group reminder sent
   CHECK (permit_end >= permit_start)
-);
+)`;
+
+const SCHEMA = `
+${logDdl('approval_log')};
 CREATE INDEX IF NOT EXISTS idx_approval_log_pending ON approval_log(status, expires_at);
 
 CREATE TABLE IF NOT EXISTS approval_requests (
@@ -42,7 +45,30 @@ CREATE TABLE IF NOT EXISTS approval_requests (
 CREATE INDEX IF NOT EXISTS idx_approval_requests_group_msg ON approval_requests(group_msg_id);
 `;
 
-const STATUSES = ['PENDING', 'APPROVED', 'REJECTED', 'EXPIRED'];
+const STATUSES = ['PENDING', 'APPROVED', 'REJECTED', 'EXPIRED', 'CANCELLED'];
+
+// Databases created before CANCELLED / reminded_at existed. SQLite can't alter a CHECK, so the log table
+// is rebuilt (create new → copy → drop old → rename). Foreign keys are switched off for the rebuild
+// (better-sqlite3 has them on, and approval_requests points at this table), then restored.
+function migrate(db) {
+  const row = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'approval_log'").get();
+  if (!row) return;
+  if (!row.sql.includes("'CANCELLED'")) {
+    const cols = db.prepare('PRAGMA table_info(approval_log)').all().map(c => c.name).join(', ');
+    const fkWasOn = db.pragma('foreign_keys', { simple: true });
+    db.pragma('foreign_keys = OFF');
+    try {
+    db.transaction(() => {
+      db.exec(logDdl('approval_log_new'));
+      db.exec(`INSERT INTO approval_log_new (${cols}) SELECT ${cols} FROM approval_log`);
+      db.exec('DROP TABLE approval_log');
+      db.exec('ALTER TABLE approval_log_new RENAME TO approval_log');
+    })();
+    } finally {
+      if (fkWasOn) db.pragma('foreign_keys = ON');
+    }
+  }
+}
 const LOG_COLUMNS = `ref_no, request_type, status, permit_start, permit_end, approver_name,
                      created_at, expires_at, decided_at, client_notified_at, purged_at`;
 
@@ -53,6 +79,7 @@ function normalizeRef(input) {
 }
 
 module.exports = function createApprovalDb(db) {
+  migrate(db);
   db.exec(SCHEMA);
   const nowIso = () => new Date().toISOString();
 
@@ -96,6 +123,17 @@ module.exports = function createApprovalDb(db) {
     unposted:    db.prepare(`SELECT l.ref_no FROM approval_log l JOIN approval_requests r ON r.ref_no = l.ref_no
                              WHERE l.status = 'PENDING' AND l.expires_at > ? AND r.group_msg_id IS NULL
                              ORDER BY l.id`),
+    // Reminder: live PENDING requests already posted to the group and not yet reminded
+    remindable:  db.prepare(`SELECT l.ref_no, l.created_at, l.expires_at FROM approval_log l JOIN approval_requests r ON r.ref_no = l.ref_no
+                             WHERE l.status = 'PENDING' AND l.reminded_at IS NULL AND l.expires_at > ? AND r.group_msg_id IS NOT NULL
+                             ORDER BY l.id`),
+    setReminded: db.prepare("UPDATE approval_log SET reminded_at = ? WHERE ref_no = ? AND reminded_at IS NULL AND status = 'PENDING'"),
+    // An applicant's own requests (only while their details still exist, i.e. before the purge)
+    byClient:    db.prepare(`SELECT l.ref_no, l.status, l.permit_start, l.permit_end, l.expires_at, r.car_reg, r.reject_reason
+                             FROM approval_log l JOIN approval_requests r ON r.ref_no = l.ref_no
+                             WHERE r.client_jid = ? ORDER BY l.id DESC LIMIT ?`),
+    owned:       db.prepare('SELECT l.status FROM approval_log l JOIN approval_requests r ON r.ref_no = l.ref_no WHERE l.ref_no = ? AND r.client_jid = ?'),
+    cancel:      db.prepare("UPDATE approval_log SET status = 'CANCELLED', decided_at = ?, client_notified_at = ? WHERE ref_no = ? AND status = 'PENDING'"),
     // Admin request log: approval_log only, never approval_requests (no PII)
     logPage:     db.prepare(`SELECT ${LOG_COLUMNS} FROM approval_log
                              WHERE (@status IS NULL OR status = @status)
@@ -168,6 +206,24 @@ module.exports = function createApprovalDb(db) {
     findPendingByClient: (clientJid, carReg) => (s.pendingFor.get(clientJid, carReg, nowIso()) || {}).ref_no || null,
     listUnposted:       () => s.unposted.all(nowIso()).map(r => r.ref_no),   // live PENDING not yet in admin group
     listUndelivered:    () => s.undelivered.all().map(r => r.ref_no),        // decided, client not yet notified
+    // Requests past half of their time limit with no decision: [{ ref_no, expires_at }]. Mark each after reminding.
+    listNeedingReminder: () => {
+      const now = new Date().toISOString();
+      return s.remindable.all(now).filter(r => Date.now() >= (Date.parse(r.created_at) + Date.parse(r.expires_at)) / 2)
+        .map(r => ({ ref_no: r.ref_no, expires_at: r.expires_at }));
+    },
+    markReminded:       ref => s.setReminded.run(nowIso(), ref).changes === 1,
+    // The applicant's own requests, newest first (no PII beyond their own car reg; gone after the purge)
+    listByClient:       (clientJid, limit = 5) => s.byClient.all(clientJid, limit),
+    // The applicant withdraws a pending request. Atomic with approve/reject: first one wins.
+    // Marked notified (they did it themselves) so the purge can remove the group summary and details.
+    cancel: (ref, clientJid) => {
+      const row = s.owned.get(ref, clientJid);
+      if (!row) return { ok: false, reason: 'not_found' };
+      const t = nowIso();
+      if (s.cancel.run(t, t, ref).changes === 0) return { ok: false, reason: 'not_pending', status: row.status };
+      return { ok: true };
+    },
     // Newest first. status: one of STATUSES or empty for all. Returns { rows, total } with no PII.
     listLog: ({ status, limit = 50, offset = 0 } = {}) => {
       const st = status ? String(status).toUpperCase() : null;

@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { v4: uuidv4 } = require('uuid');
 const db = require('./db');
+const { parseCsv, toCsv } = require('./csv');
 const wa = require('./whatsapp');
 const queue = require('./queue');
 const {
@@ -88,11 +89,8 @@ router.get('/local-contacts', userAuth, (req, res) => {
   const path = require('path');
   const filePath = path.join(__dirname, 'data', 'local_contacts.csv');
   if (!fs.existsSync(filePath)) return res.json([]);
-  const csv = fs.readFileSync(filePath, 'utf8');
-  const lines = csv.trim().split(/\r?\n/);
-  const headers = lines[0].split(',').map(h => h.trim().replace(/^\uFEFF/, ''));
-  const contacts = lines.slice(1).map(line => {
-    const vals = line.split(',').map(v => v.trim());
+  const [headers = [], ...records] = parseCsv(fs.readFileSync(filePath, 'utf8'));
+  const contacts = records.map(vals => {
     const obj = {};
     headers.forEach((h, i) => obj[h] = vals[i] || '');
     return {
@@ -114,9 +112,8 @@ router.post('/local-contacts', adminAuth, (req, res) => {
   const { contacts } = req.body;
   if (!contacts?.length) return res.status(400).json({ error: 'No contacts' });
   const headers = Object.keys(contacts[0].meta || { number: '', name: '' });
-  const lines = [headers.join(',')];
-  contacts.forEach(c => lines.push(headers.map(h => c.meta?.[h] || '').join(',')));
-  fs.writeFileSync(path.join(__dirname, 'data', 'local_contacts.csv'), lines.join('\n'));
+  const rows = [headers, ...contacts.map(c => headers.map(h => c.meta?.[h] || ''))];
+  fs.writeFileSync(path.join(__dirname, 'data', 'local_contacts.csv'), toCsv(rows));
   res.json({ saved: contacts.length });
 });
 

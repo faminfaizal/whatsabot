@@ -24,7 +24,7 @@ cd client && npm install && npm start     # :3000
   `useMultiFileAuthState`, persisted under `server/sessions/<sessionId>/auth/`.
 - `routes.js` — REST API; JWT (`jsonwebtoken`) auth, `adminAuth` middleware, session start/QR flow.
 - `queue.js` — message send queue (scheduling, throttling / anti-ban).
-- `scraper.js` — uses `cheerio`.
+- `scraper.js` — feed import (`cheerio`, `axios`); `csv.js` — CSV parsing/writing.
 - `db.js` — `better-sqlite3` access layer. `middleware.js` — auth. `cleanup.js` — maintenance.
 
 ## Env (`server/.env`)
@@ -67,7 +67,6 @@ ADMIN_JWT_SECRET=...        # required; refused if missing, "secret" or "changem
   called when every pending row was stored; otherwise it is withheld and the result says why.
 
 ## Gotchas
-- **Ignore the stray files** `{`, `console.log('Installed`, `console.error(e.message))`,
-  `{routes,data,sessions}`, and `db - Copy.js` — accidental shell-redirect leftovers. Don't import them.
-- `db.js` is authoritative; `db - Copy.js` is a stale backup.
+- Stray shell-redirect files and `db - Copy.js` were deleted (2026-11-03). If empty files named `{` or `console.log(...` reappear in `server/`, delete them; never import them.
+- `server/csv.js` is the CSV reader/writer (quoted commas OK) for the shared contacts file and the scraper; `node --test` in `server/` runs its tests.
 - Throttle sends via `queue.js` — bypassing it risks WhatsApp bans.

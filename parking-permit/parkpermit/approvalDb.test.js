@@ -194,3 +194,103 @@ test('listLog: newest first, status filter, paging, total, and no PII columns', 
   assert.equal(a.listLog({ limit: 9999 }).rows.length, 4, 'limit is capped, not rejected');
   assert.throws(() => a.listLog({ status: 'DROP TABLE' }), /status must be one of/);
 });
+
+// ── cancel, reminders, own requests, migration ───────────
+const CLIENT_A = '60111111111@c.us';
+const CLIENT_B = '60122222222@c.us';
+
+test('cancel: owner can withdraw a pending request; others and decided requests cannot', () => {
+  const { a } = fresh();
+  const mine = a.createRequest({ ...sample(), clientJid: CLIENT_A }, 36);
+  assert.deepEqual(a.cancel(mine, CLIENT_B), { ok: false, reason: 'not_found' }, 'not their request');
+  assert.deepEqual(a.cancel('PP-0099', CLIENT_A), { ok: false, reason: 'not_found' });
+  assert.deepEqual(a.cancel(mine, CLIENT_A), { ok: true });
+  const log = a.getLog(mine);
+  assert.equal(log.status, 'CANCELLED');
+  assert.ok(log.decided_at && log.client_notified_at, 'marked notified so the purge can run');
+  assert.equal(a.cancel(mine, CLIENT_A).reason, 'not_pending');
+  assert.equal(a.approve(mine, 'Siti').ok, false, 'cannot approve a cancelled request');
+  assert.equal(a.approve(mine, 'Siti').current.status, 'CANCELLED');
+
+  const done = a.createRequest({ ...sample(), clientJid: CLIENT_A }, 36);
+  a.approve(done, 'Siti');
+  assert.deepEqual(a.cancel(done, CLIENT_A), { ok: false, reason: 'not_pending', status: 'APPROVED' });
+  const late = a.createRequest({ ...sample(), clientJid: CLIENT_A }, 36);
+  a.cancel(late, CLIENT_A);
+  assert.equal(a.reject(late, 'Siti', 'too late').ok, false, 'first decision wins both ways');
+});
+
+test('a cancelled request is purged on the next run, and its group summary is listed for deletion', () => {
+  const { a } = fresh();
+  const ref = a.createRequest({ ...sample(), clientJid: CLIENT_A }, 36);
+  a.setGroupMsgId(ref, 'true_120363@g.us_3EB0ABCDEF12');
+  a.cancel(ref, CLIENT_A);
+  assert.deepEqual(a.listPurgeable().map(r => [r.ref_no, r.group_msg_id]), [[ref, 'true_120363@g.us_3EB0ABCDEF12']]);
+  assert.deepEqual(a.listUndelivered(), [], 'nothing to deliver for a cancellation');
+});
+
+test('listByClient: only that applicant, newest first, limited, and gone after purge', () => {
+  const { a } = fresh();
+  const r1 = a.createRequest({ ...sample(), clientJid: CLIENT_A }, 36);
+  const r2 = a.createRequest({ ...sample(), clientJid: CLIENT_B }, 36);
+  const r3 = a.createRequest({ ...sample(), clientJid: CLIENT_A, carReg: 'ABC9999' }, 36);
+  assert.deepEqual(a.listByClient(CLIENT_A).map(r => r.ref_no), [r3, r1]);
+  assert.equal(a.listByClient(CLIENT_A)[0].car_reg, 'ABC9999');
+  assert.equal(a.listByClient(CLIENT_A, 1).length, 1);
+  assert.deepEqual(a.listByClient(CLIENT_B).map(r => r.ref_no), [r2]);
+  a.cancel(r1, CLIENT_A); a.purgeRow(r1);
+  assert.deepEqual(a.listByClient(CLIENT_A).map(r => r.ref_no), [r3]);
+});
+
+test('reminders: due after half the time, once, only for posted pending requests', () => {
+  const { db, a } = fresh();
+  const ref = a.createRequest(sample(), 10);                // 10 h window
+  assert.deepEqual(a.listNeedingReminder(), [], 'not yet posted to the group');
+  a.setGroupMsgId(ref, 'true_120363@g.us_3EB0AAAA0001');
+  assert.deepEqual(a.listNeedingReminder(), [], 'before the halfway point');
+  // Move the whole window back: created 4 h ago, expires in 6 h (40% through) → not yet; created 5.1 h ago, expires in 4.9 h → due
+  const shift = h => db.prepare('UPDATE approval_log SET created_at = ?, expires_at = ? WHERE ref_no = ?').run(
+    new Date(Date.now() - h * 3600e3).toISOString(), new Date(Date.now() + (10 - h) * 3600e3).toISOString(), ref);
+  shift(4);
+  assert.deepEqual(a.listNeedingReminder(), []);
+  shift(5.1);
+  assert.deepEqual(a.listNeedingReminder().map(r => r.ref_no), [ref]);
+  assert.equal(a.markReminded(ref), true);
+  assert.equal(a.markReminded(ref), false, 'only once');
+  assert.deepEqual(a.listNeedingReminder(), []);
+
+  const done = a.createRequest(sample(), 10);
+  a.setGroupMsgId(done, 'true_120363@g.us_3EB0AAAA0002');
+  db.prepare('UPDATE approval_log SET created_at = ?, expires_at = ? WHERE ref_no = ?').run(
+    new Date(Date.now() - 6 * 3600e3).toISOString(), new Date(Date.now() + 4 * 3600e3).toISOString(), done);
+  a.approve(done, 'Siti');
+  assert.deepEqual(a.listNeedingReminder(), [], 'decided requests are not reminded');
+});
+
+test('migration: an old database (no CANCELLED, no reminded_at) keeps its data and gains both', () => {
+  const db = new Database(':memory:');
+  db.exec(`
+    CREATE TABLE approval_log (
+      id INTEGER PRIMARY KEY, ref_no TEXT NOT NULL UNIQUE, request_type TEXT NOT NULL DEFAULT 'PARKING_PERMIT',
+      status TEXT NOT NULL CHECK (status IN ('PENDING','APPROVED','REJECTED','EXPIRED')),
+      permit_start TEXT NOT NULL, permit_end TEXT NOT NULL, approver_name TEXT, created_at TEXT NOT NULL,
+      expires_at TEXT NOT NULL, decided_at TEXT, client_notified_at TEXT, purged_at TEXT,
+      CHECK (permit_end >= permit_start));
+    CREATE TABLE approval_requests (ref_no TEXT PRIMARY KEY REFERENCES approval_log(ref_no), client_jid TEXT NOT NULL,
+      applicant_name TEXT NOT NULL, car_reg TEXT NOT NULL, justification TEXT NOT NULL, remark TEXT, reject_reason TEXT,
+      group_msg_id TEXT, pdf_path TEXT);
+    INSERT INTO approval_log (id, ref_no, status, permit_start, permit_end, approver_name, created_at, expires_at, decided_at)
+      VALUES (1, 'PP-0001', 'APPROVED', '2026-11-01', '2026-11-30', 'Siti', '2026-10-25T00:00:00.000Z', '2099-01-01T00:00:00.000Z', '2026-10-25T01:00:00.000Z'),
+             (2, 'PP-0002', 'PENDING', '2026-11-01', '2026-11-30', NULL, '2026-10-26T00:00:00.000Z', '2099-01-01T00:00:00.000Z', NULL);
+    INSERT INTO approval_requests (ref_no, client_jid, applicant_name, car_reg, justification) VALUES ('PP-0002', '${CLIENT_A}', 'Ahmad', 'WXY1234', 'Night shift duty');
+  `);
+  const a = createApprovalDb(db);
+  assert.equal(a.getLog('PP-0001').approver_name, 'Siti');
+  assert.equal(a.getLog('PP-0001').status, 'APPROVED');
+  assert.equal(a.getRequest('PP-0002').applicant_name, 'Ahmad', 'request details still join to the rebuilt log');
+  assert.deepEqual(a.cancel('PP-0002', CLIENT_A), { ok: true }, 'CANCELLED now allowed by the CHECK');
+  assert.ok(db.prepare('PRAGMA table_info(approval_log)').all().some(c => c.name === 'reminded_at'));
+  assert.equal(a.createRequest(sample(), 36), 'PP-0003', 'numbering continues');
+  assert.equal(createApprovalDb(db).getLog('PP-0002').status, 'CANCELLED', 'running it again changes nothing');
+  assert.equal(db.pragma('foreign_keys', { simple: true }), 1, 'foreign keys are back on after the rebuild');
+});
