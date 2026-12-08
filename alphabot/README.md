@@ -4,10 +4,10 @@ Rules: [`CLAUDE.md`](CLAUDE.md) and the constitution, [`.specify/memory/constitu
 
 ## Handoff
 
-*Updated: 2026-12-08* · repo: `/home/amin/whatapps/whatsabot` · branch: `main` (4 uncommitted + untracked `.claude/`: `alphabot/README.md`, `alphabot/docs/PLAN.md`, `alphabot/specs/001-admin-foundation/tasks.md`, `alphabot/specs/001-admin-foundation/quickstart.md`; 19 unpushed)
-*Spec Kit:* `specs/001-admin-foundation/` · phase: implement, agent tasks done · tasks: 87/89 ticked (T084 skipped), open: T089 only
+*Updated: 2026-12-08* · repo: `/home/amin/whatapps/whatsabot` · branch: `main` (2 uncommitted: `alphabot/README.md`, `alphabot/specs/001-admin-foundation/tasks.md`, plus untracked `.claude/`; 20 unpushed)
+*Spec Kit:* `specs/001-admin-foundation/` · phase: done (feature 001 complete) · tasks: 88/89 ticked (T084 skipped by Min), open: none
 
-**Start with:** T089 [OPERATOR] with Min: ask which of quickstart §4 steps 5 to 11 he has run and the result of each (owner sign-in, keyboard walkthrough, disable admin, lockout with `client_ip`, restart, `verify-audit`, `Ssl_cipher`). Tick T089 only when all pass.
+**Start with:** fix ownership of the root-owned `alphabot_data` volume (the bot runs as `node` and can't write `/data/auth`), then run `/speckit-specify` for feature 002 `whatsapp-registration`. T089 passed (Min, 2026-12-08: quickstart §4 steps 4 to 12).
 
 **Verify first:**
 - `curl -s -m 8 http://10.49.39.144:8061/healthz` -> expect `{"status":"ok"}`

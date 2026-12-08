@@ -445,7 +445,7 @@ Prepared by the agent and run by Min. The agent never runs these (constitution I
 - [x] T086 [OPERATOR] Create `../.env.alphabot` and `../.env.alphabot-migrate` from the examples (chmod 600), and copy the MySQL server's `ca.pem` into the `alphabot_data` volume at the `DB_CA_FILE` path.
 - [x] T087 [OPERATOR] Run `sudo docker compose run --rm alphabot-migrate` → `applied 001_init`, `applied 002_audit`, `applied 003_purge`, `ok`.
 - [x] T088 [OPERATOR] Run `deploy/mysql-grant-purge.sql` (with its host filled in) as a MySQL admin.
-- [ ] T089 [OPERATOR] Run `sudo docker compose up -d --build alphabot`, then quickstart §4 steps 4–12: healthz, first owner sign-in, keyboard walkthrough, disable, lockout with the `client_ip` check, restart, `verify-audit`, `Ssl_cipher`, and `ss -tlnp`.
+- [x] T089 [OPERATOR] Run `sudo docker compose up -d --build alphabot`, then quickstart §4 steps 4–12: healthz, first owner sign-in, keyboard walkthrough, disable, lockout with the `client_ip` check, restart, `verify-audit`, `Ssl_cipher`, and `ss -tlnp`.
 
 ---
 
