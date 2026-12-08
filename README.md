@@ -38,33 +38,7 @@ npm install
 
 ---
 
-### 3. Configure Environment
-
-Edit `server/.env` if needed:
-
-```env
-PORT=5000
-CLIENT_URL=http://localhost:3000
-
-ADMIN_USERNAME=admin
-ADMIN_PASSWORD=admin123        ← CHANGE THIS!
-ADMIN_JWT_SECRET=changeme      ← CHANGE THIS!
-
-DEFAULT_CREDITS=100
-MIN_DELAY_MS=3000
-MAX_DELAY_MS=8000
-MAX_PER_RUN=50
-MAX_PER_HOUR=30
-MAX_PER_DAY=200
-SAFE_HOURS_START=8
-SAFE_HOURS_END=21
-AUTO_PAUSE_FAILURES=3
-COOLDOWN_MINUTES=5
-```
-
----
-
-### 4. Run the App
+### 3. Run the App
 
 Open **two terminals**:
 
