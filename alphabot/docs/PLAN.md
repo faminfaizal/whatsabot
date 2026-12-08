@@ -37,6 +37,13 @@ The parking-permit app (`../parking-permit/parkpermit`) already solves the Whats
   - Exactly one bot instance runs.
 - **The dashboard is JAMStack, styled with Tailwind CSS** compiled at image build time. That build stage replaces "no build step" for the admin page.
 
+**Amendment (constitution v1.1.0, 2026-12-08, approved by Min during the spec 002 review)**
+- **Messages that change nothing are summarised, not audited one by one.** A stranger can send without limit, so a record per message would let anyone grow the audit log without bound (the same risk feature 001 bounded for sign-in lockouts).
+  - Covered: messages from unknown, suspended, revoked or expired senders, and non-command messages from active users. They are counted in memory and written as one `system` `msg_summary` record per day per kind. Counts not yet written at a stop are lost.
+  - Not covered: registrations, decisions, changes to users, roles, settings or the WhatsApp link, refused approval attempts, and commands. Each still writes its own record.
+  - A sender whose identity can't be resolved writes one `auth_denied` per sender per 24 h; the rest go into the summary.
+  - `msg_in` is dropped from the event list (§5).
+
 **Naming and placement**
 - Code lives in `whatsabot/alphabot/`, part of the whatsabot repo like `parking-permit/`.
 - It runs as services in the root `docker-compose.yml`: `alphabot` now; `alphabot-mcp` and `alphabot-ollama` in phase 2.
@@ -158,6 +165,8 @@ The phase 2 MCP server gets no DB account. It reads the catalog and writes audit
 - **Registration:** ref `RG-0001`, status `PENDING → APPROVED | REJECTED | EXPIRED`, expiring after 72 h (configurable).
   - The summary goes to the admin group, where an approver replies `APPROVE RG-0001 NOC` (role optional; default role from settings) or `REJECT RG-0001 <reason>`. The dashboard can do the same.
   - First decision wins.
+  - Approvers are picked on the dashboard from the admin group's member list, which stores each one's number and WhatsApp private identifier, so approvals work when the group shows only `@lid` ids (agreed with Min 2026-12-08, spec 002).
+  - A suspended user's `JOIN` gets the generic once-per-24 h reply, never the template; revoked or expired users may register again (spec 002).
 - **User states:** `ACTIVE`, `SUSPENDED`, `REVOKED`. Optional access-expiry date (for contractors). The dashboard flags users idle for more than 90 days.
 - Users pick their language with `LANG EN` / `LANG BM`, which defaults to the language of their `JOIN`.
 
@@ -202,7 +211,9 @@ The phase 2 MCP server gets no DB account. It reads the catalog and writes audit
   - `params` is `TEXT` holding the exact JSON string written, not MySQL `JSON`, which re-orders keys and would break hash recomputation.
   - Every column exists from the first migration, so later features never `ALTER` the append-only table.
 - **Events:**
-  - users: `msg_in`, `join_requested`, `user_approved` / `rejected` / `suspended`, `command_ok` / `error`, `auth_denied`, `rate_limited`
+  - users: `join_requested`, `user_approved` / `rejected` / `suspended` / `reactivated` / `revoked`, `user_expiry_changed`, `registration_expired`, `command_ok` / `error`, `auth_denied`, `rate_limited` (no per-message `msg_in`: see the v1.1.0 amendment)
+  - for a sender who is not yet a user, the actor is the registration ref; with no ref, the actor is left empty and the request ref identifies the event (spec 002)
+  - system: `msg_summary` (one per day per kind of message that changed nothing)
   - admins: `admin_login` / `admin_login_failed`, `admin_lockout` / `admin_lockout_ended`, `2fa_enrolled`, `2fa_reset`, `password_changed`, `password_reset`, `admin_added`, `admin_role_changed`, `admin_disabled`, `admin_enabled`, `admin_logout`, `admin_session_revoked` (feature 001), plus `setting_changed`, `command_changed`, `role_changed` (staff roles), `wa_linked` / `unlinked`, `audit_exported`, `audit_verified`
   - system: `owner_bootstrapped`, `audit_purged` (the purge anchor, written on every run)
 - API response bodies are not stored, only their size and SHA-256. Registration PII stays in `alphabot.registrations` and `users`, not in the audit text.

@@ -107,6 +107,7 @@ metadata and code decide who a sender is and what they may run.
   - caches: allowed-value lists (10 min), response caches (per-command TTL) and the catalog
     read-through cache
   - pending-approval correlation
+  - the daily message counts for the audit summary (principle V)
   - the phase 2 LLM queue and conversation context (last 6 turns, 30 min)
 - Every in-memory structure MUST be bounded, with a maximum size and TTL eviction, so traffic
   cannot exhaust memory. Each MUST have a periodic sweep or lazy expiry.
@@ -138,6 +139,15 @@ closed means a crash or restart can never widen anyone's access.
 
 - Every user, approver, admin and system action MUST write an audit record, using the columns and
   events in `PLAN.md` §5.
+  - One exception (v1.1.0): an inbound WhatsApp message that changes no state, grants nothing and
+    reaches no upstream MAY instead be counted in memory and written as one `system` summary record
+    (`msg_summary`) per day per kind. This covers messages from unknown, suspended, revoked or
+    expired senders, and non-command messages from active users.
+  - Everything else still writes its own record: every registration and decision, every change to
+    a user, role, setting or the WhatsApp link, every refused approval attempt, and every command.
+  - A sender whose identity cannot be resolved writes one `auth_denied` record per sender per
+    24 h; later messages from it are counted in the summary.
+  - Counts not yet written when the process stops are lost. This is accepted.
 - No code path MAY update or delete audit rows. Append-only MUST be enforced by privilege: the
   app account has only `SELECT, INSERT` on `alphabot_audit`, plus `EXECUTE` on
   `purge_older_than`.
@@ -150,7 +160,10 @@ closed means a crash or restart can never widen anyone's access.
 - Daily per-user quotas MUST be derived from the audit, not from memory, so they survive restarts.
 
 **Rationale:** the bot reads production network data on staff's behalf, so every action must be
-traceable, and the trail must hold even against the app's own database account.
+traceable, and the trail must hold even against the app's own database account. The message
+exception exists because a stranger can send messages without limit: a record per message would
+let anyone grow the audit log without bound, the same risk feature 001 bounded for admin sign-in
+lockouts. Messages that change nothing are still counted, so the trail keeps their volume.
 
 ### VI. A JAMStack admin dashboard styled with Tailwind CSS
 
@@ -318,4 +331,4 @@ audit, and auditability matters more here than features.
   recorded in the plan's Complexity Tracking table, with the simpler alternative and why it was
   rejected.
 
-**Version**: 1.0.3 | **Ratified**: 2026-11-20 | **Last Amended**: 2026-11-20
+**Version**: 1.1.0 | **Ratified**: 2026-11-20 | **Last Amended**: 2026-12-08
