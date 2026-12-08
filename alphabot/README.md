@@ -4,35 +4,31 @@ Rules: [`CLAUDE.md`](CLAUDE.md) and the constitution, [`.specify/memory/constitu
 
 ## Handoff
 
-*Updated: 2026-12-08* · repo: `/home/amin/whatapps/whatsabot` · branch: `main` (1 uncommitted: this README, plus untracked `.claude/`; 22 unpushed)
-*Spec Kit:* none active (`.specify/feature.json` still points at `specs/001-admin-foundation/`, which is complete) · tasks: 88/89 ticked (T084 skipped by Min), open: none
+*Updated: 2026-12-08* · repo: `/home/amin/whatapps/whatsabot` · branch: `main` (2 uncommitted: this README and `docs/PLAN.md`, plus untracked `.claude/`; 27 unpushed)
+*Spec Kit:* `specs/002-whatsapp-registration/` · phase: implement (not started) · tasks: 0/64, next `T001`
 
-**Start with:** run `/speckit-specify` for feature 002 `whatsapp-registration`. The `alphabot_data` volume ownership is fixed (Min, 2026-12-08: `/data` is `1000:1000`, the `node` user), so the bot can write `/data/auth`.
+**Start with:** `/speckit-implement` on `specs/002-whatsapp-registration/`, beginning with T001: add `@whiskeysockets/baileys` 6.7.24 and `pino` 8.21.0 (exact) to `bot/package.json`, then give Min the lock-regeneration docker command in T001 (it installs `git` for the GitHub `libsignal` dependency) and wait for his paste before any test run.
 
 **Verify first:**
-- `curl -s -m 8 http://10.49.39.144:8061/healthz` -> expect `{"status":"ok"}`
-- `ss -tln | grep 8061` -> expect `10.49.39.144:8061` only
-- `grep -c '^- \[[xX]\]' /home/amin/whatapps/whatsabot/alphabot/specs/001-admin-foundation/tasks.md` -> expect `88`
+- `$G log --oneline -1` -> expect `431577c docs(alphabot): 002 second analyze fixes ...` or later
+- `grep -c '^- \[ \]' specs/002-whatsapp-registration/tasks.md` -> expect `64`
+- `cat .specify/feature.json` -> expect `specs/002-whatsapp-registration`
 
-- **State:** feature 001 is built, deployed and accepted. Min ran T089 (quickstart §4 steps 4 to 12) on 2026-12-08 and reported "done, verified". Earlier the same day the setup ran on the shared MySQL and T087 passed (`001_init`, `002_audit`, `003_purge`, `ok`). Container `alphabot` is up, `/healthz` 200, bound to `10.49.39.144:8061` only (checked by the agent).
-- **Not verified:** the per-step results of T089 were not pasted, only the summary. No `SHOW GRANTS FOR 'alphabot_app'@'192.100.0.1'` was pasted. Ask Min only if one of these matters.
-- **In progress:** nothing mid-edit. Feature 002 has no spec yet. The volume fix changed only the `/data` folder owner; `mysql-ca.pem` is untouched.
-- **Waiting on:** Min: back up `BOT_SECRET` (changing it resets every admin's 2FA) and blank `BOT_ADMIN_PASSWORD` if not yet; push `main` (22 commits, needs his go-ahead); agent docker-access decision (still undecided). MySQL admin: drop `amin_ro` if it still exists.
-- **Next:**
-  - Spec 002 `whatsapp-registration`; copy parking-permit's current `connection.js` with `sentCache.js` (`../parking-permit/parkpermit/`, never `require` it).
-  - Read parking-permit `tasks/lessons.md` before planning.
-  - Decide the whatsabot WAHA-review items (undecided, see git log `0e6f4b6`).
-- **Read only if needed:** `docs/PLAN.md` "MySQL design"; `specs/001-admin-foundation/quickstart.md` §4; `bot/migrate.js:80` (CA and error handling).
+- **State:** feature 001 complete and live (Min verified T089 on 2026-12-08). Feature 002 has spec, clarify (9 Q&A), plan, research W1 to W21, data model, 3 contracts, quickstart and 64 tasks; `/speckit-analyze` run twice, last result 0 critical and 0 high, the remaining findings fixed in `431577c`. Volume `/data` ownership fixed (1000:1000, Min 2026-12-08).
+- **Not verified:** no 002 code exists yet. The new test command (with `git`) has never run; T001 is its first use.
+- **In progress:** nothing mid-edit.
+- **Waiting on:** Min: back up `BOT_SECRET` (not confirmed yet); push `main` (27 commits, needs his go-ahead); agent docker-access decision (still undecided). MySQL admin: nothing (`amin_ro` dropped, `BOT_ADMIN_PASSWORD` blanked, Min 2026-12-08).
+- **Next:** T002 to T005 (Dockerfile `git` stage, test commands, compose 512m, `fakeBaileys`), then Foundational T006 to T022 test-first, then US1 (T023 to T029). MVP = US1 + US2 + US3; Min runs the tests after each story.
+- **Read only if needed:** `specs/002-whatsapp-registration/research.md` (W1 build, W2 connection, W9 decisions, W11 audit ids); `data-model.md` "Audit events added by this feature" (19 events); `../parking-permit/parkpermit/{connection,sentCache,baileysAdapter,approvalListener,intake}.js` to copy from (never `require`).
 - **Facts:**
-  - Server `alphalab` = `10.49.39.144`, the agent runs on it. MySQL container `192.100.0.6`, published `:3306`, TLS on (`TLS_AES_128_GCM_SHA256`), CA valid to 2035. Volume `whatsabot_alphabot_data` holds `/data/mysql-ca.pem` (mode 644).
-  - MySQL sees containers as **`192.100.0.1`**, not `10.49.39.144`. Accounts `alphabot_app` and `alphabot_migrate` are `@'192.100.0.1'`.
-  - Env files `.env.alphabot` and `.env.alphabot-migrate` at the repo root, mode 600, gitignored. `BOT_SECRET` was generated locally and never printed.
-  - Image `alphabot:latest` comes from `docker compose build alphabot`; `alphabot-migrate` has no build of its own, so build first or it tries to pull.
-  - Decision with Min 2026-12-08: the constitution stays (pinned CA). `have_ssl` no longer exists in MySQL 9.x, so an empty result means nothing.
-  - Git has no identity on this server. Commits pass `-c user.name=faminfaizal -c user.email=<Min's email>` per command (the same author as earlier commits); never edit the global config.
+  - Constitution amended to **v1.1.0** (Min approved 2026-12-08): messages that change nothing are counted in memory and written as one daily `msg_summary` per kind; everything that changes state, and every refused attempt, still writes its own record.
+  - 002 decisions: approvers picked from the admin group's member list (number + LID stored); suspended `JOIN` gets the stranger reply; strangers audited by registration ref, or actor `-`; owners and admins link/unlink; group grants only "group-grantable" roles; auditors can't open Registrations/Users; group summary masks the number; stranger reply English only.
+  - New audit events include `wa_link_started`, `outcomes_dropped`; WhatsApp status `refused` on a `forbidden` close. Request refs `W-` for WhatsApp work.
+  - Git has no identity on this server: commit with `-c user.name=faminfaizal -c user.email=<Min's email>` per command; never edit the global config.
+  - Server `10.49.39.144`, admin page `:8061`, container `alphabot`, volume `whatsabot_alphabot_data` (`/data/mysql-ca.pem`, `/data/auth` for the WhatsApp login). Env files `.env.alphabot`, `.env.alphabot-migrate` (repo root, gitignored).
 - **Gotchas:**
-  - A failed migrate login counts against `alphabot_migrate`: don't loop. `migrate.js` prints only the error code.
-  - `SHOW GRANTS` in MySQL 8+ does not show `REQUIRE SSL`; use `SHOW CREATE USER`.
-  - The agent can't run docker or sudo; the host Node is v12. A paste identical to the previous one is a re-paste.
+  - The agent can't run docker or sudo; host Node is v12, so `npm install` for the lock must run in Min's `node:22` container.
+  - `npm ci` now needs `git` and the GitHub SSH-to-HTTPS rewrite (Baileys pulls `libsignal` from GitHub).
+  - `audit_log.actor_id` is `NOT NULL` and the table is never altered: "no actor" is the marker `-`.
+  - A failed migrate login counts against `alphabot_migrate`: don't loop.
   - `parking-permit/` and whatsabot app changes (`0e6f4b6`) are on local `main` too; pushing publishes them.
-  - Compose prints "volume already exists but was not created by Docker Compose": harmless.

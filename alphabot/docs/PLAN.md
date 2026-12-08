@@ -167,6 +167,7 @@ The phase 2 MCP server gets no DB account. It reads the catalog and writes audit
   - First decision wins.
   - Approvers are picked on the dashboard from the admin group's member list, which stores each one's number and WhatsApp private identifier, so approvals work when the group shows only `@lid` ids (agreed with Min 2026-12-08, spec 002).
   - A suspended user's `JOIN` gets the generic once-per-24 h reply, never the template; revoked or expired users may register again (spec 002).
+  - Agreed with Min 2026-12-08 (spec 002 clarify): owners and admins link and unlink WhatsApp; the group can give only roles marked "can be granted from the group" (others on the dashboard); auditors can't open Registrations or Users; the group summary shows a masked number; the reply to unknown numbers is English only.
 - **User states:** `ACTIVE`, `SUSPENDED`, `REVOKED`. Optional access-expiry date (for contractors). The dashboard flags users idle for more than 90 days.
 - Users pick their language with `LANG EN` / `LANG BM`, which defaults to the language of their `JOIN`.
 
