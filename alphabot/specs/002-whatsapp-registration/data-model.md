@@ -22,6 +22,7 @@ Same conventions as feature 001: every timestamp is `DATETIME(3)` in UTC, every 
 | Recent group members (number and push name learned from group messages) | ephemeral (memory) | Cap 500, TTL 24 h; only helps the approver picker (W14) |
 | Pending last-seen updates | ephemeral (memory) | Cap 10,000; flushed every 60 s (W18) |
 | Daily message counts | ephemeral (memory) | One integer per kind; lost on a crash, as constitution V v1.1.0 accepts (W7) |
+| Summary-posting in-flight guard (refs being posted to the admin group) | ephemeral (memory) | A `Set` bounded by the number of pending registrations, each entry removed when its post ends; stops the create hook and the sweep posting twice (parking-permit lesson 4) |
 
 Every durable addition not already named in the constitution (`notify_state`, `approvers`, `last_seen_at`) is justified above.
 
@@ -48,7 +49,7 @@ Rules (FR-037, W16): the default role (`settings.default_role_id`) can't be disa
 | `name` | `VARCHAR(80)` NULL | NULL only after purge |
 | `staff_id` | `VARCHAR(32)` NULL | Indexed, not unique (duplicates are flagged, FR-050) |
 | `department` | `VARCHAR(80)` NULL | |
-| `lang` | `ENUM('en','ms')` NOT NULL | From the registration keyword; `LANG EN/BM` changes it |
+| `lang` | `ENUM('en','ms')` NOT NULL | From the registration keyword; `LANG EN/BM` changes it. Staff-facing text says `BM`; the stored value is the ISO code `ms` |
 | `role_id` | `INT UNSIGNED` NOT NULL, FK → `roles.id` | |
 | `state` | `ENUM('active','suspended','revoked')` NOT NULL | |
 | `access_expires_at` | `DATETIME(3)` NULL | Access ends at this moment (FR-031) |
@@ -138,17 +139,18 @@ Rules added to `audit.js` `EVENTS` (W11). Actor and target formats: `U-<id>`, `A
 | Event | Actor types | Results | Target | Detail keys |
 |---|---|---|---|---|
 | `join_requested` | user (`RG-…`) | ok | `RG-…` | `lang` |
-| `user_approved` | approver, admin | ok, denied, error | `RG-…` | `via`, `role`, `user` |
-| `user_rejected` | approver, admin | ok, denied, error | `RG-…` | `via` |
+| `user_approved` | approver, admin | ok, denied, error | `RG-…` | `via`, `role`, `user`, `why` (on `denied`: `not_found`, `role_refused`, `already_decided`, `not_allowed`) |
+| `user_rejected` | approver, admin | ok, denied, error | `RG-…` | `via`, `why` (as above, without `role_refused`) |
 | `registration_expired` | system | ok | `RG-…` | |
 | `user_suspended` / `user_reactivated` / `user_revoked` | admin | ok, denied | `U-…` | |
 | `user_expiry_changed` | admin | ok, denied | `U-…` | `from`, `to` (ISO dates) |
 | `role_changed` | admin | ok, denied | `U-…` or `R-…` | `change` (`created`, `renamed`, `enabled`, `disabled`, `deleted`, `grantable`, `default`, `user_role`), `from`, `to` (role names) |
 | `user_lang_changed` | user | ok | `U-…` | `from`, `to` (`en`, `ms`) |
+| `wa_link_started` | admin | ok, denied | `wa` | |
 | `wa_linked` | admin, system | ok | `wa` | |
-| `wa_unlinked` | admin, system | ok | `wa` | `reason` (`admin`, `logged_out`) |
+| `wa_unlinked` | admin, system | ok, denied | `wa` | `reason` (`admin`, `logged_out`) |
 | `setting_changed` | admin | ok, denied | setting name, or `approvers` | `from`, `to` (non-PII values only), `approvers_cleared` |
-| `auth_denied` | user, approver | denied | `RG-…` or none | `why` (`unresolved`, `not_approver`) |
+| `auth_denied` | user (direct messages), approver (admin-group messages) | denied | `RG-…` or none | `why` (`unresolved`, `not_approver`); actor id is `-` when the sender has no user, approver or registration ref |
 | `msg_summary` | system | ok | none | `kind`, `count`, `since` |
 | `registrations_purged` / `users_purged` | system | ok | none | `count` |
 

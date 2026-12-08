@@ -16,9 +16,9 @@ sudo docker run --rm -v "$PWD/bot":/app -v alphabot_test_modules:/app/node_modul
 
 `git` is needed once per `npm ci` because Baileys pulls `libsignal` from GitHub (research W1). Expect every feature 001 suite to still pass, plus one functional test per user story, run through the router with a fake Baileys socket, fake stores and an injectable clock:
 
-- **US1 link**: link → QR → open → `connected` with a masked number and one `wa_linked`; restart with saved login reconnects with no QR; 3 unscanned QR rounds stop; `replaced` doesn't reconnect; `loggedOut` and unlink clear only `/data/auth` and write `wa_unlinked`; an auditor's link, unlink and QR requests get 403 (FR-001 to FR-008)
+- **US1 link**: link → `wa_link_started` → QR → open → `connected` with a masked number and one `wa_linked`; restart with saved login reconnects with no QR; 3 unscanned QR rounds stop; `replaced` doesn't reconnect; `loggedOut` and unlink clear only `/data/auth` and write `wa_unlinked`; an auditor's link, unlink and QR requests get 403 (FR-001 to FR-008)
 - **US2 group approval**: `JOIN` → EN template, `DAFTAR` → BM template; a valid submission → `RG-0001`, a pending reply, a group summary with a masked number; `APPROVE 1 NOC` from a picked approver → active user, a group confirmation, a welcome; a LID-only approver is matched by the stored LID; `REJECT` → a reply without the reason; a role not marked for the group is refused and stays pending
-- **US3 dashboard**: approve with any enabled role; a group approval and a dashboard rejection at the same moment → exactly one decision and one audit record (SC-005); auditors get 403 on Registrations
+- **US3 dashboard**: approve with any enabled role; a group approval and a dashboard rejection at the same moment → exactly one decision: one `ok` record and one `denied` record (SC-005); auditors get 403 on Registrations
 - **US4 users and roles**: suspend, reactivate, revoke, expiry in the past → no access on the next message (SC-010); deleting a role in use is refused; `LANG BM` switches replies and writes `user_lang_changed`
 - **US5 strangers**: 20 messages → 1 reply; 10 `JOIN`s → 3 replies (SC-004); a redelivered message and one 11 minutes old do nothing (SC-008); a private-chat `APPROVE` and text claiming another identity have no effect (SC-006); a suspended user's `JOIN` gets the stranger reply; other groups are ignored
 - **US6 settings**: picking a group and approvers; changing the group clears approvers; expiry outside 24 to 720 h is refused; auditors see approver numbers masked
@@ -40,7 +40,7 @@ bot/test/db/run.sh   # no sudo for the script itself
 Expect, in addition to feature 001's DB suite:
 - migration 004 applies on top of 001 to 003, a second run reports `skip`, and `STAFF` is the default role
 - two `JOIN` submissions from one number at the same moment → one pending row; the second gets the existing ref (`pending_phone` unique key, FR-020)
-- 3 concurrent decisions on one registration (approve, reject, expiry sweep) → exactly one wins (FR-027)
+- 3 concurrent decisions on one registration (approve, reject, expiry sweep) → exactly one wins; each losing attempt by a person writes one `denied` record (FR-027, FR-042a)
 - a decision with the audit insert forced to fail leaves the registration pending and no user created (FR-044)
 - re-approving a revoked user refreshes the same `users` row (FR-028)
 - refs keep counting after rejected rows are purged (FR-019)

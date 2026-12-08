@@ -179,7 +179,7 @@ An owner or admin chooses the admin group (from the groups the bot's number belo
 - **A revoked user registers again**: on approval their user record is refreshed from the new registration (see FR-028), not duplicated.
 - **A phone number is reused by a different person** later: an admin revokes the old user; the new person registers again as a new registration.
 - **The database is unreachable while a message arrives**: the bot sends no reply that depends on stored data, and logs only a request ref.
-- **The linked number's WhatsApp account is banned or restricted**: the status shows the failure reason WhatsApp gave; the bot does not retry in a way that deepens the restriction.
+- **The linked number's WhatsApp account is banned or restricted**: the status reads "refused" with a fixed explanation (never WhatsApp's raw error), and the bot stops retrying until an admin links again, so it does not deepen the restriction.
 
 ## Requirements *(mandatory)*
 
@@ -188,12 +188,12 @@ An owner or admin chooses the admin group (from the groups the bot's number belo
 **Link and unlink**
 
 - **FR-001**: An owner or admin MUST be able to link the bot to a WhatsApp number from the dashboard by scanning a QR code that refreshes before it expires, with no operator action on the server.
-- **FR-002**: The dashboard MUST show one of these statuses: not linked, waiting for scan, connected, reconnecting, logged out, replaced. When connected it MUST show the linked number and since when.
+- **FR-002**: The dashboard MUST show one of these statuses: not linked, waiting for scan, connected, reconnecting, logged out, replaced, refused (WhatsApp refused the number, for example a ban; no automatic retry). When connected it MUST show the linked number and since when.
 - **FR-003**: An owner or admin MUST be able to unlink, after an explicit confirmation. Unlinking MUST sign out of WhatsApp and clear the saved login.
 - **FR-004**: After a restart, a linked bot MUST reconnect without anyone opening the dashboard. A never-completed link MUST NOT retry forever.
 - **FR-005**: Only one WhatsApp login MUST be held at a time. If WhatsApp reports that the login was replaced, the bot MUST NOT reconnect automatically, and the status MUST say so.
 - **FR-006**: The QR code MUST only be returned to a signed-in owner or admin, MUST NOT be written to any log, and MUST NOT be stored beyond its short life.
-- **FR-007**: Linking, unlinking and logged-out events MUST each write one audit record (`wa_linked`, `wa_unlinked`; a logout reported by WhatsApp writes `wa_unlinked` with the actor `system`).
+- **FR-007**: Starting a link, linking, unlinking and logged-out events MUST each write one audit record (`wa_link_started`, `wa_linked`, `wa_unlinked`; a logout reported by WhatsApp writes `wa_unlinked` with the actor `system`). A link that is started but never scanned is therefore still on record.
 - **FR-008**: Auditors MUST be able to see the status and MUST NOT be able to link, unlink or change anything; the check MUST happen on the server for every such request.
 
 **Sender identity and message handling**
@@ -215,7 +215,7 @@ An owner or admin chooses the admin group (from the groups the bot's number belo
 - **FR-019**: A valid template MUST create exactly one pending registration with the next ref in the form `RG-` plus at least 4 digits (`RG-0001`, …, `RG-9999`, `RG-10000`), numbered in sequence and never reused, even after purging.
 - **FR-020**: A number MUST have at most one pending registration. A second `JOIN` while one is pending MUST be answered with the existing ref and MUST NOT create another.
 - **FR-021**: A number whose user is suspended, or is active and not expired, MUST NOT be able to create a registration. A suspended user's `JOIN` MUST get the FR-016 reply, never the template. A revoked user, or one whose access has expired, MAY register again.
-- **FR-022**: A new registration MUST be posted to the admin group (when one is chosen) as a summary with the ref, name, staff ID, department, reason, a masked number, and the exact `APPROVE`/`REJECT` instructions.
+- **FR-022**: A new registration MUST be posted to the admin group as a summary; if no group is chosen yet, or the bot is offline, every still-pending registration MUST be posted once a group is chosen and the bot is connected. The summary has with the ref, name, staff ID, department, reason, a masked number, and the exact `APPROVE`/`REJECT` instructions.
 - **FR-023**: A registration MUST end as approved, rejected or expired, and MUST become expired when it has been pending longer than the configured period (default 72 hours; the period is a setting with an allowed range of 1 to 30 days). A registration's expiry time MUST be fixed when it is created; changing the setting MUST affect new registrations only.
 - **FR-024**: When a registration is decided or expires, the registrant MUST be told the outcome in their language. A rejection message MUST NOT include the approver's reason. If the bot is not connected at that moment, the message MUST be sent once it is connected again, if that is within 24 hours of the decision or expiry; otherwise it MUST be dropped, and the dashboard MUST show the registration as "not notified". A registrant MUST NOT be told the same outcome twice.
 
@@ -232,7 +232,7 @@ An owner or admin chooses the admin group (from the groups the bot's number belo
 
 - **FR-031**: A user MUST have exactly one role and one state: active, suspended or revoked, with an optional access-expiry date. Only an active user whose expiry has not passed MUST be treated as having access.
 - **FR-032**: An owner or admin MUST be able to change a user's role, suspend, reactivate, revoke, and set or clear the expiry date. Each MUST write one audit record (`user_suspended`, `user_reactivated`, `user_revoked`, `role_changed`, `user_expiry_changed`).
-- **FR-033**: A suspended, revoked or expired user MUST get the FR-016 reply, with no information about why, except that a revoked or expired user's `JOIN`/`DAFTAR` and template submissions are handled as an unknown number's (FR-015 to FR-021).
+- **FR-033**: A suspended, revoked or expired user MUST get the FR-016 reply, with no information about why. Their `JOIN`/`DAFTAR` and template submissions follow FR-021.
 - **FR-034**: An active user MUST be able to set their reply language with `LANG EN` or `LANG BM`. Until commands exist (feature 003), any other message from an active user MUST get one short fixed reply at most once per 24 hours.
 - **FR-035**: The dashboard MUST flag users not seen for more than 90 days, and MUST show last seen accurate to within 5 minutes.
 - **FR-036**: Role names MUST be unique, case-insensitively, 2 to 20 letters, digits or hyphens, and are the words used after `APPROVE <ref>`. An owner or admin MUST be able to create, rename, enable, disable and delete roles, mark or unmark a role as "can be granted from the group", and choose the default role. A new role MUST NOT be grantable from the group until an admin marks it.
@@ -248,7 +248,8 @@ An owner or admin chooses the admin group (from the groups the bot's number belo
 
 **Audit**
 
-- **FR-042**: Each of these MUST write exactly one audit record with the actor, the target, the result and a request ref. The actor is the user for a user, the approver's entry for an approver, the admin for an admin, and `system` for the bot. A sender who is not yet a user is identified by their registration ref; with no ref, the actor is left empty and the request ref identifies the event. The events are: `join_requested`, `user_approved`, `user_rejected`, `registration_expired`, `user_suspended`, `user_reactivated`, `user_revoked`, `user_expiry_changed`, `role_changed` (a user's role or a role's definition), `wa_linked`, `wa_unlinked`, `setting_changed`, `auth_denied`, `msg_summary`, `user_lang_changed` (a user's `LANG` that changes their language), `registrations_purged` and `users_purged` (the daily retention jobs, when they remove anything).
+- **FR-042**: Each of these MUST write exactly one audit record with the actor, the target, the result and a request ref. The actor is the user for a user, the approver's entry for an approver, the admin for an admin, and `system` for the bot. A sender who is not yet a user is identified by their registration ref; with no ref, the actor is left empty and the request ref identifies the event. The events are: `join_requested`, `user_approved`, `user_rejected`, `registration_expired`, `user_suspended`, `user_reactivated`, `user_revoked`, `user_expiry_changed`, `role_changed` (a user's role or a role's definition), `wa_link_started`, `wa_linked`, `wa_unlinked`, `setting_changed`, `auth_denied`, `msg_summary`, `user_lang_changed` (a user's `LANG` that changes their language), `registrations_purged` and `users_purged` (the daily retention jobs, when they remove anything).
+- **FR-042a**: A refused attempt MUST also write one record, with result `denied` (constitution V): an approval or rejection refused because the ref was not found, the role was not accepted, the registration was already decided, or it lost a simultaneous decision writes `user_approved` or `user_rejected` with the reason; a change refused because of the admin's role writes that change's event.
 - **FR-043**: Messages that change nothing (from unknown, suspended, revoked or expired senders, and non-command messages from active users) MUST NOT each write an audit record. They MUST be counted in memory by kind and written as one `system` `msg_summary` record per kind per day (constitution V, v1.1.0). Counts not yet written when the process stops are lost.
 - **FR-044**: If the audit record for a decision, a user change or a role change cannot be written, the change MUST NOT take effect, and the person making it MUST be told with a request ref.
 
@@ -279,7 +280,7 @@ An owner or admin chooses the admin group (from the groups the bot's number belo
 - **SC-002**: With the bot connected, a valid template submission is answered with its ref, and its summary appears in the admin group, within 30 seconds in 100% of test runs; an approver's `APPROVE` or `REJECT` is confirmed in the group and the registrant is told within 30 seconds.
 - **SC-003**: After a restart, a linked bot is back online without human action within 5 minutes in 100% of test runs.
 - **SC-004**: In 100% of test runs, an unknown number sending 20 messages in 24 hours receives exactly one reply, and a number sending `JOIN` 10 times receives at most 3 replies.
-- **SC-005**: In 100% of test runs, a registration decided at the same moment from the group and the dashboard ends with exactly one decision and exactly one audit record.
+- **SC-005**: In 100% of test runs, a registration decided at the same moment from the group and the dashboard ends with exactly one decision: one successful decision record, plus one `denied` record for the losing attempt.
 - **SC-006**: In 100% of test runs, an approval or rejection from a non-approver, from a private chat, or from a message whose text claims another identity has no effect.
 - **SC-007**: Every action in FR-042 produces exactly one audit record in 100% of test runs, and none of those records contains a name, staff ID, department, reason or full number.
 - **SC-008**: In 100% of test runs, a redelivered message and a message older than 10 minutes cause no second registration, no second reply and no decision.

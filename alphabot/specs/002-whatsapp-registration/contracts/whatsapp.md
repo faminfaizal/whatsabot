@@ -90,7 +90,7 @@ Approvers: reply APPROVE {n} [ROLE] or REJECT {n} [reason]
 - `{ref} was already {approved|rejected|expired}.`
 - `{ref} expired without a decision.` (expiry notice, once)
 
-A non-approver's `APPROVE`/`REJECT` gets no reply (FR-029).
+A non-approver's `APPROVE`/`REJECT` gets no reply (FR-029) and writes one `auth_denied`. The "not found", "can't be given here" and "already" replies each also write one `user_approved`/`user_rejected` record with result `denied` (FR-042a).
 
 ## Pacing (FR-014)
 

@@ -13,7 +13,7 @@ Build steps 2 and 3 of PLAN.md on top of feature 001:
 - **Approval**: picked approvers in the admin group (matched by number or LID) or owners and admins on the dashboard. First decision wins in one transaction with its audit record (W9, W14, W15).
 - **Users and roles**: states, access expiry, `LANG`, and roles with a "can be granted from the group" flag and a seeded `STAFF` default (W10, W16).
 - **Dashboard**: WhatsApp, Registrations, Users, Roles and Settings tabs. Auditors can't open Registrations or Users (W17).
-- **Audit**: 17 new events. Ordinary messages are counted into one daily `msg_summary` per kind (constitution v1.1.0, W7, W11).
+- **Audit**: 18 new events. Ordinary messages are counted into one daily `msg_summary` per kind (constitution v1.1.0, W7, W11).
 
 ## Technical Context
 
@@ -42,7 +42,7 @@ Build steps 2 and 3 of PLAN.md on top of feature 001:
 - up to about 1,000 users and 20 roles
 - 5 new dashboard tabs, about 25 new API routes
 - 1 migration
-- 17 new audit events
+- 18 new audit events
 - about 14 new server modules under `bot/lib/wa/` and `bot/lib/`
 
 ## Constitution Check
@@ -55,7 +55,7 @@ Build steps 2 and 3 of PLAN.md on top of feature 001:
 | II. Narrow read-only gateway | No executor yet (feature 003). Error replies to staff carry a `W-` ref and never echo internal errors (W12). | N/A | N/A |
 | III. Identity from WhatsApp, authorisation in code | Number from `remoteJid`/`senderPn`/`participantPn` only, LID fallback lookups, unresolved = unknown + `auth_denied` (W3). Groups ignored except the admin group (W4). Stranger reply once per 24 h, in memory (W6). `JOIN`/`DAFTAR` self-service; approval only from picked approvers in the admin group or from the dashboard; first decision wins atomically (W9). States `ACTIVE`/`SUSPENDED`/`REVOKED` plus expiry; access computed in code per message (W10). | PASS | PASS |
 | IV. In-memory state with a durability boundary | Classification table below and in [data-model.md](data-model.md). Every in-memory store is a `BoundedMap` or a fixed-size counter. Restart: throttles at zero, no access gained (an expired or revoked user is re-checked from MySQL on each message). Three durable additions justified (`notify_state`, `approvers`, `last_seen_at`). WhatsApp login stays as files. Store interfaces with fakes. One instance. | PASS | PASS |
-| V. Every action audited, append-only | Every registration, decision, user, role, setting and link change writes its own record in the same transaction as the change (W9, FR-044). Ordinary messages use v1.1.0's summary exception (W7); `auth_denied` for unresolved senders once per 24 h. No PII in audit text: actors and targets are ids and refs (W11). No schema change to `audit_log`. | PASS | PASS |
+| V. Every action audited, append-only | Every registration, decision, user, role, setting and link change writes its own record in the same transaction as the change (W9, FR-044). Refused attempts (role, ref, already decided, not allowed) write a `denied` record (FR-042a). Starting a link writes `wa_link_started`. Ordinary messages use v1.1.0's summary exception (W7); `auth_denied` for unresolved senders once per 24 h. No PII in audit text: actors and targets are ids and refs (W11). No schema change to `audit_log`. | PASS | PASS |
 | VI. JAMStack dashboard with Tailwind | Five new tabs as static HTML and ES modules on the same origin; literal Tailwind classes; no inline script or style; QR served as SVG to owners and admins only (W17); `textContent` for staff text; keyboard and AA contrast; same CSRF and session rules as feature 001. | PASS | PASS |
 | VII. Privacy and secret hygiene | `log.js` masks numbers; log lines carry `W-`/`A-` refs, never message text or QR (W2, W12). Each new log line extends `leak-scan.test.js`. Rejected and expired registrations purged after 30 days, revoked users' details after 365 (W19). `execute` only; `multipleStatements: false`; `DATETIME(3)` UTC. | PASS | PASS |
 | VIII. Security invariants are test-first | Test-first suites: sender identity and spoofed text, approver matching (number and LID), first-decision-wins race, one pending per number, throttles and bounds, stale and duplicate messages, auditor refusals, no PII in audit or logs (quickstart §1, §2). | PASS | PASS |
@@ -77,7 +77,7 @@ Full detail and caps: [data-model.md](data-model.md).
 | Settings rows (group, expiry, default role) | durable | Settings are already durable |
 | WhatsApp login | files in `/data/auth` | Constitution IV |
 | Connection status, QR, pairing admin | memory | Rebuilt on connect |
-| `seenIds`, throttles, outbox, resend cache, recent group members, last-seen buffer, daily counts | memory | Bounded (caps and TTLs in data-model.md); a restart fails closed |
+| `seenIds`, throttles, outbox, resend cache, recent group members, last-seen buffer, daily counts, summary-posting in-flight guard | memory | Bounded (caps and TTLs in data-model.md); a restart fails closed |
 
 ## Project Structure
 
@@ -112,7 +112,7 @@ whatsabot/                              (repo root; files outside alphabot/ that
         ├── migrations/004_registration.sql   roles, users, registrations, approvers, settings rows, STAFF
         ├── lib/
         │   ├── log.js, requestRef.js   W- refs
-        │   ├── audit.js                + 17 event rules (data-model.md)
+        │   ├── audit.js                + 18 event rules (data-model.md)
         │   ├── purgeScheduler.js       + registration and revoked-user purges (W19)
         │   ├── http.js                 + writer / writer-read middleware, route registration
         │   ├── registrationStore.js    SQL for registrations, users, roles, approvers, settings (interface; fake in tests)

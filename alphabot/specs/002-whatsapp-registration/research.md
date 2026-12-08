@@ -12,7 +12,8 @@ Decisions behind [plan.md](plan.md). Feature 001's decisions (R1 to R17 in `spec
 ## W2. Connection lifecycle
 
 - **Decision**: copy `parking-permit/parkpermit/connection.js` and `sentCache.js` into `bot/lib/wa/`, then adapt:
-  - statuses become `not_linked`, `waiting_for_scan`, `connected`, `reconnecting`, `logged_out` and `replaced` (FR-002), plus `since` and the masked linked number
+  - statuses become `not_linked`, `waiting_for_scan`, `connected`, `reconnecting`, `logged_out`, `replaced` and `refused` (FR-002), plus `since` and the masked linked number. `refused` comes from a `forbidden` (403) close, which is what WhatsApp sends for a banned or restricted number: no automatic retry, a fixed explanation, never the raw error
+  - `pair(admin)` writes `wa_link_started` before the first QR, so a link that is never scanned is still on record (FR-007)
   - logging goes through `log.js` (masked number, no `console`), and the QR text is never logged (FR-006)
   - the auth folder comes from config (`/data/auth`); `unlink()` and the `loggedOut` path delete only that folder, after checking it is an absolute path under `/data` (parking-permit lesson 5)
   - `onLinked` and `onUnlinked(reason)` hooks let the service write `wa_linked` and `wa_unlinked`
@@ -59,7 +60,7 @@ When a cap is hit the oldest entry is evicted. That can only give a sender one e
 
 ## W7. Message audit summary (constitution V, v1.1.0)
 
-- **Decision**: `msgCounter.js` keeps counts by kind (`stranger`, `stranger_join`, `inactive_user`, `active_user_other`, `unresolved`, `group_ignored_nonapprover`). At 00:00 UTC each day, and on a graceful stop (SIGTERM), it writes one `msg_summary` record per kind with a non-zero count, with `detail = {kind, count, since}`, actor `system`, then resets. A crash loses the counts since the last write, as the amendment accepts.
+- **Decision**: `msgCounter.js` keeps counts by kind: `stranger`, `stranger_join`, `inactive_user`, `active_user_other`, `unresolved`, `group_ignored` (any admin-group message that isn't a command) and `lang_same` (a `LANG` that changes nothing). This list is the one `msgCounter.js` and T020 use. At 00:00 UTC each day, and on a graceful stop (SIGTERM), it writes one `msg_summary` record per kind with a non-zero count, with `detail = {kind, count, since}`, actor `system`, then resets. A crash loses the counts since the last write, as the amendment accepts.
 - The counter holds at most one integer per kind, so it is bounded by construction.
 
 ## W8. Registration refs and one pending request per number
@@ -76,6 +77,7 @@ When a cap is hit the oldest entry is evicted. That can only give a sender one e
   3. on approval, insert or refresh the user (W10)
   4. append the audit record (`user_approved`, `user_rejected`, `registration_expired`) in the same transaction (FR-044, as feature 001's R10)
 - Expiry uses the same conditional update, so a decision and the sweep can't both win.
+- **Refused attempts are audited too** (constitution V v1.1.0, FR-042a): after the rollback in step 2, and for a ref not found or a role refused before step 1, a second transaction writes `user_approved` or `user_rejected` with result `denied` and `detail.why` (`already_decided`, `not_found`, `role_refused`). The expiry sweep losing a race writes nothing, since it is not an attempt by a person. So a race between two people leaves one `ok` and one `denied` record.
 
 ## W10. Users: one per number, refreshed on re-registration
 
@@ -90,9 +92,10 @@ When a cap is hit the oldest entry is evicted. That can only give a sender one e
   - approver: `AP-<approvers.id>`
   - admin: the username (as feature 001)
   - system: `system`
-  - no identity at all (an unresolvable sender, or a non-approver in the group with no ref): `-`, a fixed marker meaning "none". The spec's "left empty" means this marker, because the column can't be empty.
+  - no identity at all (an unresolvable sender, or a non-approver in the group with no ref): `-`, a fixed marker meaning "none". The spec's "left empty" means this marker, because the column can't be empty. The actor type is `user` for a direct message and `approver` for an admin-group message.
+- **Role refusals by the dashboard**: the `writer` check writes the route's own event with result `denied` and `detail.why = 'not_allowed'` before answering 403 (FR-042a), as feature 001's owner checks do.
 - **Targets**: `RG-<n>`, `U-<n>`, `R-<n>` (roles), `wa` (the link), or a settings key name. Never a number, name, staff ID or reason (FR-040).
-- **New entries in `audit.js` `EVENTS`**: `join_requested`, `user_approved`, `user_rejected`, `registration_expired`, `user_suspended`, `user_reactivated`, `user_revoked`, `user_expiry_changed`, `role_changed`, `wa_linked`, `wa_unlinked`, `setting_changed`, `auth_denied`, `msg_summary`, `user_lang_changed`, `registrations_purged` and `users_purged`, each with allowed actors, results and detail keys (data-model.md). The audit-coverage test is extended so every spec FR-042 event has a test that writes it.
+- **New entries in `audit.js` `EVENTS`**: `join_requested`, `user_approved`, `user_rejected`, `registration_expired`, `user_suspended`, `user_reactivated`, `user_revoked`, `user_expiry_changed`, `role_changed`, `wa_link_started`, `wa_linked`, `wa_unlinked`, `setting_changed`, `auth_denied`, `msg_summary`, `user_lang_changed`, `registrations_purged` and `users_purged`, each with allowed actors, results and detail keys (data-model.md). The audit-coverage test is extended so every spec FR-042 event has a test that writes it.
 
 ## W12. Request refs for WhatsApp work
 
