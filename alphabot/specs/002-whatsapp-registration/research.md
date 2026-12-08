@@ -16,7 +16,7 @@ Decisions behind [plan.md](plan.md). Feature 001's decisions (R1 to R17 in `spec
   - `pair(admin)` writes `wa_link_started` before the first QR, so a link that is never scanned is still on record (FR-007)
   - logging goes through `log.js` (masked number, no `console`), and the QR text is never logged (FR-006)
   - the auth folder comes from config (`/data/auth`); `unlink()` and the `loggedOut` path delete only that folder, after checking it is an absolute path under `/data` (parking-permit lesson 5)
-  - `onLinked` and `onUnlinked(reason)` hooks let the service write `wa_linked` and `wa_unlinked`
+  - `onLinked` and `onUnlinked(reason)` hooks let the service write `wa_linked` and `wa_unlinked`; `onUnlinked` also fires, with actor `system`, when WhatsApp replaces (`replaced`) or refuses (`refused`) the login, so a stop the bot didn't choose is on record
 - **Kept as is**: reconnect forever with back-off (5 s to 5 min) when linked; stop after 3 QR rounds when never scanned (FR-004); no reconnect on `connectionReplaced` (FR-005); the live WhatsApp Web version lookup with a built-in fallback; the resend cache for "waiting for this message".
 - **Who linked**: `pair(adminUsername)` stores the requesting admin in memory until the link opens, so `wa_linked` names them. If the process restarts mid-pairing, the next link is attributed to `system`.
 
@@ -42,7 +42,7 @@ Decisions behind [plan.md](plan.md). Feature 001's decisions (R1 to R17 in `spec
 ## W5. Outgoing messages and pacing
 
 - **Decision**: one in-memory send queue (`outbox.js`): FIFO, at least 2 s between sends (FR-014), cap 500 entries, each dropped after 10 minutes unsent. Every send goes through the connection's wrapped `sendMessage`, so the resend cache sees it.
-- **Durable exception**: registration outcome messages (FR-024). Each registration has a `notify_state` (`pending`, `sent`, `dropped`). A sweep (every minute, and when the connection opens) queues every `pending` outcome decided in the last 24 h and marks older ones `dropped`. The row is set to `sent` only after WhatsApp accepts the send, so a restart can't lose it or send it twice beyond one possible resend in the instant between send and update (accepted).
+- **Durable exception**: registration outcome messages (FR-024). Each registration has a `notify_state` (`pending`, `sent`, `dropped`). A sweep (every minute, and when the connection opens) queues every `pending` outcome decided in the last 24 h and marks older ones `dropped`; a sweep that drops any writes one `system` `outcomes_dropped` record with the count, in the same transaction. The row is set to `sent` only after WhatsApp accepts the send, so a restart can't lose it or send it twice beyond one possible resend in the instant between send and update (accepted).
 - **Alternatives rejected**: a durable outbox table for every reply (replies to strangers are disposable, and constitution IV keeps runtime state in memory).
 
 ## W6. Throttles and limits
@@ -95,7 +95,7 @@ When a cap is hit the oldest entry is evicted. That can only give a sender one e
   - no identity at all (an unresolvable sender, or a non-approver in the group with no ref): `-`, a fixed marker meaning "none". The spec's "left empty" means this marker, because the column can't be empty. The actor type is `user` for a direct message and `approver` for an admin-group message.
 - **Role refusals by the dashboard**: the `writer` check writes the route's own event with result `denied` and `detail.why = 'not_allowed'` before answering 403 (FR-042a), as feature 001's owner checks do.
 - **Targets**: `RG-<n>`, `U-<n>`, `R-<n>` (roles), `wa` (the link), or a settings key name. Never a number, name, staff ID or reason (FR-040).
-- **New entries in `audit.js` `EVENTS`**: `join_requested`, `user_approved`, `user_rejected`, `registration_expired`, `user_suspended`, `user_reactivated`, `user_revoked`, `user_expiry_changed`, `role_changed`, `wa_link_started`, `wa_linked`, `wa_unlinked`, `setting_changed`, `auth_denied`, `msg_summary`, `user_lang_changed`, `registrations_purged` and `users_purged`, each with allowed actors, results and detail keys (data-model.md). The audit-coverage test is extended so every spec FR-042 event has a test that writes it.
+- **New entries in `audit.js` `EVENTS`**: `join_requested`, `user_approved`, `user_rejected`, `registration_expired`, `user_suspended`, `user_reactivated`, `user_revoked`, `user_expiry_changed`, `role_changed`, `wa_link_started`, `wa_linked`, `wa_unlinked`, `setting_changed`, `auth_denied`, `msg_summary`, `user_lang_changed`, `registrations_purged`, `users_purged` and `outcomes_dropped`, each with allowed actors, results and detail keys (data-model.md). The audit-coverage test is extended so every spec FR-042 event has a test that writes it.
 
 ## W12. Request refs for WhatsApp work
 

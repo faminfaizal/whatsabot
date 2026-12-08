@@ -13,7 +13,7 @@ Build steps 2 and 3 of PLAN.md on top of feature 001:
 - **Approval**: picked approvers in the admin group (matched by number or LID) or owners and admins on the dashboard. First decision wins in one transaction with its audit record (W9, W14, W15).
 - **Users and roles**: states, access expiry, `LANG`, and roles with a "can be granted from the group" flag and a seeded `STAFF` default (W10, W16).
 - **Dashboard**: WhatsApp, Registrations, Users, Roles and Settings tabs. Auditors can't open Registrations or Users (W17).
-- **Audit**: 18 new events. Ordinary messages are counted into one daily `msg_summary` per kind (constitution v1.1.0, W7, W11).
+- **Audit**: 19 new events. Ordinary messages are counted into one daily `msg_summary` per kind (constitution v1.1.0, W7, W11).
 
 ## Technical Context
 
@@ -42,7 +42,7 @@ Build steps 2 and 3 of PLAN.md on top of feature 001:
 - up to about 1,000 users and 20 roles
 - 5 new dashboard tabs, about 25 new API routes
 - 1 migration
-- 18 new audit events
+- 19 new audit events
 - about 14 new server modules under `bot/lib/wa/` and `bot/lib/`
 
 ## Constitution Check
@@ -112,7 +112,7 @@ whatsabot/                              (repo root; files outside alphabot/ that
         ├── migrations/004_registration.sql   roles, users, registrations, approvers, settings rows, STAFF
         ├── lib/
         │   ├── log.js, requestRef.js   W- refs
-        │   ├── audit.js                + 18 event rules (data-model.md)
+        │   ├── audit.js                + 19 event rules (data-model.md)
         │   ├── purgeScheduler.js       + registration and revoked-user purges (W19)
         │   ├── http.js                 + writer / writer-read middleware, route registration
         │   ├── registrationStore.js    SQL for registrations, users, roles, approvers, settings (interface; fake in tests)

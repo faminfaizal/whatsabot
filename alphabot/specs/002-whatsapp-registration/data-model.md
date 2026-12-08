@@ -148,10 +148,11 @@ Rules added to `audit.js` `EVENTS` (W11). Actor and target formats: `U-<id>`, `A
 | `user_lang_changed` | user | ok | `U-…` | `from`, `to` (`en`, `ms`) |
 | `wa_link_started` | admin | ok, denied | `wa` | |
 | `wa_linked` | admin, system | ok | `wa` | |
-| `wa_unlinked` | admin, system | ok, denied | `wa` | `reason` (`admin`, `logged_out`) |
+| `wa_unlinked` | admin, system | ok, denied | `wa` | `reason` (`admin`, `logged_out`, `replaced`, `refused`) |
 | `setting_changed` | admin | ok, denied | setting name, or `approvers` | `from`, `to` (non-PII values only), `approvers_cleared` |
 | `auth_denied` | user (direct messages), approver (admin-group messages) | denied | `RG-…` or none | `why` (`unresolved`, `not_approver`); actor id is `-` when the sender has no user, approver or registration ref |
 | `msg_summary` | system | ok | none | `kind`, `count`, `since` |
 | `registrations_purged` / `users_purged` | system | ok | none | `count` |
+| `outcomes_dropped` | system | ok | none | `count` (one record per notify sweep that marked at least one registration `dropped`) |
 
 `LANG EN/BM` changes the user's record, so constitution V v1.1.0's message exception does not cover it: it writes `user_lang_changed`. A `LANG` that names the language already set changes nothing and is only counted.
