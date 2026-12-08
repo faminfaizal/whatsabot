@@ -440,11 +440,11 @@ description: "Task list for feature 001 admin-foundation"
 
 Prepared by the agent and run by Min. The agent never runs these (constitution I).
 
-- [ ] T084 [OPERATOR] Run the Step 0 read-only MySQL inspection (PLAN.md "MySQL design"). A MySQL admin creates `amin_ro`, and the credentials go in `~/.my.cnf` (chmod 600). Record the TLS support and the client host that `USER()` shows, then drop the account. If there is no TLS, stop and decide with the agent.
-- [ ] T085 [OPERATOR] Fill the placeholders in a server-local copy of `deploy/mysql-setup.sql` (host and generated passwords, never committed), then run `mysql -u root -p < mysql-setup.sql` as a MySQL admin.
-- [ ] T086 [OPERATOR] Create `../.env.alphabot` and `../.env.alphabot-migrate` from the examples (chmod 600), and copy the MySQL server's `ca.pem` into the `alphabot_data` volume at the `DB_CA_FILE` path.
-- [ ] T087 [OPERATOR] Run `sudo docker compose run --rm alphabot-migrate` → `applied 001_init`, `applied 002_audit`, `applied 003_purge`, `ok`.
-- [ ] T088 [OPERATOR] Run `deploy/mysql-grant-purge.sql` (with its host filled in) as a MySQL admin.
+- [-] T084 [OPERATOR] SKIPPED by Min 2026-11-21 (the `amin_ro` login kept failing with error 1045). The TLS support and client host are confirmed at T085 instead: the `SELECT USER()` from the Docker network gives the host, and the setup script's `REQUIRE SSL` fails closed if the server has no TLS. Run the Step 0 read-only MySQL inspection (PLAN.md "MySQL design"). A MySQL admin creates `amin_ro`, and the credentials go in `~/.my.cnf` (chmod 600). Record the TLS support and the client host that `USER()` shows, then drop the account. If there is no TLS, stop and decide with the agent.
+- [x] T085 [OPERATOR] Fill the placeholders in a server-local copy of `deploy/mysql-setup.sql` (host and generated passwords, never committed), then run `mysql -u root -p < mysql-setup.sql` as a MySQL admin.
+- [x] T086 [OPERATOR] Create `../.env.alphabot` and `../.env.alphabot-migrate` from the examples (chmod 600), and copy the MySQL server's `ca.pem` into the `alphabot_data` volume at the `DB_CA_FILE` path.
+- [x] T087 [OPERATOR] Run `sudo docker compose run --rm alphabot-migrate` → `applied 001_init`, `applied 002_audit`, `applied 003_purge`, `ok`.
+- [x] T088 [OPERATOR] Run `deploy/mysql-grant-purge.sql` (with its host filled in) as a MySQL admin.
 - [ ] T089 [OPERATOR] Run `sudo docker compose up -d --build alphabot`, then quickstart §4 steps 4–12: healthz, first owner sign-in, keyboard walkthrough, disable, lockout with the `client_ip` check, restart, `verify-audit`, `Ssl_cipher`, and `ss -tlnp`.
 
 ---

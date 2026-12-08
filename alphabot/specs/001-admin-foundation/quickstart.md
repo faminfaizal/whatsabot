@@ -75,5 +75,5 @@ This needs Min's approval, because it is not one of the standing test containers
    - Check that `client_ip` in the audit records is the PC's address, not a `172.x` Docker gateway (R9).
 9. Restart: `sudo docker compose restart alphabot` → every browser is back at sign-in.
 10. `sudo docker compose exec alphabot node cli.js verify-audit` → `intact (N records)`.
-11. As `alphabot_app`, `SHOW STATUS LIKE 'Ssl_cipher'` → not empty (TLS with the pinned CA).
+11. `Ssl_cipher` → not empty (TLS with the pinned CA). A login as `alphabot_app` from the host shell is denied (the host shows as `10.49.39.144`, the account is `@192.100.0.1`), so the MySQL admin checks the bot's own connection instead: `SELECT t.PROCESSLIST_USER, s.VARIABLE_VALUE FROM performance_schema.status_by_thread s JOIN performance_schema.threads t USING (THREAD_ID) WHERE t.PROCESSLIST_USER='alphabot_app' AND s.VARIABLE_NAME='Ssl_cipher';`
 12. `ss -tlnp | grep 8061` → bound to `10.49.39.144` only.
