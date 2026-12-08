@@ -1,11 +1,14 @@
 'use strict';
 // AlphaBot entry point:  node server.js
-// Order: config (fails closed) -> MySQL pool -> owner bootstrap (FR-001, FR-002) -> HTTP on 5200. The purge and
-// lockout timers (T062, T068) are added by later tasks. One instance only (constitution IV).
+// Order: config (fails closed) -> MySQL pool -> owner bootstrap (FR-001, FR-002) -> HTTP on 5200 -> timers and the
+// WhatsApp service (feature 002: reconnects when already linked). Shutdown stops WhatsApp before the pool closes.
+// One instance only (constitution IV).
 
 const { loadConfig, ConfigError } = require('./lib/config');
 const { createPool, withTransaction, DbConfigError } = require('./lib/db');
-const { createApp, authMiddleware, registerAuthRoutes, registerAdminRoutes } = require('./lib/http');
+const QRCode = require('qrcode');
+const { createApp, authMiddleware, registerAuthRoutes, registerAdminRoutes, registerWaRoutes, registerRegistrationRoutes,
+  registerRoleRoutes, registerUserRoutes, registerSettingsRoutes, registerTeamRoutes, registerTeamSendRoutes } = require('./lib/http');
 const { createLogger } = require('./lib/log');
 const { adminStore } = require('./lib/adminStore');
 const { createAudit, purge } = require('./lib/audit');
@@ -16,10 +19,22 @@ const { createLockout } = require('./lib/lockout');
 const { createSessionStore } = require('./lib/sessions');
 const { createSecretBox } = require('./lib/secretBox');
 const { newRef } = require('./lib/requestRef');
+const { registrationStore } = require('./lib/registrationStore');
+const { teamStore } = require('./lib/teamStore');
+const { createWaService } = require('./lib/waService');
+const { attachRegistrationFlows } = require('./lib/wa/flows');
+const { createRoleService } = require('./lib/roleService');
+const { createSettingsService } = require('./lib/settingsService');
+const { createRetention } = require('./lib/retention');
+
+// Loaded only when not injected, so unit tests can run on the fake Baileys module.
+const loadBaileys = () => require('@whiskeysockets/baileys');
+const silentLogger = () => require('pino')({ level: 'silent' });
 
 // store, audit and makeTransaction are injectable so unit tests can start the app on the in-memory fakes.
 async function main({ env = process.env, log = createLogger(), makePool = createPool, listen = true,
-  store = adminStore, audit = createAudit({ log }), makeTransaction = pool => fn => withTransaction(pool, fn) } = {}) {
+  store = adminStore, audit = createAudit({ log }), makeTransaction = pool => fn => withTransaction(pool, fn),
+  regStore = registrationStore, teamsStore = teamStore, baileys = null, waLogger = null } = {}) {
   let config;
   try {
     config = loadConfig(env);
@@ -42,7 +57,8 @@ async function main({ env = process.env, log = createLogger(), makePool = create
   const lockout = createLockout({ onEnded: info => auth.recordLockoutEnded(info) });   // R9: one summary record per lockout
   auth = createAuthService({ store, audit, transaction, reader: pool, sessions, lockout,
     secretBox: createSecretBox(config.botSecret), log });
-  const scheduler = createPurgeScheduler({ store, reader: pool, purge, log });
+  const retention = createRetention({ store: regStore, teamStore: teamsStore, audit, transaction, newRef });
+  const scheduler = createPurgeScheduler({ store, reader: pool, purge, log, jobs: retention.jobs });
   const admins = createAdminService({ store, audit, transaction, reader: pool, sessions, log });
 
   // FR-001/FR-002: creates the owner only when no admin exists. Weak or missing settings, or a failed audit
@@ -57,12 +73,26 @@ async function main({ env = process.env, log = createLogger(), makePool = create
     return { code: 1 };
   }
 
+  const wa = createWaService({ authDir: config.wa.authDir, authRoot: config.wa.authRoot, baileys: baileys || loadBaileys(),
+    qrcode: QRCode, logger: waLogger || silentLogger(), log, audit, transaction, store: regStore, reader: pool });
+  const flows = attachRegistrationFlows({ wa, store: regStore, audit, transaction, reader: pool, log, teamStore: teamsStore });
+  const roles = createRoleService({ store: regStore, audit, transaction, reader: pool, log });
+  const settings = createSettingsService({ store: regStore, audit, transaction, reader: pool, log, wa,
+    members: flows.members, registrations: flows.registrations });
+
   const app = createApp({ config, log, ping: () => pool.execute('SELECT 1') }, a => {
-    const mw = authMiddleware({ auth, sessions, log });
+    const mw = authMiddleware({ auth, sessions, log, audit, transaction });
     registerAuthRoutes(a, { auth, mw });
     registerAdminRoutes(a, { admins, mw, log });
+    registerWaRoutes(a, { wa, settings, mw, log });
+    registerRegistrationRoutes(a, { registrations: flows.registrations, store: regStore, reader: pool, mw, log });
+    registerRoleRoutes(a, { store: regStore, reader: pool, roles, mw, log });
+    registerUserRoutes(a, { users: flows.users, teams: flows.teams, mw, log });
+    registerTeamRoutes(a, { teams: flows.teams, mw, log });
+    registerTeamSendRoutes(a, { sends: flows.teamSends, mw, log });
+    registerSettingsRoutes(a, { settings, mw, log });
   });
-  if (!listen) return { code: 0, app, pool, config, auth, sessions, lockout, scheduler };
+  if (!listen) return { code: 0, app, pool, config, auth, sessions, lockout, scheduler, wa, flows };
 
   sessions.start();
   lockout.start();
@@ -72,6 +102,8 @@ async function main({ env = process.env, log = createLogger(), makePool = create
     const s = app.listen(config.port, () => resolve(s));
   });
   log.info(`admin page listening on container port ${config.port}`);
+  wa.start();
+  flows.start();
 
   let stopping = false;
   const shutdown = signal => {
@@ -83,13 +115,15 @@ async function main({ env = process.env, log = createLogger(), makePool = create
     sessions.stop();
     lockout.stop();
     scheduler.stop();
-    server.close(() => {
-      Promise.resolve(pool.end()).catch(() => {}).finally(() => process.exit(0));
+    Promise.resolve().then(() => flows.stop()).then(() => wa.stop()).then(() => flows.idle()).catch(() => {}).finally(() => {
+      server.close(() => {
+        Promise.resolve(pool.end()).catch(() => {}).finally(() => process.exit(0));
+      });
     });
   };
   process.once('SIGTERM', () => shutdown('SIGTERM'));
   process.once('SIGINT', () => shutdown('SIGINT'));
-  return { code: 0, app, pool, config, server };
+  return { code: 0, app, pool, config, server, wa };
 }
 
 if (require.main === module) {

@@ -191,7 +191,8 @@ test('FR-016: every write route without the header, without Origin or from a for
   } finally { await close(c.server); }
 });
 
-test('lockout over HTTP: 5 failures then a 401 for the right password, with no cookie', async () => {
+// Amended FR-008 (Min, 2026-12-08): the locked attempt is named (429) instead of the generic 401.
+test('lockout over HTTP: 5 failures then a 429 for the right password, with no cookie', async () => {
   const c = await setup();
   try {
     for (let i = 0; i < 5; i++) {
@@ -200,11 +201,55 @@ test('lockout over HTTP: 5 failures then a 401 for the right password, with no c
     }
     const code = totp.codeAt(c.secrets.siti, totp.stepAt(c.clock.now()));
     const r = await c.call(null, 'POST', '/api/auth/login', { username: 'siti', password: PW, code });
-    assert.equal(r.status, 401);
-    assert.equal(r.json.error, 'Sign-in failed. Check your details and try again.');
+    assert.equal(r.status, 429);
+    assert.equal(r.json.error, 'Too many attempts. Wait 15 minutes, then try again.');
     assert.equal((r.headers['set-cookie'] || []).length, 0);
     assert.equal(c.env.records.filter(r => r.event === 'admin_login_failed').length, 5);
     assert.equal(c.env.records.filter(r => r.event === 'admin_lockout').length, 2);
     assert.equal(c.env.records.at(-1).client_ip, '127.0.0.1');
   } finally { await close(c.server); }
+});
+
+// ---- T021 (feature 002; contracts/admin-api.md "Auth levels"; FR-042a, FR-045a) ----
+// A probe app: the fake auth signs in whoever the cookie names, so each role can be tried directly.
+async function writerProbe() {
+  const env = createFakeEnv();
+  const cap = captureLog();
+  const people = { owner: 'owner', siti: 'admin', carol: 'auditor' };
+  const auth = { authenticate: async token => (people[token] ? { admin: { id: 1, username: token, role: people[token], status: 'active' } } : null) };
+  const app = createApp({ config: { adminOrigin: ORIGIN }, log: cap.log, adminDir: __dirname }, a => {
+    const mw = authMiddleware({ auth, sessions: createSessionStore(), log: cap.log, audit: env.audit, transaction: env.transaction });
+    a.post('/api/probe/link', mw.session, mw.writer('wa_link_started', () => 'wa'), (req, res) => res.status(202).json({ ok: true }));
+    a.get('/api/probe/list', mw.session, mw.writerRead, (req, res) => res.json({ ok: true }));
+  });
+  const server = await listen(app);
+  const call = (who, method, path) => request(server, { method, path, headers: { ...(method === 'GET' ? {} : GOOD), cookie: `ab_session=${who}` } });
+  return { env, server, call };
+}
+
+test('T021 writer: owners and admins pass; an auditor gets 403 and one denied record naming the route\'s event', async () => {
+  const p = await writerProbe();
+  try {
+    assert.equal((await p.call('owner', 'POST', '/api/probe/link')).status, 202);
+    assert.equal((await p.call('siti', 'POST', '/api/probe/link')).status, 202);
+    assert.deepEqual(p.env.records, [], 'allowed writes record nothing here (the route itself audits)');
+    const r = await p.call('carol', 'POST', '/api/probe/link');
+    assert.equal(r.status, 403);
+    assert.equal(r.json.error, 'Not allowed.');
+    assert.match(r.json.ref, /^A-/);
+    assert.deepEqual(p.env.records.map(x => [x.event, x.actor_type, x.actor_id, x.target, x.result, x.detail, x.request_id]),
+      [['wa_link_started', 'admin', 'carol', 'wa', 'denied', { why: 'not_allowed' }, r.json.ref]]);
+    assert.deepEqual(p.env.dropped, []);
+  } finally { await close(p.server); }
+});
+
+test('T021 writerRead: an auditor gets 403 on an owner-and-admin read, and reads are not audited', async () => {
+  const p = await writerProbe();
+  try {
+    assert.equal((await p.call('siti', 'GET', '/api/probe/list')).status, 200);
+    const r = await p.call('carol', 'GET', '/api/probe/list');
+    assert.equal(r.status, 403);
+    assert.equal(r.json.error, 'Not allowed.');
+    assert.deepEqual(p.env.records, []);
+  } finally { await close(p.server); }
 });

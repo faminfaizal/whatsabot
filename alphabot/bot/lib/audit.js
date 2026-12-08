@@ -16,11 +16,19 @@ const INSERT_SQL = `INSERT INTO alphabot_audit.audit_log (${COLUMNS.join(', ')})
 
 class AuditUnavailableError extends Error {}
 
-// The events this feature writes (data-model.md "Events written by this feature"; FR-024). For each: the allowed
+// The events features write (feature 001 data-model.md "Events written by this feature"; FR-024; feature 002 below). For each: the allowed
 // actor types and results, whether it may name a target, and the only detail keys it may carry. Later features add
 // their events here. An unknown event, actor type, result or target is a programming error and is refused.
-const rule = (actors, results, target, detail = []) => Object.freeze({ actors, results, target, detail });
+// `why` (feature 002, research W9 and W11): the values `detail.why` may take; it is kept only on a `denied` record,
+// or on the results `whyOn` lists (feature 003: a team delivery that failed carries its reason too).
+const rule = (actors, results, target, detail = [], why = null, whyOn = ['denied']) =>
+  Object.freeze({ actors: Object.freeze(actors), results: Object.freeze(results), target, detail: Object.freeze(detail),
+    why: why && Object.freeze(why), whyOn: Object.freeze(whyOn) });
 const OWNER_ACTION = rule(['admin'], ['ok', 'denied'], true);
+// Feature 002: a dashboard write refused to an auditor records the route's event as denied, why not_allowed (T021).
+const NOT_ALLOWED = ['not_allowed'];
+const USER_ACTION = rule(['admin'], ['ok', 'denied'], true, [], NOT_ALLOWED);
+const SYSTEM_COUNT = rule(['system'], ['ok'], false, ['count']);
 const EVENTS = Object.freeze({
   owner_bootstrapped: rule(['system'], ['ok'], true),
   admin_login: rule(['admin'], ['ok'], false, ['replaced_session']),
@@ -38,6 +46,42 @@ const EVENTS = Object.freeze({
   admin_session_revoked: OWNER_ACTION,
   admin_logout: rule(['admin'], ['ok'], false),
   audit_purged: rule(['system'], ['ok'], false, ['deleted', 'cutoff', 'boundary_prev_hash']),
+
+  // Feature 002 (specs/002-whatsapp-registration/data-model.md "Audit events added by this feature").
+  join_requested: rule(['user'], ['ok'], true, ['lang']),
+  user_approved: rule(['approver', 'admin'], ['ok', 'denied', 'error'], true, ['via', 'role', 'user'],
+    ['not_found', 'role_refused', 'already_decided', 'not_allowed']),
+  user_rejected: rule(['approver', 'admin'], ['ok', 'denied', 'error'], true, ['via'],
+    ['not_found', 'already_decided', 'not_allowed']),
+  registration_expired: rule(['system'], ['ok'], true),
+  user_suspended: USER_ACTION,
+  user_reactivated: USER_ACTION,
+  user_revoked: USER_ACTION,
+  user_expiry_changed: rule(['admin'], ['ok', 'denied'], true, ['from', 'to'], NOT_ALLOWED),
+  role_changed: rule(['admin'], ['ok', 'denied'], true, ['change', 'from', 'to'], NOT_ALLOWED),
+  user_lang_changed: rule(['user'], ['ok'], true, ['from', 'to']),
+  wa_link_started: rule(['admin'], ['ok', 'denied'], true, [], NOT_ALLOWED),
+  wa_linked: rule(['admin', 'system'], ['ok'], true),
+  wa_unlinked: rule(['admin', 'system'], ['ok', 'denied'], true, ['reason'], NOT_ALLOWED),
+  setting_changed: rule(['admin'], ['ok', 'denied'], true, ['from', 'to', 'approvers_cleared'], NOT_ALLOWED),
+  auth_denied: rule(['user', 'approver'], ['denied'], true, [], ['unresolved', 'not_approver']),
+  msg_summary: rule(['system'], ['ok'], false, ['kind', 'count', 'since']),
+  registrations_purged: SYSTEM_COUNT,
+  users_purged: SYSTEM_COUNT,
+  outcomes_dropped: SYSTEM_COUNT,
+
+  // Feature 003 (specs/003-teams-messaging/data-model.md "Audit events added by this feature"). Targets are T-, U- and
+  // TS- ids; no team name, message text or personal detail goes in any of them.
+  team_changed: rule(['admin'], ['ok', 'denied'], true, ['change', 'members'], NOT_ALLOWED),
+  user_teams_changed: rule(['admin'], ['ok', 'denied'], true, ['added', 'removed'], NOT_ALLOWED),
+  team_message_sent: rule(['admin'], ['ok', 'denied'], true, ['teams', 'recipients', 'skipped'],
+    ['not_allowed', 'too_long', 'too_many', 'daily_limit', 'no_recipients']),
+  team_message_cancelled: rule(['admin'], ['ok', 'denied'], true, ['sent', 'waiting'], ['not_allowed', 'not_running']),
+  team_message_ended: rule(['system'], ['ok'], true, ['status', 'sent', 'failed', 'skipped']),
+  team_message_delivered: rule(['system'], ['ok', 'error', 'denied'], true, ['send'],
+    ['send_failed', 'interrupted', 'expired', 'no_access', 'opted_out'], ['denied', 'error']),
+  team_opt_changed: rule(['user'], ['ok'], true, ['change']),
+  team_sends_purged: SYSTEM_COUNT,
 });
 
 const isPrimitive = v => v === null || typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean';
@@ -55,7 +99,10 @@ function applyPolicy(rec, onDrop = () => {}) {
   if (typeof rec.detail !== 'object' || Array.isArray(rec.detail)) throw new TypeError('audit: detail must be an object');
   const detail = {};
   for (const [key, value] of Object.entries(rec.detail)) {
-    if (r.detail.includes(key) && isPrimitive(value)) detail[key] = value;
+    const allowed = key === 'why'
+      ? Boolean(r.why) && r.whyOn.includes(rec.result) && r.why.includes(value)
+      : r.detail.includes(key) && isPrimitive(value);
+    if (allowed) detail[key] = value;
     else onDrop(rec.event, key);
   }
   return { ...rec, detail: Object.keys(detail).length ? detail : null };

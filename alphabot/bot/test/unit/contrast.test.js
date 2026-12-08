@@ -43,7 +43,7 @@ test('app.css defines exactly the palette colours, and nothing else', async () =
   const css = read('src/app.css');
   const defined = Object.fromEntries([...css.matchAll(/--color-ab-([a-z-]+):\s*(#[0-9a-f]{6});/g)].map(m => [m[1], m[2]]));
   assert.deepEqual(defined, { ...COLORS });
-  assert.equal((css.match(/--color-/g) || []).length, Object.keys(COLORS).length, 'no other colour variables');
+  assert.equal((css.match(/--color-[a-z0-9-]+\s*:/g) || []).length, Object.keys(COLORS).length, 'no other colour variables defined');
 });
 
 const PREFIX = '(?:bg|text|border(?:-[trblxy])?|ring(?:-offset)?|outline|divide|fill|stroke|decoration|placeholder|caret|shadow|from|via|to)';

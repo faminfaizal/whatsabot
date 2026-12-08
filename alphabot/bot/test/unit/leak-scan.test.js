@@ -220,3 +220,101 @@ test('health, purge scheduler, recover-owner and admin-list log lines carry no p
   assert.deepEqual(findLeaks(text() + out.join('\n')), []);
   assert.doesNotMatch(text() + out.join('\n'), /10\.49\.39\.144:8061|ECONNREFUSED.*10\.49/);
 });
+
+// ---- T055 (feature 002): every new log line — connection status, reconnect, link, unlink, send failure, sweep
+// counts, purge counts, handler errors — with a full number, a name, a staff ID, a reason and a QR string planted.
+test('feature 002: WhatsApp, registration, sweep and retention log lines carry no number, name, staff ID, reason or QR', async t => {
+  const { waHarness } = require('../helpers/waHarness');
+  const { createRetention } = require('../../lib/retention');
+  const { createPurgeScheduler } = require('../../lib/purgeScheduler');
+  const { newRef } = require('../../lib/requestRef');
+  const NAME = 'Planted Name Zulkifli';
+  const STAFF_ID = 'PLT-77331';
+  const REASON = 'Planted reason text 4411';
+  const QR = 'Planted-QR-2@leakscan,xyz';
+  const NUMBER = PLANTED.phone.slice(1);   // 60123456789, also a FORBIDDEN pattern
+  const form = ['JOIN', `Name: ${NAME}`, `Staff ID: ${STAFF_ID}`, 'Department: NOC', `Reason: ${REASON}`].join('\n');
+
+  const h = await waHarness(t, { approvers: [{ phone: '60199998888', displayName: NAME }] });
+  await h.dm(NUMBER, form);                                                  // registration created + summary
+  await h.group('60100001111', 'APPROVE 1');                                  // non-approver
+  await h.dm('201111111111111@lid', `I am ${NUMBER}`);                       // unresolved sender
+  const getPending = h.store.getPendingByPhone;
+  h.store.getPendingByPhone = async () => { throw new Error(`${NAME} ${NUMBER} ${STAFF_ID}`); };
+  await h.dm('60155556666', 'JOIN');                                         // handler error
+  h.store.getPendingByPhone = getPending;
+  h.fb.latest().close('connectionLost');                                     // disconnect + reconnect
+  await h.drain(6000);
+  h.fb.latest().open();
+  await h.drain(3000);
+  h.fb.settings.failSends = true;                                            // send failure
+  await h.dm('60166667777', 'hello');
+  h.fb.settings.failSends = false;
+  h.clock.advance(73 * 3600_000);                                            // expiry sweep
+  await h.drain(3 * 60_000);
+  await h.dm('60177778888', form.replace(STAFF_ID, 'S-2'));                  // an outcome dropped after 24 h
+  h.fb.latest().close('connectionLost');
+  await h.flows.registrations.decide('RG-0002', 'reject', { type: 'admin', id: 'siti' }, 'dashboard', { reason: REASON }, 'A-DDDDDD');
+  h.clock.advance(25 * 3600_000);
+  await h.drain(10 * 60_000);
+  h.fb.latest().open();
+  await h.drain(3000);
+  await h.wa.unlink({ username: 'siti' }, 'A-EEEEEE');                       // unlink, then link with a QR
+  await h.wa.link({ username: 'siti' }, 'A-FFFFFF');
+  await h.settle();
+  h.fb.latest().emitQr(QR);
+  await h.settle();
+  assert.ok(await h.wa.qrSvg());
+  const retention = createRetention({ store: h.store, audit: h.env.audit, transaction: h.transaction, now: h.clock.now, newRef });
+  h.clock.advance(40 * 24 * 3600_000);
+  await createPurgeScheduler({ store: { getSetting: async () => '365' }, reader: null, purge: async () => 0, log: h.cap.log,
+    jobs: retention.jobs }).runOnce();                                       // retention counts
+
+  const out = h.cap.text();
+  for (const line of ['registration created', 'not an approver', 'no resolvable number', 'message handling failed',
+    'WhatsApp disconnected', 'reconnecting in', 'a WhatsApp send failed', 'registrations expired: 1',
+    'outcome messages dropped', 'unlinked from the dashboard', 'registration retention: ']) {
+    assert.ok(out.includes(line), `the "${line}" line was logged`);
+  }
+  for (const planted of [NAME, STAFF_ID, REASON, QR, 'leakscan', 'Planted-QR']) assert.ok(!out.includes(planted), `log contains ${planted}`);
+  assert.deepEqual(findLeaks(out), []);
+});
+
+
+// ---- T030 (feature 003; FR-029): every flow with planted team names, member names, staff IDs, numbers and message text,
+// and with the store failing in each place a log line is written. Only TS- ids, counts and refs may appear. ----
+test('feature 003: team and team-message log lines carry no name, number, staff ID, team name or message text', async t => {
+  const { driveTeams, P } = require('../helpers/teamsFlow');
+  const s = await driveTeams(t);
+  const { h, call, ids } = s;
+  const boom = () => { throw Object.assign(new Error(`${P.name1} ${P.number1} ${P.text} ${P.team1}`), { name: 'Error' }); };
+
+  // Failures with the planted text in the error message: it must stay out of the log (only the code is logged).
+  const swap = async (name, fn) => {
+    const real = h.teams[name];
+    h.teams[name] = async () => boom();
+    try { await fn(); } finally { h.teams[name] = real; }
+  };
+  await swap('getTeamsByIds', async () => {
+    await call('siti', 'POST', '/api/team-sends/preview', { teamIds: [ids.north], text: P.text });
+    await call('siti', 'POST', '/api/team-sends', { teamIds: [ids.north], text: P.text });
+  });
+  await swap('listTeams', () => call('siti', 'GET', '/api/teams'));
+  await swap('listSends', () => call('siti', 'GET', '/api/team-sends'));
+  await swap('teamsOfUser', () => h.dm(P.number1, `STOP ${P.team1b}`));
+
+  // The sender: a store that fails while claiming, and one that loses the result of a delivery.
+  await call('siti', 'POST', '/api/team-sends', { teamIds: [ids.north], text: P.text });
+  await h.drain(30_000);
+  await swap('claimNextDelivery', async () => { await call('siti', 'POST', '/api/team-sends', { teamIds: [ids.north], text: P.text }); await h.drain(5000); });
+  await swap('setDelivery', async () => { h.flows.sender.kick(); await h.drain(30_000); });
+
+  const out = h.cap.text();
+  for (const line of ['team send TS-1 started', 'team send TS-1 ended finished sent=', 'ended incomplete', 'interrupted by a restart',
+    'team preview failed (Error)', 'team message not confirmed (Error)', 'team list failed (Error)', 'team send history failed (Error)',
+    'team opt-out failed (Error)', 'team sender step failed (Error)', 'team delivery not recorded (Error) attempt 2']) {
+    assert.ok(out.includes(line), `the "${line}" line was logged`);
+  }
+  for (const planted of [...Object.values(P), 'Planted', 'Zebra', 'Otter', 'Aishah', 'Bilal', '8841']) assert.ok(!out.includes(planted), `the log contains ${planted}`);
+  assert.deepEqual(findLeaks(out), []);
+});

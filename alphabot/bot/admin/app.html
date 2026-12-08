@@ -23,10 +23,22 @@
   <main class="mx-auto max-w-5xl px-4 py-6">
     <div id="alert" role="alert" class="mb-4 rounded-md bg-ab-error-bg px-3 py-2 text-sm text-ab-error" hidden></div>
 
-    <!-- FR-037: only the Admins tab in this feature. Later tabs are added here with their panels. -->
+    <!-- Feature 001: Admins. Feature 002 adds WhatsApp, Registrations, Users, Roles and Settings; feature 003 adds Teams. -->
     <div role="tablist" aria-label="Sections" class="flex gap-1 border-b border-ab-border">
       <button id="tab-admins" type="button" role="tab" aria-selected="true" aria-controls="panel-admins" tabindex="0"
         class="-mb-px rounded-t-md border border-ab-border border-b-ab-surface bg-ab-surface px-4 py-2 text-sm font-semibold text-ab-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">Admins</button>
+      <button id="tab-whatsapp" type="button" role="tab" aria-selected="false" aria-controls="panel-whatsapp" tabindex="-1"
+        class="-mb-px rounded-t-md border border-ab-border border-b-ab-surface bg-ab-surface px-4 py-2 text-sm font-semibold text-ab-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">WhatsApp</button>
+      <button id="tab-registrations" type="button" role="tab" aria-selected="false" aria-controls="panel-registrations" tabindex="-1" hidden
+        class="-mb-px rounded-t-md border border-ab-border border-b-ab-surface bg-ab-surface px-4 py-2 text-sm font-semibold text-ab-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">Registrations</button>
+      <button id="tab-users" type="button" role="tab" aria-selected="false" aria-controls="panel-users" tabindex="-1" hidden
+        class="-mb-px rounded-t-md border border-ab-border border-b-ab-surface bg-ab-surface px-4 py-2 text-sm font-semibold text-ab-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">Users</button>
+      <button id="tab-teams" type="button" role="tab" aria-selected="false" aria-controls="panel-teams" tabindex="-1"
+        class="-mb-px rounded-t-md border border-ab-border border-b-ab-surface bg-ab-surface px-4 py-2 text-sm font-semibold text-ab-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">Teams</button>
+      <button id="tab-roles" type="button" role="tab" aria-selected="false" aria-controls="panel-roles" tabindex="-1"
+        class="-mb-px rounded-t-md border border-ab-border border-b-ab-surface bg-ab-surface px-4 py-2 text-sm font-semibold text-ab-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">Roles</button>
+      <button id="tab-settings" type="button" role="tab" aria-selected="false" aria-controls="panel-settings" tabindex="-1"
+        class="-mb-px rounded-t-md border border-ab-border border-b-ab-surface bg-ab-surface px-4 py-2 text-sm font-semibold text-ab-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">Settings</button>
     </div>
     <section id="panel-admins" role="tabpanel" aria-labelledby="tab-admins" tabindex="0"
       class="rounded-b-md border border-t-0 border-ab-border bg-ab-surface p-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">
@@ -97,6 +109,416 @@
         </div>
         <button type="submit"
           class="rounded-md bg-ab-accent px-4 py-2 font-semibold text-ab-on-accent hover:bg-ab-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2 disabled:opacity-60">Add admin</button>
+      </form>
+    </section>
+
+    <!-- Feature 002 US1: link the bot's WhatsApp number (FR-001 to FR-008). Everyone sees the status; only owners
+         and admins get the buttons and the QR, and the server checks the role anyway. -->
+    <section id="panel-whatsapp" role="tabpanel" aria-labelledby="tab-whatsapp" tabindex="0" hidden
+      class="rounded-b-md border border-t-0 border-ab-border bg-ab-surface p-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">
+      <h1 class="text-xl font-semibold">WhatsApp</h1>
+      <div id="wa-notice" role="status" class="mt-4 rounded-md bg-ab-ok-bg px-3 py-2 text-sm text-ab-ok" hidden></div>
+
+      <dl class="mt-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">
+        <dt class="font-semibold">Status</dt>
+        <dd id="wa-status" aria-live="polite">Loading…</dd>
+        <dt class="font-semibold">Number</dt>
+        <dd id="wa-number">-</dd>
+        <dt class="font-semibold">Since</dt>
+        <dd id="wa-since">-</dd>
+      </dl>
+      <p id="wa-message" class="mt-3 text-sm text-ab-muted" hidden></p>
+
+      <div id="wa-qr-box" class="mt-4" hidden>
+        <p class="text-sm">On the bot's phone, open WhatsApp, go to Linked devices, then scan this code.</p>
+        <img id="wa-qr" alt="QR code to link the bot's WhatsApp number" width="264" height="264"
+          class="mt-2 rounded-md border border-ab-border bg-ab-surface p-2">
+      </div>
+
+      <div id="wa-actions" class="mt-6 flex flex-wrap gap-2" hidden>
+        <button id="wa-link" type="button"
+          class="rounded-md bg-ab-accent px-4 py-2 font-semibold text-ab-on-accent hover:bg-ab-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2 disabled:opacity-60">Link WhatsApp</button>
+        <button id="wa-unlink" type="button"
+          class="rounded-md border border-ab-border bg-ab-surface px-4 py-2 font-semibold text-ab-ink hover:bg-ab-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2 disabled:opacity-60">Unlink</button>
+      </div>
+
+      <form id="wa-unlink-form" class="mt-4 space-y-3 rounded-md border border-ab-border bg-ab-page p-4" novalidate hidden>
+        <p class="font-medium">Unlinking logs the bot out of WhatsApp. Staff can't reach it until someone links it again.</p>
+        <div>
+          <label for="wa-unlink-confirm" class="block text-sm font-medium">Type UNLINK to confirm</label>
+          <input id="wa-unlink-confirm" name="confirm" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false"
+            maxlength="6"
+            class="mt-1 block w-full max-w-xs rounded-md border border-ab-border bg-ab-surface px-3 py-2 text-ab-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="submit"
+            class="rounded-md bg-ab-accent px-4 py-2 font-semibold text-ab-on-accent hover:bg-ab-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2 disabled:opacity-60">Unlink now</button>
+          <button id="wa-unlink-cancel" type="button"
+            class="rounded-md border border-ab-border bg-ab-surface px-4 py-2 font-semibold text-ab-ink hover:bg-ab-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">Cancel</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Feature 002 US3: decide registrations (FR-026, FR-027, FR-050). Owners and admins only: the tab is shown to
+         them alone, and the server refuses auditors (FR-045a). Staff text is set with textContent (FR-048). -->
+    <section id="panel-registrations" role="tabpanel" aria-labelledby="tab-registrations" tabindex="0" hidden
+      class="rounded-b-md border border-t-0 border-ab-border bg-ab-surface p-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">
+      <h1 class="text-xl font-semibold">Registrations</h1>
+      <div id="reg-notice" role="status" class="mt-4 rounded-md bg-ab-ok-bg px-3 py-2 text-sm text-ab-ok" hidden></div>
+
+      <div class="mt-4 flex flex-wrap items-end gap-3">
+        <div>
+          <label for="reg-status" class="block text-sm font-medium">Show</label>
+          <select id="reg-status"
+            class="mt-1 rounded-md border border-ab-border bg-ab-surface px-3 py-2 text-ab-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">
+            <option value="pending">Pending</option>
+            <option value="approved">Approved</option>
+            <option value="rejected">Rejected</option>
+            <option value="expired">Expired</option>
+          </select>
+        </div>
+        <button id="reg-refresh" type="button"
+          class="rounded-md border border-ab-border bg-ab-surface px-3 py-2 text-sm font-medium text-ab-ink hover:bg-ab-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">Refresh</button>
+      </div>
+
+      <form id="reg-decide-form" class="mt-4 space-y-3 rounded-md border border-ab-border bg-ab-page p-4" novalidate hidden>
+        <p id="reg-decide-text" class="font-medium"></p>
+        <div id="reg-role-field">
+          <label for="reg-role" class="block text-sm font-medium">Role</label>
+          <select id="reg-role"
+            class="mt-1 block w-full max-w-xs rounded-md border border-ab-border bg-ab-surface px-3 py-2 text-ab-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2"></select>
+        </div>
+        <div id="reg-reason-field" hidden>
+          <label for="reg-reason" class="block text-sm font-medium">Reason (optional, never sent to them)</label>
+          <input id="reg-reason" name="reason" type="text" maxlength="300" autocomplete="off"
+            class="mt-1 block w-full rounded-md border border-ab-border bg-ab-surface px-3 py-2 text-ab-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button id="reg-decide-ok" type="submit"
+            class="rounded-md bg-ab-accent px-4 py-2 font-semibold text-ab-on-accent hover:bg-ab-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2 disabled:opacity-60">Confirm</button>
+          <button id="reg-decide-cancel" type="button"
+            class="rounded-md border border-ab-border bg-ab-surface px-4 py-2 font-semibold text-ab-ink hover:bg-ab-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">Cancel</button>
+        </div>
+      </form>
+
+      <div class="mt-4 overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <caption id="reg-caption" class="pb-2 text-left text-ab-muted">Pending requests, oldest first.</caption>
+          <thead>
+            <tr>
+              <th scope="col" class="px-3 py-2 font-semibold">Ref</th>
+              <th scope="col" class="px-3 py-2 font-semibold">Name</th>
+              <th scope="col" class="px-3 py-2 font-semibold">Staff ID</th>
+              <th scope="col" class="px-3 py-2 font-semibold">Department</th>
+              <th scope="col" class="px-3 py-2 font-semibold">Number</th>
+              <th scope="col" class="px-3 py-2 font-semibold">Reason</th>
+              <th scope="col" class="px-3 py-2 font-semibold">Time</th>
+              <th scope="col" class="px-3 py-2 font-semibold">Outcome</th>
+              <th scope="col" class="px-3 py-2 font-semibold">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="reg-body"></tbody>
+        </table>
+      </div>
+      <div class="mt-4 flex gap-2">
+        <button id="reg-prev" type="button" hidden
+          class="rounded-md border border-ab-border bg-ab-surface px-3 py-1 text-sm text-ab-ink hover:bg-ab-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">Previous page</button>
+        <button id="reg-next" type="button" hidden
+          class="rounded-md border border-ab-border bg-ab-surface px-3 py-1 text-sm text-ab-ink hover:bg-ab-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">Next page</button>
+      </div>
+    </section>
+
+    <!-- Feature 002 US4: users after approval (FR-031 to FR-035, FR-050). Owners and admins only (FR-045a). -->
+    <section id="panel-users" role="tabpanel" aria-labelledby="tab-users" tabindex="0" hidden
+      class="rounded-b-md border border-t-0 border-ab-border bg-ab-surface p-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">
+      <h1 class="text-xl font-semibold">Users</h1>
+      <div id="users-notice" role="status" class="mt-4 rounded-md bg-ab-ok-bg px-3 py-2 text-sm text-ab-ok" hidden></div>
+
+      <form id="users-filter" class="mt-4 flex flex-wrap items-end gap-3" novalidate>
+        <div>
+          <label for="users-q" class="block text-sm font-medium">Search</label>
+          <input id="users-q" name="q" type="search" maxlength="80" autocomplete="off" aria-describedby="users-q-hint"
+            class="mt-1 block w-full rounded-md border border-ab-border bg-ab-surface px-3 py-2 text-ab-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">
+          <p id="users-q-hint" class="mt-1 text-sm text-ab-muted">Name, staff ID, department or number.</p>
+        </div>
+        <div>
+          <label for="users-state" class="block text-sm font-medium">State</label>
+          <select id="users-state" class="mt-1 block w-full rounded-md border border-ab-border bg-ab-surface px-3 py-2 text-ab-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">
+            <option value="">Any</option>
+            <option value="active">Active</option>
+            <option value="suspended">Suspended</option>
+            <option value="revoked">Revoked</option>
+          </select>
+        </div>
+        <div>
+          <label for="users-team" class="block text-sm font-medium">Team</label>
+          <select id="users-team" class="mt-1 block w-full rounded-md border border-ab-border bg-ab-surface px-3 py-2 text-ab-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">
+            <option value="">Any</option>
+          </select>
+        </div>
+        <button type="submit" class="rounded-md border border-ab-border bg-ab-surface px-3 py-2 text-sm font-medium text-ab-ink hover:bg-ab-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">Search</button>
+      </form>
+
+      <form id="user-action-form" class="mt-4 space-y-3 rounded-md border border-ab-border bg-ab-page p-4" novalidate hidden>
+        <p id="user-action-text" class="font-medium"></p>
+        <div id="user-role-field" hidden>
+          <label for="user-role" class="block text-sm font-medium">New role</label>
+          <select id="user-role" class="mt-1 block w-full rounded-md border border-ab-border bg-ab-surface px-3 py-2 text-ab-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2"></select>
+        </div>
+        <fieldset id="user-teams-field" hidden>
+          <legend class="text-sm font-medium">Teams (a team gives no access to anything)</legend>
+          <div id="user-teams" class="mt-2 flex flex-wrap gap-x-6 gap-y-2"></div>
+        </fieldset>
+        <div id="user-expiry-field" hidden>
+          <label for="user-expiry" class="block text-sm font-medium">Access ends on (leave empty for no end date)</label>
+          <input id="user-expiry" name="expiry" type="date"
+            class="mt-1 block w-full rounded-md border border-ab-border bg-ab-surface px-3 py-2 text-ab-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="submit" class="rounded-md bg-ab-accent px-4 py-2 font-semibold text-ab-on-accent hover:bg-ab-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2 disabled:opacity-60">Confirm</button>
+          <button id="user-action-cancel" type="button" class="rounded-md border border-ab-border bg-ab-surface px-4 py-2 font-semibold text-ab-ink hover:bg-ab-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">Cancel</button>
+        </div>
+      </form>
+
+      <div class="mt-4 overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <caption class="pb-2 text-left text-ab-muted">Staff who have been approved. Idle: not seen for more than 90 days.</caption>
+          <thead>
+            <tr>
+              <th scope="col" class="px-3 py-2 font-semibold">Name</th>
+              <th scope="col" class="px-3 py-2 font-semibold">Staff ID</th>
+              <th scope="col" class="px-3 py-2 font-semibold">Department</th>
+              <th scope="col" class="px-3 py-2 font-semibold">Number</th>
+              <th scope="col" class="px-3 py-2 font-semibold">Role</th>
+              <th scope="col" class="px-3 py-2 font-semibold">Teams</th>
+              <th scope="col" class="px-3 py-2 font-semibold">State</th>
+              <th scope="col" class="px-3 py-2 font-semibold">Access ends</th>
+              <th scope="col" class="px-3 py-2 font-semibold">Last seen</th>
+              <th scope="col" class="px-3 py-2 font-semibold">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="users-body"></tbody>
+        </table>
+      </div>
+      <div class="mt-4 flex gap-2">
+        <button id="users-prev" type="button" hidden class="rounded-md border border-ab-border bg-ab-surface px-3 py-2 text-sm font-medium text-ab-ink hover:bg-ab-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">Previous page</button>
+        <button id="users-next" type="button" hidden class="rounded-md border border-ab-border bg-ab-surface px-3 py-2 text-sm font-medium text-ab-ink hover:bg-ab-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">Next page</button>
+      </div>
+    </section>
+
+    <!-- Feature 003: teams and team messages (FR-001 to FR-021). Everyone reads the team names with counts and the send
+         history; owners and admins get the controls and each send's recipients (FR-003, FR-020). -->
+    <section id="panel-teams" role="tabpanel" aria-labelledby="tab-teams" tabindex="0" hidden
+      class="rounded-b-md border border-t-0 border-ab-border bg-ab-surface p-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">
+      <h1 class="text-xl font-semibold">Teams</h1>
+      <div id="teams-notice" role="status" class="mt-4 rounded-md bg-ab-ok-bg px-3 py-2 text-sm text-ab-ok" hidden></div>
+
+      <form id="team-form" class="mt-4 space-y-3 rounded-md border border-ab-border bg-ab-page p-4" novalidate hidden>
+        <p id="team-form-text" class="font-medium"></p>
+        <div id="team-name-field">
+          <label for="team-name" class="block text-sm font-medium">Name</label>
+          <input id="team-name" name="name" type="text" maxlength="40" autocomplete="off" aria-describedby="team-name-hint"
+            class="mt-1 block w-full rounded-md border border-ab-border bg-ab-surface px-3 py-2 text-ab-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">
+          <p id="team-name-hint" class="mt-1 text-sm text-ab-muted">2 to 40 letters, digits, spaces or hyphens.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="submit" class="rounded-md bg-ab-accent px-4 py-2 font-semibold text-ab-on-accent hover:bg-ab-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2 disabled:opacity-60">Confirm</button>
+          <button id="team-form-cancel" type="button" class="rounded-md border border-ab-border bg-ab-surface px-4 py-2 font-semibold text-ab-ink hover:bg-ab-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">Cancel</button>
+        </div>
+      </form>
+
+      <div class="mt-4 overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <caption class="pb-2 text-left text-ab-muted">A team only groups people for messages; it gives no access to anything.</caption>
+          <thead>
+            <tr>
+              <th scope="col" class="px-3 py-2 font-semibold">Name</th>
+              <th scope="col" class="px-3 py-2 font-semibold">Members</th>
+              <th id="teams-col-actions" scope="col" class="px-3 py-2 font-semibold" hidden>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="teams-body"></tbody>
+        </table>
+      </div>
+      <button id="team-new" type="button" hidden class="mt-4 rounded-md border border-ab-border bg-ab-surface px-3 py-2 text-sm font-medium text-ab-ink hover:bg-ab-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2 disabled:opacity-60">New team</button>
+
+      <div id="send-box" hidden>
+        <h2 class="mt-8 text-lg font-semibold">Send to teams</h2>
+        <form id="send-form" class="mt-3 space-y-3 rounded-md border border-ab-border bg-ab-page p-4" novalidate>
+          <fieldset>
+            <legend class="text-sm font-medium">Teams</legend>
+            <div id="send-teams" class="mt-2 flex flex-wrap gap-x-6 gap-y-2"></div>
+          </fieldset>
+          <div>
+            <label for="send-text" class="block text-sm font-medium">Message</label>
+            <textarea id="send-text" name="text" rows="4" maxlength="1000" aria-describedby="send-count"
+              class="mt-1 block w-full rounded-md border border-ab-border bg-ab-surface px-3 py-2 text-ab-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2"></textarea>
+            <p id="send-count" class="mt-1 text-sm text-ab-muted">0 of 1,000 characters</p>
+          </div>
+          <button id="send-preview" type="submit" class="rounded-md border border-ab-border bg-ab-surface px-3 py-2 text-sm font-medium text-ab-ink hover:bg-ab-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2 disabled:opacity-60">Preview</button>
+          <div id="send-preview-box" role="status" class="space-y-3 rounded-md border border-ab-border bg-ab-surface p-3" hidden>
+            <p id="send-preview-text" class="text-sm"></p>
+            <div class="flex flex-wrap gap-2">
+              <button id="send-confirm" type="button" class="rounded-md bg-ab-accent px-4 py-2 font-semibold text-ab-on-accent hover:bg-ab-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2 disabled:opacity-60">Send now</button>
+              <button id="send-discard" type="button" class="rounded-md border border-ab-border bg-ab-surface px-4 py-2 font-semibold text-ab-ink hover:bg-ab-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">Edit message</button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <div id="send-progress" role="status" class="mt-4 space-y-3 rounded-md border border-ab-border bg-ab-page p-4" hidden>
+        <p id="send-progress-text" class="text-sm"></p>
+        <button id="send-cancel" type="button" hidden class="rounded-md border border-ab-border bg-ab-surface px-3 py-2 text-sm font-medium text-ab-ink hover:bg-ab-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2 disabled:opacity-60">Stop this send</button>
+        <div id="send-cancel-confirm" class="space-y-2" hidden>
+          <p class="text-sm">Stop sending? People who haven't received it yet won't get it.</p>
+          <div class="flex flex-wrap gap-2">
+            <button id="send-cancel-yes" type="button" class="rounded-md bg-ab-accent px-4 py-2 font-semibold text-ab-on-accent hover:bg-ab-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2 disabled:opacity-60">Stop sending</button>
+            <button id="send-cancel-no" type="button" class="rounded-md border border-ab-border bg-ab-surface px-4 py-2 font-semibold text-ab-ink hover:bg-ab-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">Keep sending</button>
+          </div>
+        </div>
+      </div>
+
+      <h2 class="mt-8 text-lg font-semibold">History</h2>
+      <div class="mt-2 overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <caption class="pb-2 text-left text-ab-muted">Newest first. Counts are sent / waiting / failed / skipped.</caption>
+          <thead>
+            <tr>
+              <th scope="col" class="px-3 py-2 font-semibold">Confirmed</th>
+              <th scope="col" class="px-3 py-2 font-semibold">Teams</th>
+              <th scope="col" class="px-3 py-2 font-semibold">By</th>
+              <th scope="col" class="px-3 py-2 font-semibold">Status</th>
+              <th scope="col" class="px-3 py-2 font-semibold">Counts</th>
+              <th scope="col" class="px-3 py-2 font-semibold">Message</th>
+              <th id="sends-col-actions" scope="col" class="px-3 py-2 font-semibold" hidden>Recipients</th>
+            </tr>
+          </thead>
+          <tbody id="sends-body"></tbody>
+        </table>
+      </div>
+      <div class="mt-4 flex gap-2">
+        <button id="sends-prev" type="button" hidden class="rounded-md border border-ab-border bg-ab-surface px-3 py-2 text-sm font-medium text-ab-ink hover:bg-ab-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2 disabled:opacity-60">Previous page</button>
+        <button id="sends-next" type="button" hidden class="rounded-md border border-ab-border bg-ab-surface px-3 py-2 text-sm font-medium text-ab-ink hover:bg-ab-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2 disabled:opacity-60">Next page</button>
+      </div>
+
+      <div id="recipients-box" class="mt-6 rounded-md border border-ab-border bg-ab-page p-4" hidden>
+        <h2 id="recipients-title" class="font-semibold"></h2>
+        <div class="mt-2 overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead>
+              <tr>
+                <th scope="col" class="px-3 py-2 font-semibold">Name</th>
+                <th scope="col" class="px-3 py-2 font-semibold">Number</th>
+                <th scope="col" class="px-3 py-2 font-semibold">Teams</th>
+                <th scope="col" class="px-3 py-2 font-semibold">Result</th>
+              </tr>
+            </thead>
+            <tbody id="recipients-body"></tbody>
+          </table>
+        </div>
+        <button id="recipients-close" type="button" class="mt-3 rounded-md border border-ab-border bg-ab-surface px-3 py-2 text-sm font-medium text-ab-ink hover:bg-ab-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2 disabled:opacity-60">Close</button>
+      </div>
+    </section>
+
+    <!-- Feature 002 US4: roles (FR-036, FR-037). Everyone reads; owners and admins change. -->
+    <section id="panel-roles" role="tabpanel" aria-labelledby="tab-roles" tabindex="0" hidden
+      class="rounded-b-md border border-t-0 border-ab-border bg-ab-surface p-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">
+      <h1 class="text-xl font-semibold">Roles</h1>
+      <div id="roles-notice" role="status" class="mt-4 rounded-md bg-ab-ok-bg px-3 py-2 text-sm text-ab-ok" hidden></div>
+
+      <form id="role-form" class="mt-4 space-y-3 rounded-md border border-ab-border bg-ab-page p-4" novalidate hidden>
+        <p id="role-form-text" class="font-medium"></p>
+        <div id="role-fields" class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label for="role-name" class="block text-sm font-medium">Name</label>
+            <input id="role-name" name="name" type="text" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false"
+              aria-describedby="role-name-hint" class="mt-1 block w-full rounded-md border border-ab-border bg-ab-surface px-3 py-2 text-ab-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">
+            <p id="role-name-hint" class="mt-1 text-sm text-ab-muted">2 to 20 letters, digits or hyphens. Approvers type it after APPROVE.</p>
+          </div>
+          <div>
+            <label for="role-description" class="block text-sm font-medium">Description</label>
+            <input id="role-description" name="description" type="text" maxlength="200" autocomplete="off"
+              class="mt-1 block w-full rounded-md border border-ab-border bg-ab-surface px-3 py-2 text-ab-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="submit" class="rounded-md bg-ab-accent px-4 py-2 font-semibold text-ab-on-accent hover:bg-ab-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2 disabled:opacity-60">Confirm</button>
+          <button id="role-form-cancel" type="button" class="rounded-md border border-ab-border bg-ab-surface px-4 py-2 font-semibold text-ab-ink hover:bg-ab-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">Cancel</button>
+        </div>
+      </form>
+
+      <div class="mt-4 overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <caption class="pb-2 text-left text-ab-muted">"From the group" roles can be given with APPROVE in the admin group; any enabled role can be given here.</caption>
+          <thead>
+            <tr>
+              <th scope="col" class="px-3 py-2 font-semibold">Name</th>
+              <th scope="col" class="px-3 py-2 font-semibold">Description</th>
+              <th scope="col" class="px-3 py-2 font-semibold">Enabled</th>
+              <th scope="col" class="px-3 py-2 font-semibold">From the group</th>
+              <th scope="col" class="px-3 py-2 font-semibold">Default</th>
+              <th scope="col" class="px-3 py-2 font-semibold">Users</th>
+              <th id="roles-col-actions" scope="col" class="px-3 py-2 font-semibold" hidden>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="roles-body"></tbody>
+        </table>
+      </div>
+      <button id="role-new" type="button" hidden class="mt-4 rounded-md border border-ab-border bg-ab-surface px-3 py-2 text-sm font-medium text-ab-ink hover:bg-ab-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">New role</button>
+    </section>
+    <!-- Feature 002 US6: registration settings (FR-022, FR-023, FR-025, FR-045a). Everyone reads (auditors see approver
+         numbers masked); owners and admins change. -->
+    <section id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" tabindex="0" hidden
+      class="rounded-b-md border border-t-0 border-ab-border bg-ab-surface p-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">
+      <h1 class="text-xl font-semibold">Registration settings</h1>
+      <div id="settings-notice" role="status" class="mt-4 rounded-md bg-ab-ok-bg px-3 py-2 text-sm text-ab-ok" hidden></div>
+
+      <h2 class="mt-6 font-semibold">Admin group</h2>
+      <p id="settings-group-current" class="mt-1 text-sm">-</p>
+      <form id="settings-group-form" class="mt-2 flex flex-wrap items-end gap-3" novalidate hidden>
+        <div>
+          <label for="settings-group" class="block text-sm font-medium">Group the approvers use</label>
+          <select id="settings-group" class="mt-1 block w-full max-w-md rounded-md border border-ab-border bg-ab-surface px-3 py-2 text-ab-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2 disabled:opacity-60"></select>
+        </div>
+        <button type="submit" class="rounded-md border border-ab-border bg-ab-surface px-3 py-2 text-sm font-medium text-ab-ink hover:bg-ab-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2 disabled:opacity-60">Save group</button>
+        <p class="w-full text-sm text-ab-muted">Changing the group removes every approver. The bot must be connected to list its groups.</p>
+      </form>
+
+      <h2 class="mt-6 font-semibold">Approvers</h2>
+      <div class="mt-2 overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <caption class="pb-2 text-left text-ab-muted">Members of the admin group whose APPROVE and REJECT count.</caption>
+          <thead>
+            <tr>
+              <th scope="col" class="px-3 py-2 font-semibold">Name</th>
+              <th scope="col" class="px-3 py-2 font-semibold">Number</th>
+              <th id="settings-approvers-actions" scope="col" class="px-3 py-2 font-semibold" hidden>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="settings-approvers-body"></tbody>
+        </table>
+      </div>
+      <div id="settings-members-box" class="mt-4" hidden>
+        <button id="settings-members-load" type="button" class="rounded-md border border-ab-border bg-ab-surface px-3 py-2 text-sm font-medium text-ab-ink hover:bg-ab-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2 disabled:opacity-60">Show group members</button>
+        <ul id="settings-members" class="mt-3 space-y-2 text-sm"></ul>
+      </div>
+
+      <h2 class="mt-6 font-semibold">Requests</h2>
+      <form id="settings-role-form" class="mt-2 flex flex-wrap items-end gap-3" novalidate>
+        <div>
+          <label for="settings-role" class="block text-sm font-medium">Default role for APPROVE with no role</label>
+          <select id="settings-role" class="mt-1 block w-full max-w-md rounded-md border border-ab-border bg-ab-surface px-3 py-2 text-ab-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2 disabled:opacity-60" disabled></select>
+        </div>
+        <button id="settings-role-save" type="submit" class="rounded-md border border-ab-border bg-ab-surface px-3 py-2 text-sm font-medium text-ab-ink hover:bg-ab-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2 disabled:opacity-60" hidden>Save role</button>
+      </form>
+      <form id="settings-expiry-form" class="mt-4 flex flex-wrap items-end gap-3" novalidate>
+        <div>
+          <label for="settings-expiry" class="block text-sm font-medium">Requests expire after (hours)</label>
+          <input id="settings-expiry" name="expiry" type="number" min="24" max="720" step="1" inputmode="numeric" disabled
+            aria-describedby="settings-expiry-hint" class="mt-1 block w-full max-w-md rounded-md border border-ab-border bg-ab-surface px-3 py-2 text-ab-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2 disabled:opacity-60">
+          <p id="settings-expiry-hint" class="mt-1 text-sm text-ab-muted">24 to 720 (1 to 30 days). Applies to new requests only.</p>
+        </div>
+        <button id="settings-expiry-save" type="submit" class="rounded-md border border-ab-border bg-ab-surface px-3 py-2 text-sm font-medium text-ab-ink hover:bg-ab-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2 disabled:opacity-60" hidden>Save period</button>
       </form>
     </section>
   </main>

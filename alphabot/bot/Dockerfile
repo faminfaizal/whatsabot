@@ -5,6 +5,11 @@ ARG NODE_IMAGE=node:22-bookworm-slim@sha256:e9f565d32859f0cbfb52125eafe8be39390f
 # 1. css: the pinned Tailwind CLI compiles the stylesheet. Nothing from this stage but app.css reaches the runtime.
 FROM ${NODE_IMAGE} AS css
 WORKDIR /build
+# Baileys pulls libsignal from GitHub (research W1): git, CA certificates and an SSH-to-HTTPS rewrite, in the build
+# stages only. The runtime stage never gets git.
+RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates \
+ && rm -rf /var/lib/apt/lists/* \
+ && git config --global url."https://github.com/".insteadOf ssh://git@github.com/
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund --ignore-scripts
 COPY admin ./admin
@@ -13,6 +18,11 @@ RUN mkdir -p admin/assets && npm run build:css
 # 2. deps: production dependencies only.
 FROM ${NODE_IMAGE} AS deps
 WORKDIR /app
+# Baileys pulls libsignal from GitHub (research W1): git, CA certificates and an SSH-to-HTTPS rewrite, in the build
+# stages only. The runtime stage never gets git.
+RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates \
+ && rm -rf /var/lib/apt/lists/* \
+ && git config --global url."https://github.com/".insteadOf ssh://git@github.com/
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund --ignore-scripts
 

@@ -7,6 +7,7 @@ Decisions behind [plan.md](plan.md). Feature 001's decisions (R1 to R17 in `spec
 - **Decision**: `@whiskeysockets/baileys` **6.7.24** and `pino` **8.21.0** (silent logger only), pinned exactly in `package-lock.json`.
 - **Rationale**: it's the version parking-permit runs on this server today, so the copied `connection.js`, `sentCache.js` and adapter code are known to work with it, including the `senderPn`/`participantPn` fields used for `@lid` senders. `qrcode` is already a dependency.
 - **Build impact**: Baileys pulls `libsignal` from GitHub (`git+ssh://…libsignal-node.git#bcea72d…`). `node:22-bookworm-slim` has no `git`, so the Dockerfile's `deps` stage installs `git` and `ca-certificates`, and rewrites GitHub SSH URLs to HTTPS (`git config --global url."https://github.com/".insteadOf ssh://git@github.com/`) for that stage only. The runtime stage stays slim. `--ignore-scripts` is kept: none of the needed packages require an install script.
+- **Pinning `libsignal`** (found in implement, T001): Baileys 6.7.24 names `libsignal` by an unpinned GitHub URL, so a fresh lock takes the newest commit (`64345d0`, v6.0.1 on 2026-12-08). `bot/package.json` `overrides` pins it to `bcea72d` (v6.0.0), the commit parking-permit runs on this server.
 - **Alternatives rejected**: Baileys 7.x (a different LID model, untested on this server); `whatsapp-web.js` (needs Chromium, about 300 MB more); borrowing whatsabot's `node_modules` like parking-permit's `deps.js` (constitution IX forbids `require` from other apps, and this server has internet).
 
 ## W2. Connection lifecycle
@@ -126,6 +127,7 @@ When a cap is hit the oldest entry is evicted. That can only give a sender one e
 - **Decision**: copy the `COMMAND` pattern from `approvalListener.js`: `APPROVE <ref> [ROLE]` and `REJECT <ref> [reason]`, case-insensitive, WhatsApp bold allowed, the ref also accepted as just the number (`APPROVE 42`). Quote-reply approvals are **not** supported in this feature: the summary tells approvers to type the ref, which keeps one path and one set of tests.
 - A message in the admin group that isn't a command is ignored silently (counted only). A command from a non-approver gets no reply and one `auth_denied` (FR-029).
 - Replies to approvers are limited to: confirmation, ref not found, role not accepted (with "give it on the dashboard"), already decided (FR-030).
+- **Amended 2026-12-08 (Min, during rollout): decisions by reply.** An approver may also reply to the bot's summary with `APPROVE [ROLE]` or `REJECT [reason]`. The ref comes from the summary's WhatsApp message id, stored when it was posted (`registrations.group_msg_id`, migration 005), never from the quoted text, so a look-alike summary posted by someone else can't redirect a decision. A typed ref that differs from the replied-to summary is refused ("You replied to … but typed …"); a reply to any other message without a typed ref gets "Reply to a request summary, or type the ref". Both refusals write a `denied` record. Typing the ref still works.
 
 ## W16. Role rules
 
@@ -154,6 +156,7 @@ When a cap is hit the oldest entry is evicted. That can only give a sender one e
 ## W20. Container memory
 
 - **Decision**: raise `mem_limit` for `alphabot` from 256 MB to 512 MB in `docker-compose.yml`. A Baileys socket with its signal store typically uses 100 to 200 MB on top of the feature 001 app. Applying it is part of the [OPERATOR] deploy.
+- **Measured (Min, 2026-12-08)**: 83.5 MiB in total while connected, shortly after linking with a handful of registrations (`docker stats`). The 512 MB limit stays for headroom (group metadata, signal sessions growing with contacts, feature 003); revisit after a few weeks of real use.
 
 ## W21. Testing approach
 

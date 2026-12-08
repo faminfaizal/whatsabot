@@ -56,3 +56,92 @@ test('FR-023: sign-in events carry the caller\'s IP, every record has a ref, and
   assert.ok(!JSON.stringify(env.records).includes('+6012'), 'the submitted text is not recorded');
   assert.equal(steps.reduce((n, s) => n + s.records.length, 0), env.records.length, 'no record outside a step');
 });
+
+// T009 (feature 002; data-model.md "Audit events added by this feature"; research W11). `why` is allowed only with
+// result `denied`, and only with these values; `not_allowed` is the dashboard's writer refusal (FR-042a, T021).
+const { EVENTS } = require('../../lib/audit');
+const NA = ['not_allowed'];
+const FEATURE_002 = {
+  join_requested: [['user'], ['ok'], true, ['lang'], null],
+  user_approved: [['approver', 'admin'], ['ok', 'denied', 'error'], true, ['via', 'role', 'user'],
+    ['not_found', 'role_refused', 'already_decided', 'not_allowed']],
+  user_rejected: [['approver', 'admin'], ['ok', 'denied', 'error'], true, ['via'], ['not_found', 'already_decided', 'not_allowed']],
+  registration_expired: [['system'], ['ok'], true, [], null],
+  user_suspended: [['admin'], ['ok', 'denied'], true, [], NA],
+  user_reactivated: [['admin'], ['ok', 'denied'], true, [], NA],
+  user_revoked: [['admin'], ['ok', 'denied'], true, [], NA],
+  user_expiry_changed: [['admin'], ['ok', 'denied'], true, ['from', 'to'], NA],
+  role_changed: [['admin'], ['ok', 'denied'], true, ['change', 'from', 'to'], NA],
+  user_lang_changed: [['user'], ['ok'], true, ['from', 'to'], null],
+  wa_link_started: [['admin'], ['ok', 'denied'], true, [], NA],
+  wa_linked: [['admin', 'system'], ['ok'], true, [], null],
+  wa_unlinked: [['admin', 'system'], ['ok', 'denied'], true, ['reason'], NA],
+  setting_changed: [['admin'], ['ok', 'denied'], true, ['from', 'to', 'approvers_cleared'], NA],
+  auth_denied: [['user', 'approver'], ['denied'], true, [], ['unresolved', 'not_approver']],
+  msg_summary: [['system'], ['ok'], false, ['kind', 'count', 'since'], null],
+  registrations_purged: [['system'], ['ok'], false, ['count'], null],
+  users_purged: [['system'], ['ok'], false, ['count'], null],
+  outcomes_dropped: [['system'], ['ok'], false, ['count'], null],
+};
+
+test('feature 002: the 19 new events have exactly the rules in data-model.md', () => {
+  assert.equal(Object.keys(FEATURE_002).length, 19);
+  assert.ok(EVENTS.wa_link_started, 'wa_link_started is present');
+  for (const [event, [actors, results, target, detail, why]] of Object.entries(FEATURE_002)) {
+    const r = EVENTS[event];
+    assert.ok(r, `${event} is in EVENTS`);
+    assert.deepEqual([...r.actors].sort(), [...actors].sort(), `${event} actors`);
+    assert.deepEqual([...r.results].sort(), [...results].sort(), `${event} results`);
+    assert.equal(r.target, target, `${event} target rule`);
+    assert.deepEqual([...r.detail].sort(), [...detail].sort(), `${event} detail keys`);
+    assert.deepEqual(r.why ? [...r.why].sort() : null, why ? [...why].sort() : null, `${event} why values`);
+  }
+});
+
+// T003 (feature 003; data-model.md "Audit events added by this feature"; research T7). Same shape as above. `why` is kept
+// on `denied` records, and on `error` too for a delivery (the reason it failed).
+const { applyPolicy } = require('../../lib/audit');
+const FEATURE_003 = {
+  team_changed: [['admin'], ['ok', 'denied'], true, ['change', 'members'], NA],
+  user_teams_changed: [['admin'], ['ok', 'denied'], true, ['added', 'removed'], NA],
+  team_message_sent: [['admin'], ['ok', 'denied'], true, ['teams', 'recipients', 'skipped'],
+    ['not_allowed', 'too_long', 'too_many', 'daily_limit', 'no_recipients']],
+  team_message_cancelled: [['admin'], ['ok', 'denied'], true, ['sent', 'waiting'], ['not_allowed', 'not_running']],
+  team_message_ended: [['system'], ['ok'], true, ['status', 'sent', 'failed', 'skipped'], null],
+  team_message_delivered: [['system'], ['ok', 'error', 'denied'], true, ['send'],
+    ['send_failed', 'interrupted', 'expired', 'no_access', 'opted_out']],
+  team_opt_changed: [['user'], ['ok'], true, ['change'], null],
+  team_sends_purged: [['system'], ['ok'], false, ['count'], null],
+};
+
+test('feature 003: the 8 new events have exactly the rules in data-model.md', () => {
+  assert.equal(Object.keys(FEATURE_003).length, 8);
+  for (const [event, [actors, results, target, detail, why]] of Object.entries(FEATURE_003)) {
+    const r = EVENTS[event];
+    assert.ok(r, `${event} is in EVENTS`);
+    assert.deepEqual([...r.actors].sort(), [...actors].sort(), `${event} actors`);
+    assert.deepEqual([...r.results].sort(), [...results].sort(), `${event} results`);
+    assert.equal(r.target, target, `${event} target rule`);
+    assert.deepEqual([...r.detail].sort(), [...detail].sort(), `${event} detail keys`);
+    assert.deepEqual(r.why ? [...r.why].sort() : null, why ? [...why].sort() : null, `${event} why values`);
+  }
+});
+
+test('feature 003: why is kept on denied, and on error only for a delivery; other keys and values are dropped', () => {
+  const rec = (event, actor_type, result, detail, target = 'TS-1') => ({ request_id: 'A-AAAAAA', actor_type, actor_id: 'x', event, target, result, detail });
+  const drops = [];
+  const run = (...args) => applyPolicy(rec(...args), (event, key) => drops.push([event, key])).detail;
+
+  assert.deepEqual(run('team_message_sent', 'admin', 'denied', { why: 'daily_limit', teams: 'T-1,T-2' }), { why: 'daily_limit', teams: 'T-1,T-2' });
+  assert.deepEqual(run('team_message_delivered', 'system', 'error', { send: 'TS-1', why: 'interrupted' }, 'U-3'), { send: 'TS-1', why: 'interrupted' });
+  assert.deepEqual(run('team_message_delivered', 'system', 'denied', { send: 'TS-1', why: 'opted_out' }, 'U-3'), { send: 'TS-1', why: 'opted_out' });
+  assert.deepEqual(drops, []);
+
+  assert.equal(run('team_message_delivered', 'system', 'ok', { send: 'TS-1', why: 'no_access' }, 'U-3').send, 'TS-1');
+  assert.equal(run('team_message_sent', 'admin', 'ok', { recipients: 3, why: 'too_many' }).why, undefined, 'why is not kept on ok');
+  assert.equal(run('team_message_sent', 'admin', 'denied', { why: 'because' }), null, 'an unlisted why value is dropped');
+  assert.equal(run('team_changed', 'admin', 'ok', { change: 'renamed', name: 'NOC North' }, 'T-1').name, undefined, 'no team name');
+  assert.deepEqual(drops.map(d => d[1]), ['why', 'why', 'why', 'name']);
+  assert.throws(() => applyPolicy(rec('team_message_ended', 'admin', 'ok', null)), /actor_type/);
+  assert.throws(() => applyPolicy(rec('team_sends_purged', 'system', 'ok', { count: 1 }, 'TS-1')), /no target/);
+});

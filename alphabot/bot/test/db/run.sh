@@ -7,7 +7,8 @@
 #   sudo docker network create / network rm   of its own network
 #   sudo docker run -d --rm mysql:9.3           its own server (no published port), and docker stop of it
 #   sudo docker run --rm -i mysql:9.3 mysql     a client container, to wait for readiness and apply test SQL
-#   sudo docker run --rm node:22-bookworm-slim  npm ci, test/db/prepare.js (migrate), then npm run test:db
+#   sudo docker run --rm node:22-bookworm-slim  apt-get git (Baileys' libsignal is on GitHub), npm ci,
+#                                               test/db/prepare.js (migrate), then npm run test:db
 # No docker exec, docker cp or docker network ls. Nothing outside alphabot/ is mounted. Credentials are random
 # per run, passed with -e, and never written to disk or to a .env file.
 set -euo pipefail
@@ -74,12 +75,15 @@ sed -e "s/__STEP0_CLIENT_HOST__/'%'/g" -e "s/__APP_PASSWORD__/'$APP_PW'/g" -e "s
   "$ALPHABOT/deploy/mysql-setup.sql" | myclient
 echo "ok: setup applied"
 
+# Inside the node container: git and the GitHub SSH-to-HTTPS rewrite, then npm ci (feature 002 research W1).
+NPM_CI='apt-get update -qq && apt-get install -y -qq git >/dev/null && git config --global url."https://github.com/".insteadOf ssh://git@github.com/ && npm ci --no-audit --no-fund --ignore-scripts >/dev/null'
+
 # Migrate first, so the purge procedure exists, then grant EXECUTE on it (deploy/mysql-grant-purge.sql, T067).
 NODE_RUN=(sudo docker run --rm --network "$NET"
   -v "$ALPHABOT/bot":/app -v alphabot_test_modules:/app/node_modules -w /app
   -e TEST_DB_HOST="$DBC" -e TEST_DB_ROOT_PASSWORD="$ROOT_PW"
   -e TEST_DB_APP_PASSWORD="$APP_PW" -e TEST_DB_MIGRATE_PASSWORD="$MIG_PW" "$IMG_NODE")
-"${NODE_RUN[@]}" sh -c 'npm ci --no-audit --no-fund --ignore-scripts >/dev/null && node test/db/prepare.js'
+"${NODE_RUN[@]}" sh -c "$NPM_CI && node test/db/prepare.js"
 if myclient < "$ALPHABOT/deploy/mysql-grant-purge.sql" >/dev/null 2>&1; then
   echo "FAIL: the unfilled mysql-grant-purge.sql ran" >&2; exit 1
 fi
@@ -92,7 +96,7 @@ sudo docker run --rm --network "$NET" \
   -v "$ALPHABOT/bot":/app -v alphabot_test_modules:/app/node_modules -w /app \
   -e TEST_DB_HOST="$DBC" -e TEST_DB_ROOT_PASSWORD="$ROOT_PW" \
   -e TEST_DB_APP_PASSWORD="$APP_PW" -e TEST_DB_MIGRATE_PASSWORD="$MIG_PW" \
-  "$IMG_NODE" sh -c 'npm ci --no-audit --no-fund --ignore-scripts >/dev/null && npm run --silent test:db'
+  "$IMG_NODE" sh -c "$NPM_CI && npm run --silent test:db"
 rc=$?
 set -e
 exit "$rc"

@@ -6,7 +6,7 @@ A WhatsApp bot that lets approved staff query the network APIs (OLT/ONT, AGG, Me
 
 Admins approve sign-ups and watch an activity and audit dashboard.
 
-**Status: feature 001 (`specs/001-admin-foundation/`) is built and tested; the [OPERATOR] rollout is pending. Everything after it (WhatsApp, registration, commands) is planned.**
+**Status: feature 001 (`specs/001-admin-foundation/`) is live (T089 checked by Min 2026-12-08). Feature 002 (`specs/002-whatsapp-registration/`: WhatsApp link, registration, approvals, users, roles, settings) is built (T001-T060); next are Min's final test runs (T061-T062), then the [OPERATOR] rollout (T063-T064: migrate 004, deploy, QR link, quickstart §4). Feature 003 (`specs/003-teams-messaging/`: teams, membership, team messages) is built (T001-T034, 2026-12-08); next are Min's test runs (T035-T036), then the [OPERATOR] rollout (T037-T038: build, migrate 006, deploy, quickstart §3). Feature 002's open checks (T064 steps 7-8, T067) are on hold. Commands (feature 004) and monitoring (feature 005) are planned.**
 - The rules are in the constitution, `.specify/memory/constitution.md`. The agreed design is in `docs/PLAN.md`.
 - Update `PLAN.md` when a decision changes. Changing a decision that the constitution fixes needs an amendment: a written rationale, the user's approval and a version bump.
 - Fill in the Commands section below as modules land.
@@ -80,6 +80,7 @@ All are FastAPI and all are **unauthenticated**. Each spec is at `http://10.49.3
 - **MySQL:**
   - prepared statements only (`execute`), with `multipleStatements: false` (only `migrate.js` may run committed migration files with `query()`; constitution VII)
   - timestamps as `DATETIME(3)` in UTC
+  - the app connection has no default database: qualify every table (`alphabot.…`) and never use `DELETE alias FROM … JOIN` (it fails with `ER_NO_DB_ERROR`); use a subquery
   - schema changes go in new numbered files in `migrations/`; never edit an applied one
 - **Admin API:**
   - session cookie (HttpOnly, SameSite=Strict), plus `X-Requested-With` and a same-origin `Origin` on writes
@@ -116,18 +117,22 @@ git -c safe.directory=/home/amin/whatapps/whatsabot -c core.fileMode=false statu
 sudo docker compose up -d --build alphabot      # [OPERATOR] build + start
 sudo docker compose run --rm alphabot-migrate   # [OPERATOR] apply migrations (profile `tools`, .env.alphabot-migrate)
 sudo docker logs --tail 100 -f alphabot         # logs (sudo: ask first)
-# unit tests in node:22 (host Node is v12); packages go in a named volume, not the repo folder
+# unit tests in node:22 (host Node is v12); packages go in a named volume, not the repo folder.
+# git + the HTTPS rewrite: Baileys pulls libsignal from GitHub (feature 002 research W1)
 sudo docker run --rm -v "$PWD/alphabot/bot":/app -v alphabot_test_modules:/app/node_modules -w /app \
-  node:22-bookworm-slim sh -c 'npm ci --no-audit --no-fund --ignore-scripts && npm test'
+  node:22-bookworm-slim sh -c 'apt-get update -qq && apt-get install -y -qq git >/dev/null && git config --global url."https://github.com/".insteadOf ssh://git@github.com/ && npm ci --no-audit --no-fund --ignore-scripts && npm test'
 ```
 ```sh
 cd /home/amin/whatapps/whatsabot/alphabot
 bot/test/db/run.sh        # DB tests: run WITHOUT sudo; it issues only the sudo docker commands constitution I allows
+                          # (executable since 2026-12-08; `bash bot/test/db/run.sh` also works)
 ```
 DB tests run against a throwaway `mysql:9.3` (private network, no published port, random per-run credentials), never the shared server. `run.sh` first proves the setup script's placeholder guard, applies the setup, then runs `npm run test:db` (migrations run inside the tests) and removes its container and network.
 - `run.sh` also migrates first (`test/db/prepare.js`) and applies `deploy/mysql-grant-purge.sql` (checking that its unfilled placeholder guard refuses), then runs the DB tests.
 - Operator commands inside the running container [OPERATOR]: `sudo docker compose exec alphabot node cli.js verify-audit`, and `... node cli.js recover-owner --username <u> --reset 2fa|password` (needs a terminal). See `docs/runbook-recovery.md`.
 - `npm test` runs `test/unit/*.test.js`; `npm run test:db` runs `test/db/*.test.js` one file at a time. Node 22 doesn't expand a bare folder passed to `node --test`.
+- Feature 003 tests: `teams-us1` to `teams-us4` (functional, through HTTP and `waHarness`, which now also carries the in-memory team store `h.teams`; `test/helpers/teamsApp.js` adds the admin routes, three signed-in people and `addUser`), `teamSender.test.js` (no duplicate delivery, restart, 24 h stop, redact), `test/helpers/teamsFlow.js` (every flow with planted values, for the audit-content and leak-scan tests), and DB tests `teams-schema`, `teams-limit` (the daily-limit race) and `teams-retention`. The agent can't run them: Min does.
+- Feature 002 tests: one functional test per story (`test/unit/us1-link` … `us6-settings`) on the fake Baileys module (`test/fixtures/fakeBaileys.js`) and `test/helpers/waHarness.js` (a linked service with fake clock, timers and stores). `npm ci` needs `git` (Baileys pulls `libsignal` from GitHub; `package.json` `overrides` pins it to `bcea72d`).
 - **Docker from the agent session:** `amin`'s sudo needs a password and `amin` isn't in the `docker` group, so the agent can't run any container itself. Min runs the two test commands above and pastes the summary. (Options discussed 2026-11-20: keep that, a narrow passwordless sudoers wrapper, or the docker group, which is root-equivalent; undecided.)
 
 ## Phase 2 notes

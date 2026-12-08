@@ -75,3 +75,9 @@ test('missing or weak bootstrap settings refuse to start and never echo the valu
     }, JSON.stringify(Object.keys(env)));
   }
 });
+
+test('feature 002: WA_AUTH_DIR defaults to /data/auth, may be overridden, and must be absolute and two levels deep', () => {
+  assert.deepEqual(loadConfig(BASE).wa, { authDir: '/data/auth', authRoot: '/data' });
+  assert.deepEqual(loadConfig({ ...BASE, WA_AUTH_DIR: '/tmp/test-x/auth' }).wa, { authDir: '/tmp/test-x/auth', authRoot: '/tmp/test-x' });
+  for (const bad of ['relative/auth', '/', '/data']) refused({ ...BASE, WA_AUTH_DIR: bad }, 'WA_AUTH_DIR');
+});

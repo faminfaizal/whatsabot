@@ -2,15 +2,22 @@
 import { get, post } from './api.js';
 import { byId, showError } from './dom.js';
 import { initAdmins } from './admins.js';
+import { initWhatsapp } from './whatsapp.js';
+import { initRegistrations } from './registrations.js';
+import { initUsers } from './users.js';
+import { initTeams } from './teams.js';
+import { initRoles } from './roles.js';
+import { initSettings } from './settings.js';
 
 const alert = byId('alert');
 
 // WAI-ARIA tabs pattern: Left/Right move between tabs (wrapping), Home/End jump to the ends; the selected tab is
 // the only one in the tab order. Selecting a tab shows its panel and hides the others.
+// Hidden tabs (a section this role can't open) are skipped.
 function setupTabs(list) {
-  const tabs = [...list.querySelectorAll('[role="tab"]')];
+  const all = [...list.querySelectorAll('[role="tab"]')];
   const select = tab => {
-    for (const t of tabs) {
+    for (const t of all) {
       const on = t === tab;
       t.setAttribute('aria-selected', on ? 'true' : 'false');
       t.tabIndex = on ? 0 : -1;
@@ -19,6 +26,7 @@ function setupTabs(list) {
     tab.focus();
   };
   list.addEventListener('keydown', event => {
+    const tabs = all.filter(t => !t.hidden);
     const i = tabs.indexOf(document.activeElement);
     if (i < 0) return;
     let next = null;
@@ -30,7 +38,7 @@ function setupTabs(list) {
     event.preventDefault();
     select(next);
   });
-  for (const t of tabs) t.addEventListener('click', () => select(t));
+  for (const t of all) t.addEventListener('click', () => select(t));
 }
 
 async function init() {
@@ -46,7 +54,8 @@ async function init() {
   byId('username').textContent = me.data.username;
   byId('role').textContent = me.data.role;
   byId('who').hidden = false;
-  await initAdmins(me.data, alert);
+  await Promise.all([initAdmins(me.data, alert), initWhatsapp(me.data, alert), initRegistrations(me.data, alert),
+    initUsers(me.data, alert), initTeams(me.data, alert), initRoles(me.data, alert), initSettings(me.data, alert)]);
 }
 
 // Sign out: the server ends the session even if its audit write fails, so go back to sign-in either way.

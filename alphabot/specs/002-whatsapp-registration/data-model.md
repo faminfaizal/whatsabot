@@ -12,6 +12,7 @@ Same conventions as feature 001: every timestamp is `DATETIME(3)` in UTC, every 
 | `registrations.notify_state` | **durable** (new) | FR-024: the outcome message must reach the registrant after a restart or an unlink; in memory it would be lost or sent twice |
 | Approvers (`alphabot.approvers`) | **durable** (new table, part of "settings") | Losing them silently disables group approvals; they are settings in all but shape (a list) |
 | Settings rows `admin_group_jid`, `registration_expiry_hours`, `default_role_id` | **durable** | Settings are already durable |
+| `registrations.group_msg_id` | **durable** (new, migration 005) | Decisions by reply must work for the whole life of a request (up to 30 days) across restarts; in memory it would be lost on the first restart |
 | `users.last_seen_at` | **durable** (new) | FR-035 needs it across restarts for the 90-day idle flag; written in batches (W18) |
 | WhatsApp login (`/data/auth`) | files in the `alphabot_data` volume | Constitution IV: the login stays as files, not in MySQL |
 | Connection status, current QR, pairing admin | ephemeral (memory) | Rebuilt on connect; a QR lives about a minute |
@@ -97,6 +98,7 @@ Expiry is not a state: an `ACTIVE` user whose `access_expires_at` has passed has
 | `user_id` | `INT UNSIGNED` NULL | Set on approval |
 | `notify_state` | `ENUM('pending','sent','dropped')` NULL | NULL while pending; `pending` once decided or expired (W5) |
 | `group_posted_at` | `DATETIME(3)` NULL | When the summary reached the admin group; NULL means not yet posted |
+| `group_msg_id` | `VARCHAR(64)` NULL, indexed | The summary's WhatsApp message id (migration 005, Min 2026-12-08), so an approver can decide by replying to it |
 
 Indexes: `(status, expires_at)` for the sweep, `(notify_state, decided_at)`, `(status, decided_at)` for the purge, `staff_id`.
 
@@ -154,5 +156,9 @@ Rules added to `audit.js` `EVENTS` (W11). Actor and target formats: `U-<id>`, `A
 | `msg_summary` | system | ok | none | `kind`, `count`, `since` |
 | `registrations_purged` / `users_purged` | system | ok | none | `count` |
 | `outcomes_dropped` | system | ok | none | `count` (one record per notify sweep that marked at least one registration `dropped`) |
+
+`why` on `denied` records (decided in implement, T012): `detail.why` is kept only when the result is `denied` and only with the values the event allows. `user_approved`, `user_rejected` and `auth_denied` use the values above; every other event with a `denied` result accepts `why: not_allowed`, which the dashboard's `writer` check writes when it refuses an auditor (FR-042a, T021).
+
+Role and user refusals (decided in implement, T042/T043): a role change refused by the FR-037 rules writes `role_changed` `denied` with the `change` it tried (`disabled`, `deleted`, `default`); a user state change the current state doesn't allow (e.g. suspending a suspended user) writes that event `denied` with no detail. A description edit writes `role_changed` with `change: described`; `grantable` carries `to: on|off`.
 
 `LANG EN/BM` changes the user's record, so constitution V v1.1.0's message exception does not cover it: it writes `user_lang_changed`. A `LANG` that names the language already set changes nothing and is only counted.

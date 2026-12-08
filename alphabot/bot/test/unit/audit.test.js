@@ -136,3 +136,59 @@ test('T050: a detail key outside the event\'s allow-list is dropped and logged b
   assert.match(cap.lines[2], /WARN audit: dropped detail key replaced_session on admin_login$/);
   assert.deepEqual(findLeaks(cap.text() + JSON.stringify(db.rows)), []);
 });
+
+// ---- T009: feature 002 rules (data-model.md "Audit events added by this feature") ----
+const { applyPolicy } = require('../../lib/audit');
+
+const W = { request_id: 'W-7KQ2MX' };
+const drops = () => { const d = []; return { d, on: (event, key) => d.push(`${event}.${key}`) }; };
+
+test('feature 002: a detail key not in the event\'s list is dropped', () => {
+  const { d, on } = drops();
+  const out = applyPolicy({ ...W, actor_type: 'user', actor_id: 'RG-0001', event: 'join_requested', target: 'RG-0001',
+    result: 'ok', detail: { lang: 'ms', phone: '60123456789', name: 'Siti' } }, on);
+  assert.deepEqual(out.detail, { lang: 'ms' });
+  assert.deepEqual(d, ['join_requested.phone', 'join_requested.name']);
+});
+
+test('feature 002: actor "-" is accepted for auth_denied, by user or approver', async () => {
+  const audit = createAudit();
+  const db = fakeDb();
+  const tx = db.tx('a');
+  for (const actor_type of ['user', 'approver']) {
+    await audit.append(tx, { ...W, actor_type, actor_id: '-', event: 'auth_denied', result: 'denied',
+      detail: { why: actor_type === 'user' ? 'unresolved' : 'not_approver' } });
+  }
+  await tx.end();
+  assert.deepEqual(db.rows.map(r => [r.actor_type, r.actor_id, r.target, r.detail]), [
+    ['user', '-', null, '{"why":"unresolved"}'],
+    ['approver', '-', null, '{"why":"not_approver"}'],
+  ]);
+  await assert.rejects(audit.append(db.tx('b'), { ...W, actor_type: 'admin', actor_id: '-', event: 'auth_denied', result: 'denied' }), TypeError);
+  await assert.rejects(audit.append(db.tx('b'), { ...W, actor_type: 'user', actor_id: '-', event: 'auth_denied', result: 'ok' }), TypeError);
+});
+
+test('feature 002: user_approved and user_rejected keep `why` only with result denied, and only known values', () => {
+  const base = { ...W, actor_type: 'approver', actor_id: 'AP-1', target: 'RG-0001' };
+  for (const event of ['user_approved', 'user_rejected']) {
+    const { d, on } = drops();
+    const denied = applyPolicy({ ...base, event, result: 'denied', detail: { via: 'group', why: 'already_decided' } }, on);
+    assert.deepEqual(denied.detail, { via: 'group', why: 'already_decided' });
+    const ok = applyPolicy({ ...base, event, result: 'ok', detail: { via: 'group', why: 'already_decided' } }, on);
+    assert.deepEqual(ok.detail, { via: 'group' }, `${event}: why is dropped on ok`);
+    const odd = applyPolicy({ ...base, event, result: 'denied', detail: { via: 'group', why: 'because Siti said so' } }, on);
+    assert.deepEqual(odd.detail, { via: 'group' }, `${event}: an unknown why value is dropped`);
+    assert.deepEqual(d, [`${event}.why`, `${event}.why`]);
+  }
+  const { on } = drops();
+  assert.deepEqual(applyPolicy({ ...base, event: 'user_approved', result: 'denied', detail: { why: 'role_refused' } }, on).detail,
+    { why: 'role_refused' });
+  assert.equal(applyPolicy({ ...base, event: 'user_rejected', result: 'denied', detail: { why: 'role_refused' } }, on).detail,
+    null, 'role_refused is not a reject reason');
+});
+
+test('feature 002: msg_summary and the purge events take no target', () => {
+  for (const event of ['msg_summary', 'registrations_purged', 'users_purged', 'outcomes_dropped']) {
+    assert.throws(() => applyPolicy({ ...W, actor_type: 'system', actor_id: 'system', event, result: 'ok', target: 'x' }), TypeError);
+  }
+});

@@ -11,7 +11,7 @@ Every step here is **[OPERATOR]**: Min runs it on the server. The agent prepares
 ## Deploy order
 
 1. Pull the code, then `sudo docker compose build alphabot`. The image now installs Baileys; the `deps` stage needs internet for GitHub (research W1).
-2. `sudo docker compose run --rm alphabot-migrate` → `applied 004_registration`, `ok`. Migrations 001 to 003 are already applied and are skipped.
+2. `sudo docker compose run --rm alphabot-migrate` → `applied 004_registration`, `applied 005_group_msg_id`, `ok`. Migrations 001 to 003 are already applied and are skipped (and 004, if it was applied before decisions by reply were added).
 3. `sudo docker compose up -d alphabot`. The container's memory limit rises to 512 MB (research W20).
 4. `curl -s http://10.49.39.144:8061/healthz` → `{"status":"ok"}`.
 

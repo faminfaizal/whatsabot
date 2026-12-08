@@ -4,31 +4,29 @@ Rules: [`CLAUDE.md`](CLAUDE.md) and the constitution, [`.specify/memory/constitu
 
 ## Handoff
 
-*Updated: 2026-12-08* · repo: `/home/amin/whatapps/whatsabot` · branch: `main` (2 uncommitted: this README and `docs/PLAN.md`, plus untracked `.claude/`; 27 unpushed)
-*Spec Kit:* `specs/002-whatsapp-registration/` · phase: implement (not started) · tasks: 0/64, next `T001`
+*Updated: 2026-12-08* · repo: `/home/amin/whatapps/whatsabot` · branch: `main` (98 uncommitted paths, 29 unpushed)
+*Spec Kit:* `specs/003-teams-messaging/` · phase: implement, built and deployed · tasks: 37/38, next `T038`. Feature 002: 65/67 on hold (open T064 steps 7-8, T067).
 
-**Start with:** `/speckit-implement` on `specs/002-whatsapp-registration/`, beginning with T001: add `@whiskeysockets/baileys` 6.7.24 and `pino` 8.21.0 (exact) to `bot/package.json`, then give Min the lock-regeneration docker command in T001 (it installs `git` for the GitHub `libsignal` dependency) and wait for his paste before any test run.
+**Start with:** ask Min to rebuild and redeploy `alphabot` (the retention fix below is not on the server yet), then for the rest of T038: step 2 recipient results, step 5 (auditor view), step 6 (`verify-audit`, clean logs). Tick T038 when all pass.
 
 **Verify first:**
-- `$G log --oneline -1` -> expect `431577c docs(alphabot): 002 second analyze fixes ...` or later
-- `grep -c '^- \[ \]' specs/002-whatsapp-registration/tasks.md` -> expect `64`
-- `cat .specify/feature.json` -> expect `specs/002-whatsapp-registration`
+- `grep -c '^- \[ \]' specs/003-teams-messaging/tasks.md` -> `1` (T038)
+- Min runs unit tests (command in CLAUDE.md, with `git`) -> `# tests 300`, `# fail 0`; `bot/test/db/run.sh` (no sudo) -> `# tests 53`, `# fail 0`
 
-- **State:** feature 001 complete and live (Min verified T089 on 2026-12-08). Feature 002 has spec, clarify (9 Q&A), plan, research W1 to W21, data model, 3 contracts, quickstart and 64 tasks; `/speckit-analyze` run twice, last result 0 critical and 0 high, the remaining findings fixed in `431577c`. Volume `/data` ownership fixed (1000:1000, Min 2026-12-08).
-- **Not verified:** no 002 code exists yet. The new test command (with `git`) has never run; T001 is its first use.
-- **In progress:** nothing mid-edit.
-- **Waiting on:** Min: back up `BOT_SECRET` (not confirmed yet); push `main` (27 commits, needs his go-ahead); agent docker-access decision (still undecided). MySQL admin: nothing (`amin_ro` dropped, `BOT_ADMIN_PASSWORD` blanked, Min 2026-12-08).
-- **Next:** T002 to T005 (Dockerfile `git` stage, test commands, compose 512m, `fakeBaileys`), then Foundational T006 to T022 test-first, then US1 (T023 to T029). MVP = US1 + US2 + US3; Min runs the tests after each story.
-- **Read only if needed:** `specs/002-whatsapp-registration/research.md` (W1 build, W2 connection, W9 decisions, W11 audit ids); `data-model.md` "Audit events added by this feature" (19 events); `../parking-permit/parkpermit/{connection,sentCache,baileysAdapter,approvalListener,intake}.js` to copy from (never `require`).
+- **State:** feature 003 built (T001-T034). Verified by Min 2026-12-08: unit 300/300, DB 53/53 after the retention fix. Deployed: build, migrate `006_teams`, up, healthz OK; server checks 1, 3, 4 passed (teams and members, STOP/START, reply during a send).
+- **Not verified:** T038 step 2 (two `outbox: a WhatsApp send failed` warnings exactly 60 s apart, probably a feature 002 outcome message retried by the sweep, not a team delivery; check Recipients on the send and `docker logs` lines `team send|team delivery|outbox|outcome`), step 5 (skipped), step 6 (not reported). Tailwind build of the new Teams classes looked fine on the server (page renders).
+- **In progress:** nothing mid-edit. Uncommitted: all of features 002 and 003.
+- **Waiting on:** Min: redeploy `sudo docker compose build alphabot && sudo docker compose up -d alphabot` (no migration); T038 results above; feature 002's T064/T067 checks (on hold by Min); commit and push (98 paths; push needs Min's credentials). MySQL admin: nothing.
+- **Next:** after T038, feature 004 (command gateway, `/speckit-specify`), then 005 monitoring. Optional: commit message `feat(alphabot): teams and team messages (feature 003)`.
+- **Read only if needed:** `specs/003-teams-messaging/plan.md` "As built" (deviations); `bot/lib/wa/teamSender.js` (delivery loop); `bot/test/helpers/teamsApp.js` and `teamsFlow.js` (test setup).
 - **Facts:**
-  - Constitution amended to **v1.1.0** (Min approved 2026-12-08): messages that change nothing are counted in memory and written as one daily `msg_summary` per kind; everything that changes state, and every refused attempt, still writes its own record.
-  - 002 decisions: approvers picked from the admin group's member list (number + LID stored); suspended `JOIN` gets the stranger reply; strangers audited by registration ref, or actor `-`; owners and admins link/unlink; group grants only "group-grantable" roles; auditors can't open Registrations/Users; group summary masks the number; stranger reply English only.
-  - New audit events include `wa_link_started`, `outcomes_dropped`; WhatsApp status `refused` on a `forbidden` close. Request refs `W-` for WhatsApp work.
-  - Git has no identity on this server: commit with `-c user.name=faminfaizal -c user.email=<Min's email>` per command; never edit the global config.
-  - Server `10.49.39.144`, admin page `:8061`, container `alphabot`, volume `whatsabot_alphabot_data` (`/data/mysql-ca.pem`, `/data/auth` for the WhatsApp login). Env files `.env.alphabot`, `.env.alphabot-migrate` (repo root, gitignored).
+  - Migration `006_teams`: tables `teams`, `user_teams`, `team_sends`, `team_send_teams`, `team_deliveries`, settings row `team_send_guard`. Applied migrations 001-006. Next: 007.
+  - Limits fixed in code: 1,000 chars, 300 recipients, 10 sends per Malaysia day (00:00 UTC+8). Retention: deliveries 90 days, sends 365 days after they end.
+  - Decisions: preview is a read (writer-read, not audited); team header is English for all; a send's stuck `sending` delivery is settled by the 24 h expiry or a restart (`interrupted`, never resent).
+  - Server `10.49.39.144`, admin page `:8061`, container `alphabot`. Env files `.env.alphabot`, `.env.alphabot-migrate`.
 - **Gotchas:**
-  - The agent can't run docker or sudo; host Node is v12, so `npm install` for the lock must run in Min's `node:22` container.
-  - `npm ci` now needs `git` and the GitHub SSH-to-HTTPS rewrite (Baileys pulls `libsignal` from GitHub).
-  - `audit_log.actor_id` is `NOT NULL` and the table is never altered: "no actor" is the marker `-`.
-  - A failed migrate login counts against `alphabot_migrate`: don't loop.
-  - `parking-permit/` and whatsabot app changes (`0e6f4b6`) are on local `main` too; pushing publishes them.
+  - Agent can't run docker or sudo; host Node is v12. Syntax-check only; Min runs tests. Host-Node checks of files with `?.`/`??` need a rewriting copy.
+  - The app MySQL connection has no default database: never use `DELETE alias FROM ... JOIN` (caused `ER_NO_DB_ERROR`); qualify names and use subqueries.
+  - `sender.stop()` does not wait; call `flows.idle()` after `wa.stop()`, or a parked delivery hangs shutdown and tests.
+  - A container restart signs every admin out; TOTP codes are single-use.
+  - Root `docker-compose.yml` (alphabot `mem_limit` 512m) is uncommitted, outside `alphabot/`. Non-AlphaBot commits on local `main`: `0e6f4b6`, `5e62570`; pushing publishes them.

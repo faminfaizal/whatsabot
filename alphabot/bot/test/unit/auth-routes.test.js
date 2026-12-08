@@ -20,13 +20,14 @@ const BOOT = { BOT_ADMIN_USER: 'owner', BOT_ADMIN_PASSWORD: PLANTED.password };
 const NEW_PW = 'Owners-Own-Pass-0002';
 const SIGN_IN_FAILED = 'Sign-in failed. Check your details and try again.';
 
-async function setup() {
+async function setup({ withLockout = false } = {}) {
   const clock = fakeClock();
   const env = createFakeEnv();
   const sessions = createSessionStore({ now: clock.now });
   const cap = captureLog();
+  const lockout = withLockout ? require('../../lib/lockout').createLockout({ now: clock.now }) : null;
   const auth = createAuthService({ store: env.store, audit: env.audit, transaction: env.transaction, sessions,
-    secretBox: createSecretBox('s'.repeat(40)), log: cap.log, now: clock.now });
+    secretBox: createSecretBox('s'.repeat(40)), log: cap.log, now: clock.now, lockout });
   await auth.bootstrapIfEmpty(BOOT, 'A-BOOT01');
   const responses = [];
   const app = createApp({ config: { adminOrigin: ORIGIN }, log: cap.log, adminDir: __dirname }, a => {
@@ -328,7 +329,7 @@ test('a DB failure gives 503 with a ref and no internal detail', async () => {
 
     const l = await login(ctx, { username: 'owner', password: NEW_PW, code: '000000' });
     assert.equal(l.status, 503);
-    assert.equal(l.json.error, SIGN_IN_FAILED);
+    assert.equal(l.json.error, 'The service is unavailable. Try again shortly.', 'amended FR-008: an outage is named');
     assert.ok(isRef(l.json.ref));
     assert.deepEqual(setCookies(l), []);
 
@@ -358,5 +359,42 @@ test('no planted secret, token or hash in any response body or log line across t
       assert.ok(!bodies.includes(t), 'no token or token hash in a body');
       assert.ok(!ctx.cap.text().includes(t), 'no token or token hash in a log line');
     }
+  } finally { await close(ctx.server); }
+});
+
+
+// Amended FR-008 (Min, 2026-12-08): the page names only a lockout and an outage; every other refusal keeps the generic
+// message, and its reason goes to stdout with the ref (never the username).
+test('amended FR-008: each refused sign-in logs its reason with the ref; the page names only a lockout', async () => {
+  const ctx = await setup({ withLockout: true });
+  try {
+    const f = await signInFirstTime(ctx);
+    ctx.clock.advance(31_000);
+    const code = codeNow(f.secret, ctx.clock);
+    assert.equal((await login(ctx, { username: 'owner', password: NEW_PW, code })).status, 200);
+    const line = ref => ctx.cap.lines.find(l => l.includes(`ref=${ref}`)) || '';
+
+    const cases = [
+      [{ username: 'owner', password: 'Wrong-Password-0003', code }, 'sign-in refused: wrong password'],
+      [{ username: 'nobody', password: NEW_PW, code }, 'sign-in refused: unknown username'],
+      [{ username: 'owner', password: NEW_PW, code: '000000' }, 'sign-in refused: missing or wrong authenticator code'],
+      [{ username: 'owner', password: NEW_PW, code }, 'sign-in refused: authenticator code already used'],
+    ];
+    for (const [body, expected] of cases) {
+      const r = await login(ctx, body);
+      assert.equal(r.status, 401, expected);
+      assert.equal(r.json.error, SIGN_IN_FAILED, 'the page stays generic');
+      assert.ok(line(r.json.ref).includes(expected), `logged: ${expected}`);
+      assert.ok(!line(r.json.ref).includes('nobody') && !line(r.json.ref).includes('owner'), 'no username in the line');
+    }
+
+    // The 5th failure from this IP starts the lockout; the next attempt, even with the right details, is named.
+    assert.equal((await login(ctx, { username: 'owner', password: 'Wrong-Password-0003' })).status, 401);
+    ctx.clock.advance(31_000);
+    const locked = await login(ctx, { username: 'owner', password: NEW_PW, code: codeNow(f.secret, ctx.clock) });
+    assert.equal(locked.status, 429);
+    assert.equal(locked.json.error, 'Too many attempts. Wait 15 minutes, then try again.');
+    assert.match(line(locked.json.ref), /sign-in refused: locked out/);
+    assert.deepEqual(findLeaks(ctx.cap.text()), []);
   } finally { await close(ctx.server); }
 });

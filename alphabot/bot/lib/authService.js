@@ -13,6 +13,20 @@ const { newRef } = require('./requestRef');
 
 const AUTH_FAILED = Object.freeze({ ok: false, code: 'auth_failed' });
 const UNAVAILABLE = Object.freeze({ ok: false, code: 'unavailable' });
+// Amended FR-008 (Min, 2026-12-08): a lockout is named on the page (it reveals nothing about the account); every other
+// refusal stays generic there, and its reason goes to stdout with the request ref for the operator.
+const LOCKED = Object.freeze({ ok: false, code: 'locked' });
+
+// Operator-facing reasons for refused sign-ins (stdout only, with the ref).
+const WHY = Object.freeze({
+  user: 'unknown username',
+  password: 'wrong password',
+  disabled: 'account disabled',
+  otpExpired: 'one-time password expired (the owner sets a new one)',
+  code: 'missing or wrong authenticator code (check the phone\'s clock)',
+  reused: 'authenticator code already used (wait for the next code)',
+  current: 'wrong current password',
+});
 
 function createAuthService({ store, audit, transaction, sessions, secretBox, log, reader = null, now = Date.now, lockout = null }) {
   const date = () => new Date(now());
@@ -33,7 +47,9 @@ function createAuthService({ store, audit, transaction, sessions, secretBox, log
 
   // One failed sign-in: counted for the lockout, then audited. The attempt that starts a lockout also writes one
   // admin_lockout record per locked scope (FR-017a), in the same transaction as its admin_login_failed.
-  async function recordFailure({ admin, reason, ip, ref, username }) {
+  // `why` is the operator-facing reason for the stdout line (finer than the audit `reason`; never the username).
+  async function recordFailure({ admin, reason, ip, ref, username, why = reason }) {
+    log.warn(`sign-in refused: ${why}`, ref);
     const started = lockout ? lockout.recordFailure(ip, admin ? admin.username : username) : [];
     const actor = admin ? admin.username : 'unknown';
     try {
@@ -78,23 +94,26 @@ function createAuthService({ store, audit, transaction, sessions, secretBox, log
         client_ip: ip || null, result: 'ok', detail: { replaced_session: replaced } });
       return store.findById(tx, admin.id);
     });
-    if (!fresh) return recordFailure({ admin, reason: 'code_reused', ip, ref, username });   // lost a race for the same code (FR-007)
+    if (!fresh) return recordFailure({ admin, reason: 'code_reused', ip, ref, username, why: WHY.reused });   // lost a race for the same code (FR-007)
     const { token } = sessions.create({ adminId: fresh.id, username: fresh.username, sessionVersion: fresh.session_version });
     return { ok: true, next: 'done', sessionToken: token, replaced };
   }
 
   async function login({ username, password, code, ip, ref }) {
     // Lockout first, before any password work: a locked IP or username is refused and only counted (SC-010).
-    if (lockout && lockout.check(ip, username)) return AUTH_FAILED;
+    if (lockout && lockout.check(ip, username)) {
+      log.warn('sign-in refused: locked out after 5 failures in 15 min (by IP or username); wait 15 min', ref);
+      return LOCKED;
+    }
     try {
       const uname = passwords.normalizeUsername(username);
       const admin = uname ? await store.findByUsername(reader, uname) : null;
       const passOk = admin ? await passwords.verify(password, admin.password_hash) : await passwords.verifyDummy(password);
-      if (!admin || !passOk) return recordFailure({ admin, reason: 'credentials', ip, ref, username });
-      if (admin.status !== 'active') return recordFailure({ admin, reason: 'disabled', ip, ref, username });
+      if (!admin || !passOk) return recordFailure({ admin, reason: 'credentials', ip, ref, username, why: admin ? WHY.password : WHY.user });
+      if (admin.status !== 'active') return recordFailure({ admin, reason: 'disabled', ip, ref, username, why: WHY.disabled });
       const t = now();
       if (admin.must_change_password && admin.otp_expires_at && admin.otp_expires_at.getTime() <= t) {
-        return recordFailure({ admin, reason: 'otp_expired', ip, ref, username });
+        return recordFailure({ admin, reason: 'otp_expired', ip, ref, username, why: WHY.otpExpired });
       }
 
       if (!admin.totp_secret_enc) {
@@ -106,13 +125,14 @@ function createAuthService({ store, audit, transaction, sessions, secretBox, log
       const step = totp.match(secret, code, t, admin.totp_last_step);
       if (step === null) {
         const reused = totp.match(secret, code, t, null) !== null;
-        return recordFailure({ admin, reason: reused ? 'code_reused' : 'credentials', ip, ref, username });
+        return recordFailure({ admin, reason: reused ? 'code_reused' : 'credentials', ip, ref, username,
+          why: reused ? WHY.reused : WHY.code });
       }
 
       if (admin.must_change_password) {
         // The code is checked and used up now; the session comes after the new password (contracts: next change_password).
         const consumed = await transaction(tx => store.consumeTotpStep(tx, admin.id, step));
-        if (!consumed) return recordFailure({ admin, reason: 'code_reused', ip, ref, username });
+        if (!consumed) return recordFailure({ admin, reason: 'code_reused', ip, ref, username, why: WHY.reused });
         return { ok: true, next: 'change_password',
           pendingToken: sessions.createPending({ adminId: admin.id, username: admin.username, step: 'change_password', codeVerified: true }) };
       }
@@ -204,7 +224,7 @@ function createAuthService({ store, audit, transaction, sessions, secretBox, log
       if (!admin || admin.status !== 'active') return AUTH_FAILED;
       if (lockout && lockout.check(ip, admin.username)) return AUTH_FAILED;
       if (!(await passwords.verify(currentPassword, admin.password_hash))) {
-        return recordFailure({ admin, reason: 'credentials', ip, ref, username: admin.username });   // counts towards the lockout
+        return recordFailure({ admin, reason: 'credentials', ip, ref, username: admin.username, why: WHY.current });   // counts towards the lockout
       }
       const invalid = await checkNewPassword(admin, newPassword);
       if (invalid) return invalid;

@@ -64,6 +64,22 @@ Build steps 2 and 3 of PLAN.md on top of feature 001:
 
 **Gate result**: PASS. The one deviation from the earlier constitution (no per-message audit record) was settled by the v1.1.0 amendment before planning, so it needs no Complexity Tracking entry.
 
+### As built (re-checked 2026-12-08, T060)
+
+Every row above still holds against the code. Differences from the design, none of which breaks a principle:
+
+- **`detail.why` on refusals** (V): kept only on `denied` records and only with each event's listed values. Every event a dashboard write can produce accepts `why: not_allowed` for the `writer` refusal (data-model.md note). Role-rule refusals record the `change` tried; user state conflicts record the event `denied`.
+- **Bookkeeping that writes no audit record** (V): saving a newly seen LID on a user (FR-009), marking an outcome `sent` and a summary posted. None is a person's action or a change of access; each follows from WhatsApp metadata or a send already covered by the decision's record.
+- **Two more bounded in-memory maps** (IV): `registrationService`'s recently-sent ids (cap 2,000, 10 min; stops overlapping sweeps sending twice) and `groupMembers`' picker keys (cap 2,000, 1 h). Both fail closed on restart (a sweep may resend once; a stale key must be listed again).
+- **Dashboard decisions are confirmed in the admin group** (FR-030 read as "each decision"), not only group ones.
+- **`GET /api/roles`** was added with US3 (the approve picker) instead of US4.
+- **Decisions by reply** (Min, 2026-12-08, during rollout; amends W15): migration 005 adds `registrations.group_msg_id` (durable: a request lives up to 30 days); `approvals.js` takes the ref from the replied-to summary. Tests: `us2-reply-approve.test.js`, `registration-schema.test.js` (migration 005).
+- **Retention** also deletes a purged user's old approved registrations, which hold the same personal details (FR-039a).
+- **Build**: `package.json` `overrides` pins `libsignal` to `bcea72d` (a fresh lock took the newer `64345d0`); `WA_AUTH_DIR` (optional) sets the login folder; `bot/test/db/run.sh` is now executable.
+- **Test-first** (VIII): every test task was written before its code, but the agent can't run Node 22 or Docker here, so the first run of each was Min's, after the code existed. All suites pass in node:22 (unit 270 at US6; DB 41), with the polish tests (T054-T058) still to run.
+- **Not yet verified on a real image or phone**: the Dockerfile's `git` stages were never built; linking a real phone, group approval on real WhatsApp, Baileys' real `participant` fields for LID-only members, and memory under 512 MB are [OPERATOR] checks (T063-T064, quickstart §4).
+- **Log lines and the leak scan** (VII): every new stdout line is asserted clean in `leak-scan.test.js` (connection, reconnect, link, unlink, send failure, sweeps, retention, handler errors) with a planted number, name, staff ID, reason and QR.
+
 ### State classification (constitution IV)
 
 Full detail and caps: [data-model.md](data-model.md).

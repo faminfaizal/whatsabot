@@ -70,7 +70,7 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
-    mem_limit: 256m
+    mem_limit: 512m                               # Baileys (WhatsApp socket + signal store) adds 100-200 MB (feature 002 W20)
     cpus: 1.0
     pids_limit: 128
 

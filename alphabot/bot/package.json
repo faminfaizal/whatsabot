@@ -14,11 +14,16 @@
     "build:css": "tailwindcss -i admin/src/app.css -o admin/assets/app.css --minify"
   },
   "dependencies": {
+    "@whiskeysockets/baileys": "6.7.24",
     "express": "4.22.3",
     "mysql2": "3.24.6",
+    "pino": "8.21.0",
     "qrcode": "1.5.4"
   },
   "devDependencies": {
     "@tailwindcss/cli": "4.3.4"
+  },
+  "overrides": {
+    "libsignal": "git+https://github.com/whiskeysockets/libsignal-node.git#bcea72df9ec34d9d9140ab30619cf479c7c144c7"
   }
 }

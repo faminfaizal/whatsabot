@@ -87,10 +87,84 @@ test('FR-024: every detail key is in the events table, and the policy dropped no
     assert.ok(rule, `unknown event ${rec.event}`);
     assert.ok(rule.actors.includes(rec.actor_type), `${rec.event} actor_type ${rec.actor_type}`);
     assert.ok(rule.results.includes(rec.result), `${rec.event} result ${rec.result}`);
-    for (const key of Object.keys(rec.detail || {})) assert.ok(rule.detail.includes(key), `${rec.event}.detail.${key}`);
+    for (const key of Object.keys(rec.detail || {})) {
+      const allowed = rule.detail.includes(key) || (key === 'why' && rule.why && rule.whyOn.includes(rec.result));
+      assert.ok(allowed, `${rec.event}.detail.${key}`);
+    }
   }
   const reasons = env.records.filter(r => r.event === 'admin_login_failed').map(r => r.detail.reason);
   assert.deepEqual(reasons, ['credentials', 'credentials', 'code_reused']);
   for (const r of reasons) assert.ok(['credentials', 'code_reused', 'otp_expired', 'disabled'].includes(r));
 });
 
+
+// ---- T056 (feature 002; SC-007, FR-040): the US2, US4 and US5 flows with planted personal details. No audit record
+// may contain a name, staff ID, department, reason or full number. ----
+test('feature 002: audit records carry ids and refs only, never personal details', async t => {
+  const { waHarness } = require('../helpers/waHarness');
+  const { createRoleService } = require('../../lib/roleService');
+  const P = { name: 'Planted Person Aishah', staffId: 'PLT-90210', department: 'Planted Dept Kualiti', reason: 'Planted reason 5150' };
+  const NUMBERS = ['60123456789', '60198765432', '60199998888'];
+  const form = (staffId = P.staffId) => ['DAFTAR', `Nama: ${P.name}`, `No. Staf: ${staffId}`, `Jabatan: ${P.department}`, `Sebab: ${P.reason}`].join('\n');
+
+  const h = await waHarness(t, { approvers: [{ phone: NUMBERS[2], displayName: P.name }] });
+  const admin = { username: 'siti', ref: 'A-AAAAAA' };
+  // US2: register, approve in the group, register again and reject with a reason, a non-approver's command.
+  await h.dm(NUMBERS[0], form());
+  await h.group(NUMBERS[2], 'APPROVE 1');
+  await h.dm(NUMBERS[1], form('PLT-2'));
+  await h.group(NUMBERS[2], `REJECT 2 ${P.reason} ${P.name}`);
+  await h.group('60100001111', 'APPROVE 2');
+  // US4: LANG, role and state changes, expiry.
+  await h.dm(NUMBERS[0], 'LANG EN');
+  const u = await h.store.getUserByPhone(null, NUMBERS[0]);
+  const roles = createRoleService({ store: h.store, audit: h.env.audit, transaction: h.transaction, now: h.clock.now, log: h.cap.log });
+  const created = await roles.create(admin, { name: 'NOC', description: P.reason });
+  await h.flows.users.changeRole(admin, u.id, created.id);
+  await h.flows.users.setExpiry(admin, u.id, new Date(h.clock.now() + 86_400_000));
+  await h.flows.users.suspend(admin, u.id);
+  await h.flows.users.revoke(admin, u.id);
+  // US5: an unresolvable sender, a stranger, and the daily summary.
+  await h.dm('201111111111111@lid', `I am ${NUMBERS[0]}`);
+  await h.dm('60155556666', `hello ${P.name}`);
+  await h.flows.stop();
+
+  const events = new Set(h.env.records.map(r => r.event));
+  for (const e of ['join_requested', 'user_approved', 'user_rejected', 'auth_denied', 'user_lang_changed', 'role_changed',
+    'user_expiry_changed', 'user_suspended', 'user_revoked', 'msg_summary']) assert.ok(events.has(e), `${e} was written`);
+  const text = JSON.stringify(h.env.records);
+  for (const v of [...Object.values(P), ...NUMBERS, 'Aishah', 'Kualiti']) assert.ok(!text.includes(v), `an audit record contains ${v}`);
+  assert.deepEqual(findLeaks(text), []);
+  assert.deepEqual(h.env.dropped, []);
+});
+
+
+// ---- T031 (feature 003; FR-027, SC-006): every team flow with planted names, staff IDs, numbers and message text. No audit
+// record may hold any of them; every record follows its event's rule, including `why` on a failed delivery. ----
+test('feature 003: audit records carry ids and counts only, never a team name, a member or the message text', async t => {
+  const { driveTeams, P } = require('../helpers/teamsFlow');
+  const { h } = await driveTeams(t);
+
+  const events = new Set(h.env.records.map(r => r.event));
+  for (const e of ['team_changed', 'user_teams_changed', 'team_message_sent', 'team_message_cancelled', 'team_message_ended',
+    'team_message_delivered', 'team_opt_changed', 'team_sends_purged']) assert.ok(events.has(e), `${e} was written`);
+
+  const text = JSON.stringify(h.env.records);
+  for (const v of [...Object.values(P), 'Planted', 'Zebra', 'Otter', 'Aishah', 'Bilal', '8841']) assert.ok(!text.includes(v), `an audit record contains ${v}`);
+  assert.deepEqual(findLeaks(text), []);
+  assert.deepEqual(h.env.dropped, [], 'the policy dropped no detail key');
+
+  for (const rec of h.env.records.filter(r => /^(team|user_teams)/.test(r.event))) {
+    const rule = EVENTS[rec.event];
+    assert.ok(rule.actors.includes(rec.actor_type), `${rec.event} actor ${rec.actor_type}`);
+    assert.ok(rule.results.includes(rec.result), `${rec.event} result ${rec.result}`);
+    if (rec.target) assert.match(rec.target, /^(T|U|TS)-\d+$/, `${rec.event} target is an id`);
+    for (const [key, value] of Object.entries(rec.detail || {})) {
+      assert.ok(rule.detail.includes(key) || (key === 'why' && rule.whyOn.includes(rec.result) && rule.why.includes(value)), `${rec.event}.detail.${key}`);
+      assert.match(String(value), /^[A-Za-z0-9_,-]*$/, `${rec.event}.detail.${key} is ids, counts or a code`);
+    }
+  }
+  // One record per delivery outcome (constitution V): every delivery that ended has one.
+  const delivered = h.events('team_message_delivered');
+  assert.ok(delivered.some(r => r.result === 'ok') && delivered.some(r => r.result === 'denied') && delivered.some(r => r.result === 'error'));
+});

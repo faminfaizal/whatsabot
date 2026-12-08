@@ -1,6 +1,7 @@
 // JSON calls to the admin API (contracts/admin-api.md). Every request carries X-Requested-With: alphabot; the
 // browser adds the same-origin Origin header on writes (FR-016). Tokens live in HttpOnly cookies, never here.
-// Result: { ok: true, status, data } or { ok: false, status, error, ref } (ref is null when there was no reply).
+// Result: { ok: true, status, data } or { ok: false, status, error, ref, data } (ref is null when there was no reply;
+// data is the parsed error body, e.g. a 409's stored outcome).
 
 const NETWORK_ERROR = 'Can\'t reach the server. Check your connection and try again.';
 const GENERIC_ERROR = 'Something went wrong. Try again.';
@@ -15,7 +16,7 @@ export async function api(method, path, body) {
   try {
     res = await fetch(path, init);
   } catch {
-    return { ok: false, status: 0, error: NETWORK_ERROR, ref: null };
+    return { ok: false, status: 0, error: NETWORK_ERROR, ref: null, data: null };
   }
   let data = null;
   if (res.status !== 204) {
@@ -24,7 +25,7 @@ export async function api(method, path, body) {
   if (res.ok) return { ok: true, status: res.status, data };
   const error = data && typeof data.error === 'string' ? data.error : GENERIC_ERROR;
   const ref = data && typeof data.ref === 'string' ? data.ref : null;
-  return { ok: false, status: res.status, error, ref };
+  return { ok: false, status: res.status, error, ref, data };
 }
 
 export const get = path => api('GET', path);

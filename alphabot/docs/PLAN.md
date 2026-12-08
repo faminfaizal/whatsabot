@@ -170,6 +170,11 @@ The phase 2 MCP server gets no DB account. It reads the catalog and writes audit
   - Agreed with Min 2026-12-08 (spec 002 clarify): owners and admins link and unlink WhatsApp; the group can give only roles marked "can be granted from the group" (others on the dashboard); auditors can't open Registrations or Users; the group summary shows a masked number; the reply to unknown numbers is English only.
 - **User states:** `ACTIVE`, `SUSPENDED`, `REVOKED`. Optional access-expiry date (for contractors). The dashboard flags users idle for more than 90 days.
 - Users pick their language with `LANG EN` / `LANG BM`, which defaults to the language of their `JOIN`.
+- **As built (feature 002, 2026-12-08):**
+  - Identity (`lib/wa/identity.js`): phone JID, then `senderPn` / `participantPn`, then a stored LID (`users.lid` for direct chats, `approvers.lid` in the admin group). An unresolvable sender gets no reply and one `auth_denied` (actor `-`) per 24 h. A LID seen with a user's number is saved on the user.
+  - Approvers (`approvers` table, US6) are picked on the Settings tab from the group's members merged with numbers learned from that group's messages (24 h, in memory). Matching is by number, then LID. Changing the admin group deletes every approver in the same transaction.
+  - Group `APPROVE`/`REJECT` (`lib/wa/approvals.js`) accept the ref as `RG-0042`, `rg42` or `42`, or come as a WhatsApp reply to the bot's summary with no ref (agreed with Min 2026-12-08: the ref is taken from the summary's stored message id, `registrations.group_msg_id`, migration 005). Dashboard decisions are also confirmed in the group with one line (FR-030).
+  - A repeated `LANG` naming the language already set gets no reply, only a count.
 
 ### 2. Roles and command catalog
 - `roles` plus `role_commands`. `MENU` / `BANTUAN` lists only the commands the user's role allows, with examples.
@@ -218,6 +223,7 @@ The phase 2 MCP server gets no DB account. It reads the catalog and writes audit
   - admins: `admin_login` / `admin_login_failed`, `admin_lockout` / `admin_lockout_ended`, `2fa_enrolled`, `2fa_reset`, `password_changed`, `password_reset`, `admin_added`, `admin_role_changed`, `admin_disabled`, `admin_enabled`, `admin_logout`, `admin_session_revoked` (feature 001), plus `setting_changed`, `command_changed`, `role_changed` (staff roles), `wa_linked` / `unlinked`, `audit_exported`, `audit_verified`
   - system: `owner_bootstrapped`, `audit_purged` (the purge anchor, written on every run)
 - API response bodies are not stored, only their size and SHA-256. Registration PII stays in `alphabot.registrations` and `users`, not in the audit text.
+- **As built (feature 002):** 19 events added to `audit.js` `EVENTS`: `join_requested`, `user_approved`, `user_rejected`, `registration_expired`, `user_suspended`, `user_reactivated`, `user_revoked`, `user_expiry_changed`, `role_changed`, `user_lang_changed`, `wa_link_started`, `wa_linked`, `wa_unlinked`, `setting_changed`, `auth_denied`, `msg_summary`, `registrations_purged`, `users_purged`, `outcomes_dropped`. `detail.why` is kept only on `denied` records and only with each event's allowed values (`not_allowed` for any dashboard write refused to an auditor). Actors: `U-<id>`, `RG-<n>`, `AP-<id>`, admin username, `system`, or `-`. Details: specs/002 data-model.md "Audit events added by this feature".
 - Append-only privileges, hash chain and the retention procedure are as described under MySQL design.
 
 ### 6. Admin auth (`adminAuth.js`): named admins + 2FA
@@ -232,6 +238,7 @@ The phase 2 MCP server gets no DB account. It reads the catalog and writes audit
 - Sessions are kept in memory, storing only a hash of the token, so a restart logs every admin out. Each session is an HttpOnly, SameSite=Strict cookie with a 30 min idle and 8 h absolute timeout, revocable from the dashboard.
   - Every mutating request needs an `X-Requested-With` header and a same-origin `Origin`.
   - Login lockout applies per IP and per username (5 failures in 15 min), counted in memory.
+- **Sign-in failure messages (agreed with Min 2026-12-08, amends feature 001 FR-008):** the page names only a lockout (429) and a database outage (503); wrong username, password or code, a reused code, an expired one-time password and a disabled account keep the one generic message. Every refusal logs `sign-in refused: <reason> ref=A-…` to stdout (no username), so `docker logs alphabot | grep <ref>` gives the cause.
 
 ### 7. Dashboard (`admin/`: JAMStack, plain JS, Tailwind CSS, CSP `default-src 'self'`)
 - **JAMStack:** pre-built static files, served by the bot from the same origin as its JSON admin API. The same origin is needed for the SameSite=Strict cookie and the `Origin` checks. All data comes through that API, and data is never templated into HTML on the server.
@@ -241,6 +248,7 @@ The phase 2 MCP server gets no DB account. It reads the catalog and writes audit
   - class names are complete literal strings, never concatenated, so the content scanner finds them
 - No inline `<script>` and no inline `style` attributes. Untrusted data is rendered with `textContent`, never `innerHTML`.
 - Keyboard navigable, with visible focus and WCAG 2.1 AA contrast.
+- **Dark theme (Min, 2026-12-08):** slate background and cards, light text, blue accent; one palette in `admin/src/app.css` and `admin/js/palette.js`, every pair checked for AA by `contrast.test.js`. `color-scheme: dark` for native controls.
 
 Tabs:
 - **Overview:** WhatsApp status and link/unlink, today's totals, requests/hour over 24 h, top commands, error rate, denied attempts, upstream and MySQL health. Charts are drawn as inline SVG with no CDN.
@@ -253,6 +261,10 @@ Tabs:
 - **Admins:** add, disable, reset 2FA.
 - **Settings:** admin group, approvers, default role, limits, upstreams, retention.
 
+As built after feature 002 (2026-12-08): **Admins**, **WhatsApp** (status, link/unlink, QR as SVG for owners and admins, polled every 3 s while open), **Registrations** and **Users** (owners and admins only; auditors never get these tabs and the server refuses them), **Roles** (everyone reads; owners and admins change), **Settings** (admin group, approvers, default role, expiry period; auditors see approver numbers masked). The Overview, Activity, Audit and Commands tabs come with features 004 and 005.
+
+As built after feature 003 (2026-12-08, awaiting Min's test runs and rollout): a **Teams** tab for every role (names with member counts and the send history with text and counts; owners and admins also create, rename and delete teams, send to teams and see each send's recipients). The **Users** tab gains a Teams column (stopped teams marked), a team filter and a Teams action. A send is previewed (recipients, skips, time), confirmed, polled every 3 s while running, and can be stopped.
+
 ### 8. Deployment
 - The `alphabot` service in the root `docker-compose.yml` (build context `./alphabot/bot`):
   - `restart: unless-stopped`, port `${BIND_IP:-10.49.39.144}:8061:5200`, `env_file: .env.alphabot` (chmod 600), volume `alphabot_data:/data` (WhatsApp login + MySQL CA file)
@@ -262,9 +274,15 @@ Tabs:
   - a multi-stage Dockerfile: a build stage runs the pinned Tailwind CLI, and the runtime image gets only the compiled stylesheet
 - The container reaches MySQL at `10.49.39.144:3306` and the upstream APIs at `10.49.39.144:55xx`.
 - `.env.alphabot`: `BOT_ADMIN_USER`, `BOT_ADMIN_PASSWORD` (bootstrap only), `BOT_SECRET` (32+ random bytes), `DB_HOST`, `DB_PORT`, `DB_USER=alphabot_app`, `DB_PASSWORD`, `DB_CA_FILE`. `ADMIN_ORIGIN` (the exact origin the dashboard is served from, `http://${BIND_IP}:8061`) is set by `docker-compose.yml`, not the env file.
-- Migrations are `001_init`, `002_audit` and `003_purge` (the `purge_older_than` procedure). After the first migrate a MySQL admin runs `deploy/mysql-grant-purge.sql` to give the app account `EXECUTE` on that procedure (and nothing else on the audit log beyond `SELECT, INSERT`).
+- Migrations are `001_init`, `002_audit` and `003_purge` (the `purge_older_than` procedure), then `004` to `006` (registration, group message id, teams). After the first migrate a MySQL admin runs `deploy/mysql-grant-purge.sql` to give the app account `EXECUTE` on that procedure (and nothing else on the audit log beyond `SELECT, INSERT`).
 - `.env.alphabot-migrate`: the `alphabot_migrate` credentials, used only by the `alphabot-migrate` service. That service uses compose profile `tools` and the same image; it runs `node migrate.js` and exits.
 - Update the root `CLAUDE.md` and `DEPLOY.md` with the new service, port and env files.
+- **Feature 002 (2026-12-08):**
+  - `mem_limit` raised from 256m to 512m for the Baileys socket (research W20).
+  - Migration `004_registration` adds `roles` (seeded `STAFF`, the default), `users`, `registrations`, `approvers` and the settings rows `admin_group_jid`, `registration_expiry_hours`, `default_role_id`.
+  - The Dockerfile's `css` and `deps` stages install `git` and rewrite GitHub SSH URLs to HTTPS, because Baileys 6.7.24 pulls `libsignal` from GitHub; `package.json` `overrides` pins `libsignal` to `bcea72d` (the commit parking-permit runs). The runtime stage has no `git`.
+  - The WhatsApp login lives in `/data/auth` (optional `WA_AUTH_DIR`, absolute, at least two levels deep); it is deleted only inside its parent folder.
+  - Retention: rejected and expired registrations are deleted 30 days after the decision; revoked users' personal details (and their old approved registrations) 365 days after revocation, keeping the row and id. Both run in the daily purge, each writing one system record when it removed something.
 
 ---
 
@@ -304,11 +322,12 @@ Tabs:
 5. The Overview, Activity and Audit tabs, retention, hardening, docs (`CLAUDE.md`, `DEPLOY.md`), and the end-to-end check on the server. **That completes the MVP.**
 6. Phase 2: extract `core/`, add `mcp/`, run the Ollama benchmark, add the orchestrator and the AI audit fields, then run the evaluation sets.
 
-**MVP features for Spec Kit (agreed 2026-11-20).** The MVP (steps 0–5) is built as four features, each its own `specs/NNN-name/`:
+**MVP features for Spec Kit (agreed 2026-11-20; teams added as feature 3 on 2026-12-08).** The MVP (steps 0–5) is built as five features, each its own `specs/NNN-name/`:
 1. `admin-foundation` (steps 0–1): admin sign-in with two-factor codes, admin management, the audit log. Spec: `specs/001-admin-foundation/`.
 2. `whatsapp-registration` (steps 2–3): WhatsApp link and unlink, sender identity, unknown numbers, `JOIN`/`DAFTAR`, approvals, roles, users.
-3. `command-gateway` (step 4): the command catalog, the executor and denylist, rate limits, `MENU`, seed commands, the Commands tab.
-4. `monitoring-retention` (step 5): the Overview, Activity and Audit tabs, hardening, docs, and the on-server check.
+3. `teams-messaging` (added with Min 2026-12-08, ahead of the command gateway): teams on a Teams tab, team membership on the Users tab, and messages sent from the dashboard to one or more teams (300 recipients per send, 10 sends a day, opt-out per team with `STOP <team>`). Spec: `specs/003-teams-messaging/`. **Built 2026-12-08 (T001-T034), awaiting Min's test runs and rollout (T035-T038).** As built: migration `006_teams` (`teams`, `user_teams` with the opt-out, `team_sends`, `team_send_teams`, `team_deliveries`, and the `team_send_guard` settings row that serialises confirmations); 8 audit events (`team_changed`, `user_teams_changed`, `team_message_sent`, `team_message_cancelled`, `team_message_ended`, `team_message_delivered` per delivery outcome, `team_opt_changed`, `team_sends_purged`); a low-priority outbox lane so replies overtake team messages; at-most-once delivery (a delivery left `sending` by a restart is failed as `interrupted`, never resent); sends end `incomplete` after 24 h; limits 1,000 characters, 300 recipients, 10 sends per Malaysia day; deliveries purged 90 days and sends 365 days after they end.
+4. `command-gateway` (step 4): the command catalog, the executor and denylist, rate limits, `MENU`, seed commands, the Commands tab.
+5. `monitoring-retention` (step 5): the Overview, Activity and Audit tabs, hardening, docs, and the on-server check.
 
 Step 0 doesn't block feature 1: `mysql-setup.sql` ships with marked placeholders for the TLS settings and client host, an `[OPERATOR]` step fills them from the Step 0 results, and the script refuses to run until it is filled (agreed 2026-11-20).
 

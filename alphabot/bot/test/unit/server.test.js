@@ -90,3 +90,31 @@ test('T039: a failed audit write during bootstrap exits 1 and creates no owner',
   assert.equal(pool.ended, 1);
   assert.deepEqual(findLeaks(cap.text()), []);
 });
+
+// ---- T029 (feature 002): the WhatsApp service is built with the app and starts unlinked when no login exists ----
+test('T029: with no auth folder the WhatsApp service reports not_linked and opens no socket', async () => {
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const path = require('node:path');
+  const { createFakeBaileys } = require('../fixtures/fakeBaileys');
+  const { createFakeRegistrationStore } = require('../helpers/fakeRegistrationStore');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'alphabot-server-'));
+  const fake = createFakeEnv();
+  const fb = createFakeBaileys();
+  const cap = captureLog();
+  const pool = { end: async () => {} };
+  try {
+    const out = await main({ env: { ...ENV, ...BOOT, WA_AUTH_DIR: path.join(root, 'auth') }, log: cap.log, listen: false,
+      makePool: () => pool, store: fake.store, audit: fake.audit, makeTransaction: () => fake.transaction,
+      regStore: createFakeRegistrationStore(), baileys: fb, waLogger: {} });
+    assert.equal(out.code, 0);
+    out.wa.start();
+    await new Promise(r => setImmediate(r));
+    assert.equal(out.wa.status().status, 'not_linked');
+    assert.equal(fb.sockets.length, 0);
+    await out.wa.stop();
+    assert.deepEqual(findLeaks(cap.text()), []);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

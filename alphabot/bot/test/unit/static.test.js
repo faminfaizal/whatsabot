@@ -95,9 +95,50 @@ test('every page has an alert region, and every control shows a focus-visible ri
   }
 });
 
-test('the app shell has a tablist with only the Admins tab (FR-037)', () => {
+test('the app shell has a tablist with the Admins tab, then the feature 002 tabs and feature 003\'s Teams', () => {
   const html = read('app.html');
   assert.match(html, /role="tablist"/);
   const tabs = [...html.matchAll(/role="tab"[^>]*>([^<]*)</g)].map(m => m[1]);
-  assert.deepEqual(tabs, ['Admins']);
+  assert.deepEqual(tabs, ['Admins', 'WhatsApp', 'Registrations', 'Users', 'Teams', 'Roles', 'Settings']);
+});
+
+// ---- T057 (feature 002; FR-045a, FR-046, SC-009): the five new tabs are in the scanned files above, and the auditor
+// view never offers Registrations or Users: their tabs start hidden and their scripts return before any request. ----
+test('feature 002: Registrations and Users are hidden from auditors; every new tab has its script', () => {
+  const html = read('app.html');
+  for (const id of ['tab-registrations', 'tab-users']) {
+    assert.match(html, new RegExp(`<button id="${id}"[^>]*\\shidden[\\s>]`), `#${id} starts hidden`);
+  }
+  for (const id of ['tab-whatsapp', 'tab-roles', 'tab-settings']) {
+    assert.doesNotMatch(html, new RegExp(`<button id="${id}"[^>]*\\shidden[\\s>]`), `#${id} is shown to every role`);
+  }
+  for (const f of ['js/registrations.js', 'js/users.js']) {
+    assert.match(read(f), /if \(me\.role !== 'owner' && me\.role !== 'admin'\) return;/, `${f} does nothing for an auditor`);
+  }
+  const files = jsFiles();
+  for (const f of ['js/whatsapp.js', 'js/registrations.js', 'js/users.js', 'js/roles.js', 'js/settings.js']) {
+    assert.ok(files.includes(f), `${f} is covered by the CSP, sink and class-name checks above`);
+  }
+  for (const panel of ['panel-whatsapp', 'panel-registrations', 'panel-users', 'panel-roles', 'panel-settings']) {
+    assert.match(html, new RegExp(`<section id="${panel}" role="tabpanel"[^>]*tabindex="0"`), `#${panel} is keyboard reachable`);
+  }
+});
+
+// ---- T032 (feature 003; FR-003, FR-020, constitution VI): the Teams tab is shown to every role, but an auditor gets no
+// controls (the send form, the new-team button and the recipients column start hidden and the script keeps them so);
+// the new scripts are in the scanned files above. ----
+test('feature 003: Teams is shown to every role, its controls start hidden, and its scripts are scanned', () => {
+  const html = read('app.html');
+  assert.doesNotMatch(html, /<button id="tab-teams"[^>]*\shidden[\s>]/, '#tab-teams is shown to every role');
+  assert.match(html, /<section id="panel-teams" role="tabpanel"[^>]*tabindex="0"/, '#panel-teams is keyboard reachable');
+  assert.match(html, /<div id="send-box" hidden>/, 'the send form starts hidden');
+  assert.match(html, /<button id="team-new" type="button" hidden/, 'New team starts hidden');
+  for (const id of ['teams-col-actions', 'sends-col-actions']) assert.match(html, new RegExp(`<th id="${id}"[^>]*\\shidden[\\s>]`), `#${id} starts hidden`);
+  const js = read('js/teams.js');
+  assert.match(js, /canWrite = me\.role === 'owner' \|\| me\.role === 'admin'/, 'the controls follow the role');
+  assert.match(js, /byId\('send-box'\)\.hidden = !canWrite/);
+  assert.match(js, /if \(canWrite\) cells\.push/, 'the recipients column is built only for owners and admins');
+  const files = jsFiles();
+  for (const f of ['js/teams.js', 'js/teampicker.js']) assert.ok(files.includes(f), `${f} is covered by the CSP, sink and class-name checks above`);
+  assert.match(read('js/users.js'), /if \(me\.role !== 'owner' && me\.role !== 'admin'\) return;/, 'the Users tab (with its Teams column) is still owners and admins only');
 });

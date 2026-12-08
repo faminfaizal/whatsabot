@@ -99,6 +99,9 @@ const PENDING_MAX_AGE_S = 600;   // matches the pending flow's 10 min TTL in ses
 const SIGN_IN_FAILED = 'Sign-in failed. Check your details and try again.';
 const BAD_PASSWORD = 'Password doesn\'t meet the rules.';
 const COULDNT_SAVE = 'Couldn\'t save. Try again.';
+// Amended FR-008 (Min, 2026-12-08): the two sign-in refusals that reveal nothing about the account are named.
+const LOCKED_OUT = 'Too many attempts. Wait 15 minutes, then try again.';
+const SERVICE_DOWN = 'The service is unavailable. Try again shortly.';
 const QR_PATH = '/api/auth/enrol/qr.svg';
 
 // Plain HTTP on the LAN, so no Secure flag yet (research R7). Tokens only ever travel in these cookies.
@@ -146,7 +149,12 @@ function stringFields(body, required, optional = []) {
 // re-reads it, checks status and session_version, and updates lastSeenAt). Sets req.admin.
 // pending(step): the ab_pending cookie must belong to a flow at exactly that step. Sets req.pendingToken.
 // owner: after session; the role in the freshly read row must be owner.
-function authMiddleware({ auth, sessions, log }) {
+// writer(event, targetOf?) (feature 002; contracts/admin-api.md "Auth levels"; FR-042a, research W11): after session;
+// owners and admins pass. An auditor is refused 403, and the refusal is recorded first as the route's own event with
+// result denied and detail.why not_allowed (in its own transaction). targetOf(req) names the target, or null.
+// writerRead: after session, for GETs that only owners and admins may read (FR-045a). Refused reads are not audited.
+const WRITER_ROLES = new Set(['owner', 'admin']);
+function authMiddleware({ auth, sessions, log, audit = null, transaction = null }) {
   const session = wrap(async (req, res, next) => {
     const token = readCookie(req, SESSION_COOKIE);
     let found = null;
@@ -175,7 +183,26 @@ function authMiddleware({ auth, sessions, log }) {
     return next();
   };
 
-  return { session, pending, owner };
+  const isWriter = req => Boolean(req.admin) && WRITER_ROLES.has(req.admin.role);
+
+  const writer = (event, targetOf = () => null) => wrap(async (req, res, next) => {
+    if (isWriter(req)) return next();
+    if (req.admin && audit && transaction) {
+      try {
+        await transaction(tx => audit.append(tx, {
+          request_id: res.locals.ref, actor_type: 'admin', actor_id: req.admin.username, event,
+          target: targetOf(req) || null, result: 'denied', detail: { why: 'not_allowed' },
+        }));
+      } catch (err) {
+        log.error(`refusal not recorded (${err.code || err.name})`, res.locals.ref);
+      }
+    }
+    return fail(res, 403, 'Not allowed.');
+  });
+
+  const writerRead = (req, res, next) => (isWriter(req) ? next() : fail(res, 403, 'Not allowed.'));
+
+  return { session, pending, owner, writer, writerRead };
 }
 
 function registerAuthRoutes(app, { auth, mw }) {
@@ -193,6 +220,7 @@ function registerAuthRoutes(app, { auth, mw }) {
       return res.json({ next: out.next });
     }
     if (out.code === 'invalid_password') return fail(res, 400, BAD_PASSWORD);
+    if (out.code === 'locked') return fail(res, 429, LOCKED_OUT);
     if (out.code === 'unavailable') return fail(res, 503, unavailableText);
     return fail(res, 401, SIGN_IN_FAILED);
   }
@@ -201,7 +229,7 @@ function registerAuthRoutes(app, { auth, mw }) {
     const b = stringFields(req.body, ['username', 'password'], ['code']);
     if (!b) return invalid(res);
     const out = await auth.login({ ...b, ip: clientIp(req), ref: res.locals.ref });
-    return reply(res, out, SIGN_IN_FAILED);
+    return reply(res, out, SERVICE_DOWN);
   }));
 
   app.post('/api/auth/first-password', mw.pending('change_password'), wrap(async (req, res) => {
@@ -313,4 +341,480 @@ function registerAdminRoutes(app, { admins, mw, log }) {
   }
 }
 
-module.exports = { createApp, wrap, CSP, authMiddleware, registerAuthRoutes, registerAdminRoutes, readCookie };
+// ---- WhatsApp link (feature 002 T027; contracts/admin-api.md "WhatsApp link") ----
+// status: any session. link, unlink: writer (an auditor's attempt is audited as denied). qr.svg: writer-read (an
+// auditor is refused, not audited). The QR is never logged (FR-006); every /api response is no-store already.
+
+const SETTINGS_ERRORS = Object.freeze({
+  invalid: [400, 'Invalid request.'],
+  not_found: [404, 'Not found.'],
+  not_group: [409, 'Not a group the bot is in.'],
+  not_connected: [409, 'Not connected.'],
+  role_unavailable: [400, 'Role not available.'],
+  stale: [409, 'That member is not in the current admin group. Refresh the list.'],
+  hidden: [409, 'WhatsApp gives no number or ID for this member yet. Ask them to send any message in the group, then refresh.'],
+  taken: [409, 'Already an approver.'],
+  unavailable: [503, 'Service unavailable.'],
+});
+const settingsFail = (res, out) => {
+  const [status, text] = SETTINGS_ERRORS[out.code] || SETTINGS_ERRORS.unavailable;
+  return fail(res, status, text);
+};
+
+function registerWaRoutes(app, { wa, settings = null, mw, log }) {
+  const WA = () => 'wa';
+
+  app.get('/api/wa/status', mw.session, (req, res) => res.json(wa.status()));
+
+  app.post('/api/wa/link', mw.session, mw.writer('wa_link_started', WA), wrap(async (req, res) => {
+    const out = await wa.link(req.admin, res.locals.ref);
+    if (out.ok) return res.status(202).json({ status: out.status });
+    if (out.code === 'already') return fail(res, 409, 'Already linked.');
+    return fail(res, 503, 'Service unavailable.');
+  }));
+
+  app.get('/api/wa/qr.svg', mw.session, mw.writerRead, wrap(async (req, res) => {
+    let svg = null;
+    try {
+      svg = await wa.qrSvg();
+    } catch (err) {
+      log.error(`QR rendering failed (${(err && (err.code || err.name)) || 'unknown'})`, res.locals.ref);
+      return fail(res, 503, 'Service unavailable.');
+    }
+    if (!svg) return fail(res, 404, 'Not found.');
+    res.set('Cache-Control', 'no-store');
+    return res.type('image/svg+xml').send(svg);
+  }));
+
+  app.post('/api/wa/unlink', mw.session, mw.writer('wa_unlinked', WA), wrap(async (req, res) => {
+    if (!req.body || req.body.confirm !== 'UNLINK') return fail(res, 400, 'Invalid request.');
+    const out = await wa.unlink(req.admin, res.locals.ref);
+    if (out.ok) return res.json({ status: out.status });
+    return fail(res, 503, 'Service unavailable.');
+  }));
+
+  // US6 (T052): the groups the linked number is in, and one group's members for the approver picker. Writer-read:
+  // auditors are refused, not audited.
+  app.get('/api/wa/groups', mw.session, mw.writerRead, wrap(async (req, res) => {
+    let groups;
+    try {
+      groups = await wa.groups();
+    } catch (err) {
+      log.error(`group list failed (${(err && (err.code || err.name)) || 'unknown'})`, res.locals.ref);
+      return fail(res, 503, 'Service unavailable.');
+    }
+    if (!groups) return fail(res, 409, 'Not connected.');
+    return res.json({ groups });
+  }));
+
+  if (!settings) return;
+  app.get('/api/wa/groups/:jid/members', mw.session, mw.writerRead, wrap(async (req, res) => {
+    const out = await settings.members(req.params.jid);
+    if (!out.ok) return settingsFail(res, out);
+    return res.json({ members: out.members });
+  }));
+}
+
+// ---- Registration settings (feature 002 T052; contracts/admin-api.md "Registration settings") ----
+// Read: any signed-in admin (approver numbers masked for auditors, FR-045a). Changes: writer.
+
+function registerSettingsRoutes(app, { settings, mw, log }) {
+  const actor = (req, res) => ({ username: req.admin.username, ref: res.locals.ref });
+  const setting = req => {
+    const b = req.body && typeof req.body === 'object' ? req.body : {};
+    const keys = Object.keys(b).filter(k => ['adminGroupJid', 'defaultRoleId', 'expiryHours'].includes(k));
+    if (keys.length !== 1) return null;
+    return { adminGroupJid: 'admin_group_jid', defaultRoleId: 'default_role_id', expiryHours: 'registration_expiry_hours' }[keys[0]];
+  };
+
+  app.get('/api/settings/registration', mw.session, wrap(async (req, res) => {
+    try {
+      return res.json(await settings.get(req.admin.role));
+    } catch (err) {
+      log.error(`settings read failed (${(err && (err.code || err.name)) || 'unknown'})`, res.locals.ref);
+      return fail(res, 503, 'Couldn\'t load. Try again.');
+    }
+  }));
+
+  app.post('/api/settings/registration', mw.session, mw.writer('setting_changed', setting), wrap(async (req, res) => {
+    const b = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : null;
+    if (!b) return fail(res, 400, 'Invalid request.');
+    const out = await settings.set(actor(req, res), { adminGroupJid: b.adminGroupJid, defaultRoleId: b.defaultRoleId, expiryHours: b.expiryHours });
+    return out.ok ? res.json({ ok: true }) : settingsFail(res, out);
+  }));
+
+  app.post('/api/settings/approvers', mw.session, mw.writer('setting_changed', () => 'approvers'), wrap(async (req, res) => {
+    const key = req.body && req.body.key;
+    if (typeof key !== 'string' || key.length > 64) return fail(res, 400, 'Invalid request.');
+    const out = await settings.addApprover(actor(req, res), key);
+    return out.ok ? res.status(201).json({ id: out.id }) : settingsFail(res, out);
+  }));
+
+  app.delete('/api/settings/approvers/:id', mw.session, mw.writer('setting_changed', () => 'approvers'), wrap(async (req, res) => {
+    if (!ID_RE.test(req.params.id)) return fail(res, 404, 'Not found.');
+    const out = await settings.removeApprover(actor(req, res), Number(req.params.id));
+    return out.ok ? res.json({ ok: true }) : settingsFail(res, out);
+  }));
+}
+
+// ---- Registrations (feature 002 T038; contracts/admin-api.md "Registrations") ----
+// List: writer-read (auditors can't see staff details, FR-045a). Approve and reject: writer, so an auditor's attempt is
+// audited as denied. Decisions go through registrationService.decide with via 'dashboard' (first decision wins).
+
+const REG_REF = /^RG-\d{4,9}$/;
+const REG_STATUSES = new Set(['pending', 'approved', 'rejected', 'expired']);
+const PAGE_SIZE = 200;
+const iso = d => (d ? new Date(d).toISOString() : null);
+
+function pageParam(req) {
+  if (req.query.page === undefined) return 1;
+  const n = typeof req.query.page === 'string' && /^[1-9][0-9]{0,5}$/.test(req.query.page) ? Number(req.query.page) : NaN;
+  return Number.isSafeInteger(n) ? n : null;
+}
+
+function registerRegistrationRoutes(app, { registrations, store, reader, mw, log }) {
+  const target = req => (REG_REF.test(req.params.ref) ? req.params.ref : null);
+
+  function decisionReply(res, out) {
+    if (out.ok) return res.json(out.status === 'approved' ? { status: out.status, userId: out.userId } : { status: out.status });
+    if (out.code === 'not_found') return fail(res, 404, 'Not found.');
+    if (out.code === 'role_refused') return fail(res, 400, 'Role not available.');
+    if (out.code === 'already_decided') return res.status(409).json({ error: 'Already decided.', status: out.status || null, ref: res.locals.ref });
+    return fail(res, 503, 'Service unavailable.');
+  }
+
+  app.get('/api/registrations', mw.session, mw.writerRead, wrap(async (req, res) => {
+    const status = req.query.status === undefined ? 'pending' : req.query.status;
+    const page = pageParam(req);
+    if (typeof status !== 'string' || !REG_STATUSES.has(status) || !page) return fail(res, 400, 'Invalid request.');
+    try {
+      const { rows, total } = await store.listRegistrations(reader, { status, page, pageSize: PAGE_SIZE });
+      const items = [];
+      for (const r of rows) {
+        items.push({
+          ref: r.ref, name: r.name, staffId: r.staffId, department: r.department, reason: r.reason, lang: r.lang,
+          number: `+${r.phone}`, status: r.status, createdAt: iso(r.createdAt), expiresAt: iso(r.expiresAt),
+          decidedAt: iso(r.decidedAt), decidedVia: r.decidedVia, decidedBy: r.decidedBy, role: r.roleName || null,
+          notified: r.notifyState || null, rejectReason: r.rejectReason || null,
+          duplicateStaffId: r.status === 'pending' ? await store.staffIdInUse(reader, r.staffId, { exceptRegistrationId: r.id }) : false,
+        });
+      }
+      return res.json({ items, page, more: total > page * PAGE_SIZE });
+    } catch (err) {
+      log.error(`registration list failed (${(err && (err.code || err.name)) || 'unknown'})`, res.locals.ref);
+      return fail(res, 503, 'Couldn\'t load. Try again.');
+    }
+  }));
+
+  app.post('/api/registrations/:ref/approve', mw.session, mw.writer('user_approved', target), wrap(async (req, res) => {
+    if (!REG_REF.test(req.params.ref)) return fail(res, 404, 'Not found.');
+    const roleId = req.body && req.body.roleId;
+    if (!Number.isSafeInteger(roleId) || roleId < 1) return fail(res, 400, 'Invalid request.');
+    const out = await registrations.decide(req.params.ref, 'approve', { type: 'admin', id: req.admin.username }, 'dashboard',
+      { roleId }, res.locals.ref);
+    return decisionReply(res, out);
+  }));
+
+  app.post('/api/registrations/:ref/reject', mw.session, mw.writer('user_rejected', target), wrap(async (req, res) => {
+    if (!REG_REF.test(req.params.ref)) return fail(res, 404, 'Not found.');
+    const reason = req.body ? req.body.reason : undefined;
+    if (reason !== undefined && (typeof reason !== 'string' || reason.length > 300)) return fail(res, 400, 'Invalid request.');
+    const out = await registrations.decide(req.params.ref, 'reject', { type: 'admin', id: req.admin.username }, 'dashboard',
+      { reason }, res.locals.ref);
+    return decisionReply(res, out);
+  }));
+}
+
+// ---- Roles (feature 002 T038/T045; contracts/admin-api.md "Roles") ----
+// The list: any signed-in admin. Changes: writer, through roleService (FR-036, FR-037 checked in the transaction).
+
+const ROLE_ERRORS = Object.freeze({
+  invalid: [400, 'Invalid request.'],
+  not_found: [404, 'Not found.'],
+  taken: [409, 'Name already used.'],
+  default_role: [409, 'The default role can\'t be disabled or deleted.'],
+  last_enabled: [409, 'At least one role must stay enabled.'],
+  disabled_role: [409, 'Only an enabled role can be the default.'],
+  unavailable: [503, 'Service unavailable.'],
+});
+
+function registerRoleRoutes(app, { store, reader, roles = null, mw, log }) {
+  const target = req => (ID_RE.test(req.params.id || '') ? `R-${req.params.id}` : null);
+  const actor = (req, res) => ({ username: req.admin.username, ref: res.locals.ref });
+  const answer = (res, out, okStatus = 200) => {
+    if (out.ok) return okStatus === 201 ? res.status(201).json({ id: out.id }) : res.json({ ok: true });
+    if (out.code === 'in_use') return res.status(409).json({ error: 'Role is in use.', users: out.users, ref: res.locals.ref });
+    const [status, text] = ROLE_ERRORS[out.code] || ROLE_ERRORS.unavailable;
+    return fail(res, status, text);
+  };
+
+  app.get('/api/roles', mw.session, wrap(async (req, res) => {
+    try {
+      if (roles) return res.json({ items: await roles.list() });
+      const [list, settings] = await Promise.all([store.listRoles(reader), store.getRegSettings(reader)]);
+      return res.json({ items: list.map(r => ({ id: r.id, name: r.name, description: r.description, enabled: r.enabled,
+        groupGrantable: r.groupGrantable, isDefault: r.id === settings.defaultRoleId, userCount: r.userCount || 0 })) });
+    } catch (err) {
+      log.error(`role list failed (${(err && (err.code || err.name)) || 'unknown'})`, res.locals.ref);
+      return fail(res, 503, 'Couldn\'t load. Try again.');
+    }
+  }));
+  if (!roles) return;
+
+  const body = req => (req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {});
+  const withId = fn => wrap(async (req, res) => {
+    if (!ID_RE.test(req.params.id)) return fail(res, 404, 'Not found.');
+    return fn(req, res, Number(req.params.id));
+  });
+
+  app.post('/api/roles', mw.session, mw.writer('role_changed'), wrap(async (req, res) => {
+    const b = body(req);
+    return answer(res, await roles.create(actor(req, res), { name: b.name, description: b.description === undefined ? '' : b.description }), 201);
+  }));
+  app.post('/api/roles/:id/default', mw.session, mw.writer('role_changed', target), withId(async (req, res, id) =>
+    answer(res, await roles.makeDefault(actor(req, res), id))));
+  app.post('/api/roles/:id', mw.session, mw.writer('role_changed', target), withId(async (req, res, id) => {
+    const b = body(req);
+    return answer(res, await roles.update(actor(req, res), id,
+      { name: b.name, description: b.description, enabled: b.enabled, groupGrantable: b.groupGrantable }));
+  }));
+  app.delete('/api/roles/:id', mw.session, mw.writer('role_changed', target), withId(async (req, res, id) =>
+    answer(res, await roles.remove(actor(req, res), id))));
+}
+
+// ---- Users (feature 002 T045; contracts/admin-api.md "Users") ----
+// List: writer-read (auditors can't see staff details, FR-045a). Changes: writer, through userService.
+
+const USER_STATES = new Set(['active', 'suspended', 'revoked']);
+const USER_ERRORS = Object.freeze({
+  invalid: [400, 'Invalid request.'],
+  not_found: [404, 'Not found.'],
+  conflict: [409, 'Not possible in the user\'s current state.'],
+  role_unavailable: [400, 'Role not available.'],
+  unavailable: [503, 'Service unavailable.'],
+});
+
+function registerUserRoutes(app, { users, teams = null, mw, log, now = Date.now }) {
+  const target = req => (ID_RE.test(req.params.id || '') ? `U-${req.params.id}` : null);
+  const actor = (req, res) => ({ username: req.admin.username, ref: res.locals.ref });
+  const answer = (res, out) => {
+    if (out.ok) return res.json({ ok: true });
+    const [status, text] = USER_ERRORS[out.code] || USER_ERRORS.unavailable;
+    return fail(res, status, text);
+  };
+  const withId = fn => wrap(async (req, res) => {
+    if (!ID_RE.test(req.params.id)) return fail(res, 404, 'Not found.');
+    return fn(req, res, Number(req.params.id));
+  });
+
+  app.get('/api/users', mw.session, mw.writerRead, wrap(async (req, res) => {
+    const { q, state, roleId, teamId } = req.query;
+    const page = pageParam(req);
+    if ((q !== undefined && (typeof q !== 'string' || q.length > 80))
+      || (state !== undefined && (typeof state !== 'string' || !USER_STATES.has(state)))
+      || (roleId !== undefined && (typeof roleId !== 'string' || !ID_RE.test(roleId)))
+      || (teamId !== undefined && (typeof teamId !== 'string' || !ID_RE.test(teamId))) || !page) {
+      return fail(res, 400, 'Invalid request.');
+    }
+    try {
+      const { rows, total } = await users.search({ q: (q || '').trim(), state: state || null, roleId: roleId ? Number(roleId) : null,
+        teamId: teamId ? Number(teamId) : null, page });
+      const t = now();
+      const teamsOf = teams ? await teams.teamsOfUsers(rows.map(u => u.id)) : new Map();   // FR-006, FR-024a
+      return res.json({
+        items: rows.map(u => ({
+          id: u.id, name: u.name, staffId: u.staffId, department: u.department, number: u.phone ? `+${u.phone}` : null,
+          role: u.roleName, roleEnabled: u.roleEnabled !== false, state: u.state, accessExpiresAt: iso(u.accessExpiresAt),
+          expired: u.state === 'active' && Boolean(u.accessExpiresAt) && new Date(u.accessExpiresAt).getTime() <= t,
+          idle: users.isIdle(u), lastSeenAt: iso(u.lastSeenAt), registeredAt: iso(u.createdAt),
+          teams: teamsOf.get(u.id) || [],
+        })),
+        page,
+        more: total > page * PAGE_SIZE,
+      });
+    } catch (err) {
+      log.error(`user list failed (${(err && (err.code || err.name)) || 'unknown'})`, res.locals.ref);
+      return fail(res, 503, 'Couldn\'t load. Try again.');
+    }
+  }));
+
+  for (const [name, event] of [['suspend', 'user_suspended'], ['reactivate', 'user_reactivated'], ['revoke', 'user_revoked']]) {
+    app.post(`/api/users/:id/${name}`, mw.session, mw.writer(event, target), withId(async (req, res, id) =>
+      answer(res, await users[name](actor(req, res), id))));
+  }
+
+  // Feature 003 (FR-005): the user's complete set of teams.
+  if (teams) {
+    app.put('/api/users/:id/teams', mw.session, mw.writer('user_teams_changed', target), withId(async (req, res, id) => {
+      const ids = req.body && req.body.teamIds;
+      if (!Array.isArray(ids)) return fail(res, 400, 'Invalid request.');
+      const out = await teams.setUserTeams(actor(req, res), id, ids);
+      if (!out.ok) return answer(res, out);
+      return res.json({ added: out.added, removed: out.removed });
+    }));
+  }
+
+  app.post('/api/users/:id/role', mw.session, mw.writer('role_changed', target), withId(async (req, res, id) => {
+    const roleId = req.body && req.body.roleId;
+    if (!Number.isSafeInteger(roleId) || roleId < 1) return fail(res, 400, 'Invalid request.');
+    return answer(res, await users.changeRole(actor(req, res), id, roleId));
+  }));
+
+  app.post('/api/users/:id/expiry', mw.session, mw.writer('user_expiry_changed', target), withId(async (req, res, id) => {
+    const raw = req.body ? req.body.expiresAt : undefined;
+    let at = null;
+    if (raw !== null) {
+      if (typeof raw !== 'string' || !/^\d{4}-\d{2}-\d{2}(T[0-9:.]+(Z|[+-]\d{2}:\d{2}))?$/.test(raw)) return fail(res, 400, 'Invalid request.');
+      at = new Date(raw);
+      if (!Number.isFinite(at.getTime())) return fail(res, 400, 'Invalid request.');
+    }
+    return answer(res, await users.setExpiry(actor(req, res), id, at));
+  }));
+}
+
+// ---- Teams (feature 003 T013; contracts/admin-api.md "Teams") ----
+// The list: any signed-in admin (names and counts, FR-003). Changes: writer. Members: writer-read (staff details).
+
+const TEAM_ERRORS = Object.freeze({
+  invalid: [400, 'Invalid name.'],
+  not_found: [404, 'Not found.'],
+  taken: [409, 'Name already used.'],
+  unavailable: [503, 'Service unavailable.'],
+});
+
+function registerTeamRoutes(app, { teams, mw, log }) {
+  const target = req => (ID_RE.test(req.params.id || '') ? `T-${req.params.id}` : null);
+  const actor = (req, res) => ({ username: req.admin.username, ref: res.locals.ref });
+  const answer = (res, out) => {
+    const [status, text] = TEAM_ERRORS[out.code] || TEAM_ERRORS.unavailable;
+    return fail(res, status, text);
+  };
+  const withId = fn => wrap(async (req, res) => {
+    if (!ID_RE.test(req.params.id)) return fail(res, 404, 'Not found.');
+    return fn(req, res, Number(req.params.id));
+  });
+  const nameOf = req => (req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body.name : undefined);
+
+  app.get('/api/teams', mw.session, wrap(async (req, res) => {
+    try {
+      return res.json({ items: (await teams.list()).map(t => ({ id: t.id, name: t.name, members: t.members })) });
+    } catch (err) {
+      log.error(`team list failed (${(err && (err.code || err.name)) || 'unknown'})`, res.locals.ref);
+      return fail(res, 503, 'Couldn\'t load. Try again.');
+    }
+  }));
+
+  app.post('/api/teams', mw.session, mw.writer('team_changed'), wrap(async (req, res) => {
+    const out = await teams.create(actor(req, res), nameOf(req));
+    return out.ok ? res.status(201).json({ id: out.id }) : answer(res, out);
+  }));
+
+  app.post('/api/teams/:id', mw.session, mw.writer('team_changed', target), withId(async (req, res, id) => {
+    const out = await teams.rename(actor(req, res), id, nameOf(req));
+    return out.ok ? res.json({ ok: true }) : answer(res, out);
+  }));
+
+  app.delete('/api/teams/:id', mw.session, mw.writer('team_changed', target), withId(async (req, res, id) => {
+    const out = await teams.remove(actor(req, res), id);
+    return out.ok ? res.json({ membersRemoved: out.membersRemoved }) : answer(res, out);
+  }));
+
+  app.get('/api/teams/:id/members', mw.session, mw.writerRead, withId(async (req, res, id) => {
+    try {
+      const rows = await teams.members(id);
+      if (!rows) return fail(res, 404, 'Not found.');
+      return res.json({ items: rows.map(m => ({ userId: m.userId, name: m.name, number: m.phone ? `+${m.phone}` : null,
+        state: m.state, optedOut: m.optedOut })) });
+    } catch (err) {
+      log.error(`team members failed (${(err && (err.code || err.name)) || 'unknown'})`, res.locals.ref);
+      return fail(res, 503, 'Couldn\'t load. Try again.');
+    }
+  }));
+}
+
+// ---- Team messages (feature 003 T023; contracts/admin-api.md "Team messages") ----
+// Preview: writer-read (a read, not audited). Send and cancel: writer, so an auditor's attempt is audited as denied.
+// History and one send: any signed-in admin (auditors see the text and counts, never the recipients, FR-020).
+
+const SEND_ERRORS = Object.freeze({
+  invalid: [400, 'Invalid request.'],
+  too_long: [400, 'Message is empty or longer than 1,000 characters.'],
+  no_recipients: [400, 'No one in these teams can receive messages.'],
+  not_found: [404, 'Not found.'],
+  not_running: [409, 'Not running.'],
+  unavailable: [503, 'Service unavailable.'],
+});
+
+function registerTeamSendRoutes(app, { sends, mw, log }) {
+  const target = req => (ID_RE.test(req.params.id || '') ? `TS-${req.params.id}` : null);
+  const actor = (req, res) => ({ username: req.admin.username, ref: res.locals.ref });
+  const body = req => (req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {});
+  const withId = fn => wrap(async (req, res) => {
+    if (!ID_RE.test(req.params.id)) return fail(res, 404, 'Not found.');
+    return fn(req, res, Number(req.params.id));
+  });
+  const refuse = (res, out) => {
+    if (out.code === 'too_many') return res.status(409).json({ error: 'Too many recipients.', recipients: out.recipients, max: out.max, ref: res.locals.ref });
+    if (out.code === 'daily_limit') return res.status(429).json({ error: 'Daily limit reached.', nextAt: iso(out.nextAt), ref: res.locals.ref });
+    const [status, text] = SEND_ERRORS[out.code] || SEND_ERRORS.unavailable;
+    return fail(res, status, text);
+  };
+  const view = s => ({ id: s.id, teams: s.teams, sentBy: s.sentBy, createdAt: iso(s.createdAt), endedAt: iso(s.endedAt),
+    status: s.status, text: s.text, counts: s.counts });
+
+  app.post('/api/team-sends/preview', mw.session, mw.writerRead, wrap(async (req, res) => {
+    const out = await sends.preview(body(req).teamIds, body(req).text);
+    if (!out.ok) return refuse(res, out);
+    return res.json({ recipients: out.recipients, skipped: out.skipped, estimateSeconds: out.estimateSeconds, limits: out.limits });
+  }));
+
+  app.post('/api/team-sends', mw.session, mw.writer('team_message_sent'), wrap(async (req, res) => {
+    const out = await sends.confirm(actor(req, res), body(req).teamIds, body(req).text);
+    if (!out.ok) return refuse(res, out);
+    return res.status(201).json({ id: out.id, recipients: out.recipients, skipped: out.skipped });
+  }));
+
+  app.get('/api/team-sends', mw.session, wrap(async (req, res) => {
+    const page = pageParam(req);
+    if (!page) return fail(res, 400, 'Invalid request.');
+    try {
+      const { items, total } = await sends.history(page);
+      return res.json({ items: items.map(view), page, more: total > page * 50 });
+    } catch (err) {
+      log.error(`team send history failed (${(err && (err.code || err.name)) || 'unknown'})`, res.locals.ref);
+      return fail(res, 503, 'Couldn\'t load. Try again.');
+    }
+  }));
+
+  app.get('/api/team-sends/:id', mw.session, withId(async (req, res, id) => {
+    try {
+      const s = await sends.get(id);
+      return s ? res.json(view(s)) : fail(res, 404, 'Not found.');
+    } catch (err) {
+      log.error(`team send read failed (${(err && (err.code || err.name)) || 'unknown'})`, res.locals.ref);
+      return fail(res, 503, 'Couldn\'t load. Try again.');
+    }
+  }));
+
+  app.get('/api/team-sends/:id/recipients', mw.session, mw.writerRead, withId(async (req, res, id) => {
+    try {
+      const rows = await sends.recipients(id);
+      if (!rows) return fail(res, 404, 'Not found.');
+      return res.json({ items: rows.map(r => ({ userId: r.userId, name: r.name, number: r.phone ? `+${r.phone}` : null,
+        teamNames: r.teamNames ? r.teamNames.split(', ') : [], status: r.status, reason: r.reason })) });
+    } catch (err) {
+      log.error(`team send recipients failed (${(err && (err.code || err.name)) || 'unknown'})`, res.locals.ref);
+      return fail(res, 503, 'Couldn\'t load. Try again.');
+    }
+  }));
+
+  app.post('/api/team-sends/:id/cancel', mw.session, mw.writer('team_message_cancelled', target), withId(async (req, res, id) => {
+    const out = await sends.cancel(actor(req, res), id);
+    if (!out.ok) return refuse(res, out);
+    return res.json({ status: out.status, sent: out.sent, skipped: out.skipped });
+  }));
+}
+
+module.exports = { createApp, wrap, CSP, authMiddleware, registerAuthRoutes, registerAdminRoutes, registerWaRoutes,
+  registerRegistrationRoutes, registerRoleRoutes, registerUserRoutes, registerSettingsRoutes, registerTeamRoutes,
+  registerTeamSendRoutes, readCookie };

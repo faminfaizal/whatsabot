@@ -53,3 +53,9 @@ test('maskPhone keeps the country code and last 4 digits only', () => {
   assert.equal(maskPhone('12345'), '••••');
   assert.equal(maskPhone(''), '••••');
 });
+
+test('feature 002: a W- ref is appended like an A- ref', () => {
+  const { log, out } = capture();
+  log.info('registration created', 'W-7KQ2MX');
+  assert.equal(out[0].line, '2026-11-20T08:00:00.000Z [alphabot] INFO registration created ref=W-7KQ2MX');
+});

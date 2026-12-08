@@ -5,7 +5,7 @@
 // test/unit/leak-scan.test.js.
 
 const PREFIX = '[alphabot]';
-const REF_RE = /^[AQ]-[0-9A-HJKMNP-TV-Z]{5,6}$/;
+const REF_RE = /^[AQW]-[0-9A-HJKMNP-TV-Z]{5,6}$/;   // A- dashboard, W- WhatsApp (feature 002 W12), Q- queries
 const DROPPED = '[non-string log message dropped]';
 
 function maskPhone(value) {

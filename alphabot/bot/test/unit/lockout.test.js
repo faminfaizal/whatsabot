@@ -46,7 +46,7 @@ test('5 failures from one IP lock it: the 6th is refused even with the right cre
   assert.equal(c.count('admin_lockout'), 1);
   assert.deepEqual(c.env.records.find(r => r.event === 'admin_lockout').detail, { scope: 'ip' });
   const refused = await c.login('siti', PW, '10.0.0.5');
-  assert.deepEqual(refused, { ok: false, code: 'auth_failed' }, 'correct credentials, still refused');
+  assert.deepEqual(refused, { ok: false, code: 'locked' }, 'correct credentials, still refused (named as a lockout: amended FR-008)');
   assert.equal((await c.login('siti', PW, '10.0.0.6')).ok, true, 'another IP is not affected');
 });
 
@@ -114,7 +114,7 @@ test('unknown usernames are counted and recorded as "unknown"', async () => {
   assert.ok(c.env.records.filter(r => r.event === 'admin_login_failed').every(r => r.actor_id === 'unknown'));
   assert.equal(c.count('admin_lockout'), 1);
   assert.equal(c.env.records.find(r => r.event === 'admin_lockout').actor_id, 'unknown');
-  assert.deepEqual(await c.login('ghost', PW, '10.0.3.1'), { ok: false, code: 'auth_failed' });
+  assert.deepEqual(await c.login('ghost', PW, '10.0.3.1'), { ok: false, code: 'locked' }, 'an unknown username locks the same way');
 });
 
 test('failures older than 15 minutes don\'t count; a wrong current password in a password change does', async () => {

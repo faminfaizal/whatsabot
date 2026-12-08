@@ -75,13 +75,15 @@ Number: {+60••••6789}
 Reason: {reason}
 Expires: {expires, Malaysia time}
 
-Approvers: reply APPROVE {n} [ROLE] or REJECT {n} [reason]
+Approvers: reply to this message with APPROVE [ROLE] or REJECT [reason],
+or type APPROVE {ref} [ROLE] / REJECT {ref} [reason]
 ```
 
 **Commands** (approvers only; case-insensitive; WhatsApp bold allowed; `{n}` is the ref or just its number):
 - `APPROVE {n}` → default role, if it is marked "can be granted from the group"
 - `APPROVE {n} {ROLE}` → that role, if it exists, is enabled and is marked
 - `REJECT {n} [reason]` → reason optional, up to 300 characters, stored internally
+- **By reply** (Min, 2026-12-08): a WhatsApp reply to the bot's summary with `APPROVE [ROLE]` or `REJECT [reason]`; the ref comes from the replied-to summary (research W15)
 
 **Replies in the group** (FR-030; nothing else is ever posted):
 - `✅ {ref} approved ({role}).` / `❌ {ref} rejected.`
@@ -89,6 +91,7 @@ Approvers: reply APPROVE {n} [ROLE] or REJECT {n} [reason]
 - `Role {ROLE} can't be given here. Give it on the dashboard.`
 - `{ref} was already {approved|rejected|expired}.`
 - `{ref} expired without a decision.` (expiry notice, once)
+- `You replied to {ref} but typed {ref}. Use one of them.` / `Reply to a request summary, or type the ref: APPROVE RG-0042.` (decisions by reply)
 
 A non-approver's `APPROVE`/`REJECT` gets no reply (FR-029) and writes one `auth_denied`. The "not found", "can't be given here" and "already" replies each also write one `user_approved`/`user_rejected` record with result `denied` (FR-042a).
 

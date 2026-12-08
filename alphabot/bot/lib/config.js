@@ -2,6 +2,7 @@
 // Environment parsing (data-model.md "Env"; spec FR-002). Error messages name the setting, never its value.
 // loadConfig() runs on every start. bootstrapSettings() runs only when the admins table is empty.
 
+const path = require('node:path');
 const { policyError, normalizeUsername } = require('./passwords');
 
 class ConfigError extends Error {}
@@ -31,8 +32,15 @@ function loadConfig(env = process.env) {
   const dbPort = Number(portRaw);
   if (!Number.isInteger(dbPort) || dbPort < 1 || dbPort > 65535) throw new ConfigError('DB_PORT must be a port number');
 
+  // Feature 002: the WhatsApp login folder (volume alphabot_data). Deleted only inside its parent (lesson 5).
+  const authDir = env.WA_AUTH_DIR === undefined || env.WA_AUTH_DIR === '' ? '/data/auth' : env.WA_AUTH_DIR;
+  if (!path.isAbsolute(authDir) || path.resolve(authDir) === path.parse(authDir).root || path.dirname(path.resolve(authDir)) === path.parse(authDir).root) {
+    throw new ConfigError('WA_AUTH_DIR must be an absolute folder at least two levels deep, such as /data/auth');
+  }
+
   return {
     port: 5200,
+    wa: { authDir: path.resolve(authDir), authRoot: path.dirname(path.resolve(authDir)) },
     botSecret,
     adminOrigin,
     db: {

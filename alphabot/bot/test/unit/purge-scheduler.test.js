@@ -62,3 +62,22 @@ test('a zero-deletion run still calls the purge (which writes the anchor); a fai
   assert.equal(c.timers.pending.length, 3, 'a failed run does not stop the schedule');
   assert.deepEqual(findLeaks(c.cap.text()), []);
 });
+
+test('feature 002: the retention jobs run after the audit purge; a failing job is logged by code and the next still runs', async () => {
+  const c = setup({ audit_retention_days: '365' });
+  const ran = [];
+  const jobs = [
+    { name: 'registration retention', run: async () => { ran.push('a'); throw Object.assign(new Error(PLANTED.password), { code: 'ER_X' }); } },
+    { name: 'revoked-user retention', run: async () => { ran.push('b'); return 2; } },
+  ];
+  const s = createPurgeScheduler({ store: createFakeStore({ settings: { audit_retention_days: '365' } }), reader: null,
+    purge: async () => 0, log: c.cap.log, timers: c.timers, jobs });
+  assert.deepEqual(await s.runOnce(), { ran: true, deleted: 0 });
+  assert.deepEqual(ran, ['a', 'b']);
+  assert.deepEqual(c.cap.lines.map(l => l.replace(/^.*?(INFO|ERROR) /, '$1 ')), [
+    'INFO audit purge done: 0 records removed (retention 365 days)',
+    'ERROR registration retention failed (ER_X)',
+    'INFO revoked-user retention: 2 removed',
+  ]);
+  assert.deepEqual(findLeaks(c.cap.text()), []);
+});

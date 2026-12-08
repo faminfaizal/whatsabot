@@ -1,22 +1,30 @@
 /* Tailwind input, compiled to admin/assets/app.css in the Docker build stage (research R17).
    Only the pages and their scripts are scanned, so class names must be complete literal strings.
-   The colours below must equal admin/js/palette.js (checked by test/unit/contrast.test.js). */
+   The colours below must equal admin/js/palette.js (checked by test/unit/contrast.test.js).
+   Dark theme (Min, 2026-12-08). */
 @import "tailwindcss" source(none);
 @source "../*.html";
 @source "../js/*.js";
 
 @theme {
-  --color-ab-page: #f8fafc;
-  --color-ab-surface: #ffffff;
-  --color-ab-ink: #0f172a;
-  --color-ab-muted: #475569;
-  --color-ab-border: #64748b;
-  --color-ab-accent: #1d4ed8;
-  --color-ab-accent-hover: #1e40af;
-  --color-ab-on-accent: #ffffff;
-  --color-ab-focus: #1d4ed8;
-  --color-ab-error: #b91c1c;
-  --color-ab-error-bg: #fef2f2;
-  --color-ab-ok: #15803d;
-  --color-ab-ok-bg: #f0fdf4;
+  --color-ab-page: #0f172a;
+  --color-ab-surface: #1e293b;
+  --color-ab-ink: #f1f5f9;
+  --color-ab-muted: #a3b1c6;
+  --color-ab-border: #8291a8;
+  --color-ab-accent: #60a5fa;
+  --color-ab-accent-hover: #93c5fd;
+  --color-ab-on-accent: #0f172a;
+  --color-ab-focus: #93c5fd;
+  --color-ab-error: #fca5a5;
+  --color-ab-error-bg: #450a0a;
+  --color-ab-ok: #86efac;
+  --color-ab-ok-bg: #052e16;
+}
+
+/* Dark theme: native controls (selects, the date picker, scrollbars) follow it, and the gap behind focus rings is the
+   card colour instead of Tailwind's default white. */
+@layer base {
+  :root { color-scheme: dark; }
+  *, ::before, ::after { --tw-ring-offset-color: var(--color-ab-surface); }
 }

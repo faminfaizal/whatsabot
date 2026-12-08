@@ -4,6 +4,8 @@
 // writes one audit_purged anchor even when nothing was old enough. A stored value outside 90 to 3650 days, or one
 // that isn't a whole number, is refused: that run does nothing and says so. A failed run is logged (code only) and
 // the next one is tried at the usual time. Timers are unref'd so they never keep the process alive.
+// Feature 002 adds `jobs`: [{ name, run }] run after the audit purge in every run (registration and revoked-user
+// retention, lib/retention.js). Each is independent: a failure is logged by code and the others still run.
 
 const MIN = 60_000;
 const DAY = 24 * 60 * MIN;
@@ -12,7 +14,7 @@ const MAX_DAYS = 3650;
 const DEFAULT_DAYS = 365;
 
 function createPurgeScheduler({ store, reader, purge, log, firstMs = 5 * MIN, everyMs = DAY,
-  timers = { setTimeout, clearTimeout } } = {}) {
+  timers = { setTimeout, clearTimeout }, jobs = [] } = {}) {
   let handle = null;
   let running = false;
   let stopped = true;
@@ -25,10 +27,30 @@ function createPurgeScheduler({ store, reader, purge, log, firstMs = 5 * MIN, ev
     return Number.isInteger(days) && days >= MIN_DAYS && days <= MAX_DAYS ? days : null;
   }
 
+  async function runJobs() {
+    for (const job of jobs) {
+      try {
+        const n = await job.run();
+        if (n) log.info(`${job.name}: ${n} removed`);
+      } catch (err) {
+        log.error(`${job.name} failed (${(err && (err.code || err.name)) || 'unknown'})`);
+      }
+    }
+  }
+
   // One run. Never throws; returns { ran, deleted? }.
   async function runOnce() {
     if (running) return { ran: false };   // a slow run must not overlap the next trigger
     running = true;
+    try {
+      return await auditPurge();
+    } finally {
+      await runJobs();
+      running = false;
+    }
+  }
+
+  async function auditPurge() {
     try {
       const days = await retentionDays();
       if (days === null) {
@@ -41,8 +63,6 @@ function createPurgeScheduler({ store, reader, purge, log, firstMs = 5 * MIN, ev
     } catch (err) {
       log.error(`audit purge failed (${(err && (err.code || err.name)) || 'unknown'})`);
       return { ran: false };
-    } finally {
-      running = false;
     }
   }
 

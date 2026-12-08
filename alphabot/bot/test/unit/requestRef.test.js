@@ -26,3 +26,13 @@ test('isRef rejects anything else', () => {
     assert.equal(isRef(bad), false, String(bad));
   }
 });
+
+test('feature 002: W- refs for WhatsApp work; isRef stays admin-only, isAnyRef takes A-, Q- and W-', () => {
+  const { isAnyRef } = require('../../lib/requestRef');
+  const w = newRef('W');
+  assert.match(w, /^W-[0-9A-HJKMNP-TV-Z]{6}$/);
+  assert.equal(isRef(w), false);
+  assert.ok(isAnyRef(w) && isAnyRef(newRef()) && isAnyRef(newRef('Q')));
+  for (const bad of ['X-7KQ2MX', 'W-7KQ2M', 'w-7kq2mx', null]) assert.equal(isAnyRef(bad), false, String(bad));
+  assert.throws(() => newRef('X'), TypeError);
+});
