@@ -19,9 +19,12 @@ test.before(async () => {
 test.after(async () => { await root.end(); await pool.end(); });
 
 const audit = createAudit();
-const append = n => (async () => {
+const DAY = 86_400_000;
+// The rows to be purged are written with an old ts (never changed afterwards: ts is part of the hash).
+const oldAudit = createAudit({ now: () => Date.now() - 400 * DAY });
+const append = (n, who = audit) => (async () => {
   for (let i = 0; i < n; i++) {
-    await withTransaction(pool, tx => audit.append(tx, { request_id: newRef(), actor_type: 'admin', actor_id: 'owner',
+    await withTransaction(pool, tx => who.append(tx, { request_id: newRef(), actor_type: 'admin', actor_id: 'owner',
       event: 'admin_login', client_ip: '10.0.0.5', result: 'ok', detail: { replaced_session: false } }));
   }
 })();
@@ -34,8 +37,8 @@ function service() {
 
 test('a check that runs while the purge and new appends run is intact or changed, never broken', async () => {
   await root.query('DELETE FROM alphabot_audit.audit_log');   // the throwaway test database only
-  await append(1500);
-  await root.query('UPDATE alphabot_audit.audit_log SET ts = ts - INTERVAL 400 DAY WHERE id <= 1000');   // about to be purged
+  await append(1000, oldAudit);   // about to be purged
+  await append(500);
 
   const svc = service();
   assert.equal(svc.startVerify({ username: 'owner' }, 'A-VERIFY').ok, true);

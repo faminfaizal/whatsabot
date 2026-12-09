@@ -4,30 +4,29 @@ Rules: [`CLAUDE.md`](CLAUDE.md) and the constitution, [`.specify/memory/constitu
 
 ## Handoff
 
-*Updated: 2026-12-09* · repo: `/home/amin/whatapps/whatsabot` · branch: `main` (57 uncommitted entries, 0 unpushed)
-*Spec Kit:* `specs/004-command-gateway/` · phase: implement, built, tested and deployed · tasks: 65/68, next `T066`. Feature 003: 37/38 (`T038`). Feature 002: 65/67, on hold by Min.
+*Updated: 2026-12-09* · repo: `/home/amin/whatapps/whatsabot` · branch: `feat/alphabot-monitoring-retention` (0 uncommitted, 0 unpushed: no upstream set; HEAD `f6e58f3`)
+*Spec Kit:* `specs/005-monitoring-retention/` · phase: implement, agent tasks done · tasks: 51/57, open `T051`, `T052` (Min runs tests), `T054` to `T057` ([OPERATOR])
 
-**Start with:** ask Min for the results of `specs/004-command-gateway/server-checks.md` (T066: fill `AGG-HOSTS`; T067: steps 1 to 10; T068: interface commands, when ready). Fix what fails, then tick the tasks that pass.
+**Start with:** ask Min for the results of the two test runs (T051 unit, T052 DB), fix what fails, then tick T051/T052 in `specs/005-monitoring-retention/tasks.md`.
 
 **Verify first:**
-- `grep -c '^- \[ \]' specs/004-command-gateway/tasks.md` -> `3` (T066, T067, T068)
-- `git -c safe.directory=/home/amin/whatapps/whatsabot -c core.fileMode=false status --short | wc -l` -> `57` (0 if Min committed)
+- `git -c safe.directory=/home/amin/whatapps/whatsabot -c core.fileMode=false status --short | wc -l` -> `0`
+- `grep -c '^- \[ \]' specs/005-monitoring-retention/tasks.md` -> `6`
 
-- **State:** feature 004 (command gateway) built. Verified by Min 2026-12-09: unit 396/396, DB 60/60; built, migrated `007_commands`, deployed; an approved test number gets the command list from `MENU`. That deploy also carries feature 003's retention fix (`299b3d4`).
-- **Not verified:** no real upstream answer has been reported yet. All of T067; whether each endpoint list yields device names (the `field` setting, see server-checks.md); how upstreams report errors; redaction on real config output (T068). T038 steps 2, 5 and 6 (feature 003) still open.
-- **In progress:** nothing mid-edit. All feature 004 work is uncommitted, including root `.env.alphabot.example` and `DEPLOY.md`.
-- **Waiting on:** Min: the server checks above; whether to commit (suggested: `feat(alphabot): command gateway (feature 004)`, on a branch, no `Co-Authored-By`, Min pushes). MySQL admin: nothing.
-- **Next:** after T067 and T038, feature 005 monitoring (`/speckit-specify`).
-- **Read only if needed:** `specs/004-command-gateway/plan.md` "As built" (deviations); `bot/lib/gateway/commandService.js` (order of checks); `bot/test/helpers/gatewayApp.js` (test setup); `specs/004-command-gateway/contracts/operator.md` (rollback).
+- **State:** feature 005 (Overview, Activity, Audit tabs, search, CSV export, chain check, upstream health, retention setting, migration `008_audit_indexes`, `cli.js db-tls`) is written and committed. Verified only by a Node 12 syntax pass over 51 files. Docs updated: `CLAUDE.md`, `docs/PLAN.md`, root `DEPLOY.md`, spec 002 note, plan "As built" (constitution recheck: no violation).
+- **Not verified:** everything at runtime. New unit tests: `mon-us1-activity` to `mon-us5-retention`, `mon-health`, `mon-bounds`, `mon-session-idle`, plus extensions of `leak-scan`, `audit-content`, `static`, `no-raw-query`, `purge-scheduler`, `cli`, `gw-executor`, `audit-coverage`. DB tests: `monitor`, `monitor-verify` (T052), opt-in `monitor-perf` (`AUDIT_PERF_ROWS=1000000 bot/test/db/run.sh`). Riskiest guesses: EXPLAIN picking the intended indexes, fake-timer health tests, export abort detection in `monitorApp.download`, ESM page scripts (never run in a browser).
+- **In progress:** nothing mid-edit.
+- **Waiting on:** Min: test runs T051 and T052 (command in `CLAUDE.md`; DB tests `bot/test/db/run.sh` without sudo); then [OPERATOR] T054 to T057 per `specs/005-monitoring-retention/contracts/operator.md`; whether to push or open a PR for the branch. Feature 004's server checks T066 to T068 (`specs/004-command-gateway/server-checks.md`) and feature 003's T038 are also still open. MySQL admin: nothing.
+- **Next:** after T051/T052 pass, run `/speckit-analyze` before the operator tasks (T053 asks for it), deploy once, then run operator.md §5 and §6 (completes the MVP, PLAN.md build order step 5). Later: phase 2 (MCP and local LLM).
+- **Read only if needed:** `specs/005-monitoring-retention/plan.md` "As built" (deviations); `bot/test/helpers/monitorApp.js` (test setup: `plant`, `download`, `get`/`post` as `owner`, `siti`, `carol`); `bot/lib/monitor/auditQuery.js` (all feature SQL); `bot/test/helpers/fakeAuditReader.js` (switches `slow`, `timeout`, `down`, `duringVerify`, `tamper`).
 - **Facts:**
-  - Migrations 001-007 applied. Seed: 26 commands, upstreams AMCC `:5505`, AGG `:5507`, METRO `:5514`; 8 interface commands disabled until `cli.js set-flag allow_iface 1`. Nothing is granted by the seed.
-  - Limits: 10 per minute and 150 per Malaysia day per user (Settings and Roles tabs); one call per device with 10 s live cooldown; 4 calls in flight.
-  - Decisions: constitution v1.2.0 allows typed interface names behind `allow_iface` (Min approved 2026-12-09).
-  - Server `10.49.39.144`, admin page `:8061`, container `alphabot`. Env files `.env.alphabot`, `.env.alphabot-migrate`. Test modules volume `alphabot_test_modules`.
-  - Local branches `backup-before-strip` (old history, delete when Min is happy) and `alphabot-constitution`.
+  - Server `10.49.39.144`, admin page `:8061`, container `alphabot`; env files `.env.alphabot`, `.env.alphabot-migrate`; test modules volume `alphabot_test_modules`.
+  - Constitution is v1.3.1 (v1.3.0: health-check summary exception to V; v1.3.1: "hashes" in VI means credential hashes, so audit `prev_hash`/`hash`/`sha256` may be shown and exported). Both approved by Min 2026-12-09.
+  - Decisions with Min: staff names (never phone, staff ID, department) visible to all three roles in Activity, Audit and export; retention 90 to 3650 days, a shorter value needs a confirmation and takes effect at the next purge; background refreshes send `X-Alphabot-Background: 1` and never renew the 30 min idle timer; health checks only while an Overview is open, once a minute per upstream.
+  - Commits on this branch: `1522849` spec, `493b5a3` analysis fixes, `f6e58f3` implementation. No Co-Authored-By lines (Min's rule).
 - **Gotchas:**
-  - Agent can't run docker or sudo; host Node is v12. Syntax-check only; Min runs tests (quick command in CLAUDE.md).
-  - Tests on fake timers hang if they await a send or `gateway.idle()` before advancing the clock: use `h.finishCommands()`. A hang with an open HTTP server stalls the whole run.
-  - The app MySQL connection has no default database: never use `DELETE alias FROM ... JOIN`; qualify names and use subqueries.
-  - A container restart signs every admin out; TOTP codes are single-use.
-  - Git: repo is root-owned, so use the `-c safe.directory=...` prefix; the agent has no GitHub credentials. GitHub's `main` also gets parking-permit commits from another machine: fetch and merge before pushing. Other clones predating 2026-12-08 must reset to `origin/main` (history was rewritten).
+  - Agent can't run docker or sudo; host Node is v12. Syntax-check by rewriting `node:`, `?.`, `??`, `1_000` in a temp copy (admin scripts as `.mjs`) then `node --check`; the helper lives in the session scratchpad, not the repo.
+  - Fake-timer tests hang if they await a send or `gateway.idle()` before advancing the clock: use `h.finishCommands()`.
+  - App MySQL connection has no default database: qualify every table; never `DELETE alias FROM ... JOIN`.
+  - Git: repo is root-owned, so use the `-c safe.directory=...` prefix; commits here also need `-c user.name=faminfaizal -c user.email=faminfaizal@gmail.com` (no author configured). The agent has no GitHub credentials. GitHub's `main` also gets parking-permit commits from another machine: fetch and merge before any push.
+  - Local branches `backup-before-strip` and `alphabot-constitution` still exist; delete when Min is happy.

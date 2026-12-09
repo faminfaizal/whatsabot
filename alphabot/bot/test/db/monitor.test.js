@@ -56,8 +56,8 @@ test('the four indexes exist with their columns, and the older ones are untouche
 
 test('the app account still has only SELECT and INSERT on the audit', async () => {
   const [grants] = await app.query('SHOW GRANTS FOR CURRENT_USER()');
-  const line = grants.map(g => Object.values(g)[0]).find(g => g.includes('alphabot_audit') && g.includes('audit_log'));
-  assert.match(line, /GRANT SELECT, INSERT ON `alphabot_audit`\.`audit_log`/);
+  const line = grants.map(g => Object.values(g)[0]).find(g => /ON `alphabot_audit`\.(\*|`audit_log`)/.test(g));
+  assert.match(line, /GRANT SELECT, INSERT ON `alphabot_audit`\.(\*|`audit_log`)/);   // mysql-setup.sql grants on the schema
   await assert.rejects(app.execute("UPDATE alphabot_audit.audit_log SET result = 'ok' WHERE id = 1"), e => e.errno === 1142);
   await assert.rejects(app.execute('DELETE FROM alphabot_audit.audit_log WHERE id = 1'), e => e.errno === 1142);
   await assert.rejects(app.query('ALTER TABLE alphabot_audit.audit_log ADD INDEX ix_x (bytes)'), e => e.errno === 1142);
@@ -126,7 +126,8 @@ test('paging newest first with "before" walks the whole log once', async () => {
 });
 
 test('a statement that runs out of time fails with errno 3024, which the store turns into "too broad"', async () => {
-  const heavy = 'SELECT /*+ MAX_EXECUTION_TIME(50) */ COUNT(*) AS n FROM alphabot_audit.audit_log a, alphabot_audit.audit_log b, alphabot_audit.audit_log c';
+  const heavy = 'SELECT /*+ MAX_EXECUTION_TIME(50) */ COUNT(*) AS n FROM alphabot_audit.audit_log a, alphabot_audit.audit_log b, alphabot_audit.audit_log c'
+    + ' WHERE MD5(CONCAT(a.id, b.id, c.id)) LIKE \'ffffffff%\'';   // a condition on all three: the count can't be shortcut
   await assert.rejects(pool.execute(heavy), e => e.errno === 3024);
   const slow = { execute: () => pool.execute(heavy) };
   for (const call of [() => auditQuery.maxId(slow, {}), () => auditQuery.count(slow, {}, 100), () => auditQuery.page(slow, {}),

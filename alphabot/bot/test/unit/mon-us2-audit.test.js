@@ -164,7 +164,7 @@ test('check: one stored row edited afterwards is found, by id, and recorded as a
   const out = await m.get('carol', '/api/audit/verify');
   assert.equal(out.json.status, 'broken');
   assert.equal(out.json.firstBadId, 3);
-  assert.ok(['link', 'content'].includes(out.json.reason));
+  assert.ok(['hash', 'link'].includes(out.json.reason));
   const [rec] = m.h.events('audit_verified');
   assert.equal(rec.result, 'error');
   assert.equal(rec.detail.status, 'broken');
