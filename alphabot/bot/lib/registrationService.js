@@ -23,6 +23,8 @@ const messages = require('./wa/messages');
 const DAY_MS = 24 * 60 * 60_000;
 const HOUR_MS = 60 * 60_000;
 const errCode = err => (err && (err.code || err.name)) || 'unknown';
+// A registration's own ref (RG-0003) is an id, not personal data; anything else is not logged.
+const logRef = ref => (typeof ref === 'string' && /^RG-\d{1,8}$/.test(ref) ? ref : 'a registration');
 const jidOf = phone => `${phone}@s.whatsapp.net`;
 
 class Refused extends Error {
@@ -193,6 +195,8 @@ function createRegistrationService({ store, audit, transaction, reader, now = Da
           recent.set(key, true);
           await store.markNotified(reader, reg.id, 'sent');
           sent++;
+        } else {
+          log.warn(`outcome message to ${logRef(reg.ref)} not sent (${r && r.why ? r.why : 'no result'}), will retry`, ref);
         }
       } catch (err) {
         log.error(`outcome message not marked sent (${errCode(err)})`, ref);
@@ -220,6 +224,8 @@ function createRegistrationService({ store, audit, transaction, reader, now = Da
           recent.set(key, true);
           await store.markPosted(reader, reg.id, date(), r.key && r.key.id ? String(r.key.id).slice(0, 64) : null);
           posted++;
+        } else {
+          log.warn(`summary of ${logRef(reg.ref)} not posted to the admin group (${r && r.why ? r.why : 'no result'}), will retry`);
         }
       } catch (err) {
         log.error(`summary not marked posted (${errCode(err)})`);

@@ -308,11 +308,18 @@ test('feature 003: team and team-message log lines carry no name, number, staff 
   await h.drain(30_000);
   await swap('claimNextDelivery', async () => { await call('siti', 'POST', '/api/team-sends', { teamIds: [ids.north], text: P.text }); await h.drain(5000); });
   await swap('setDelivery', async () => { h.flows.sender.kick(); await h.drain(30_000); });
+  // WhatsApp throws while a team message is delivered: the delivery is failed and the log says why, with the planted error text kept out.
+  h.fb.settings.failSends = true;
+  h.fb.settings.failError = Object.assign(new Error(`${P.name1} ${P.number1} ${P.text}`), { code: 'ECONNRESET' });
+  await call('siti', 'POST', '/api/team-sends', { teamIds: [ids.north], text: P.text });
+  await h.drain(30_000);
+  h.fb.settings.failSends = false;
+  h.fb.settings.failError = null;
 
   const out = h.cap.text();
   for (const line of ['team send TS-1 started', 'team send TS-1 ended finished sent=', 'ended incomplete', 'interrupted by a restart',
     'team preview failed (Error)', 'team message not confirmed (Error)', 'team list failed (Error)', 'team send history failed (Error)',
-    'team opt-out failed (Error)', 'team sender step failed (Error)', 'team delivery not recorded (Error) attempt 2']) {
+    'team opt-out failed (Error)', 'team sender step failed (Error)', 'team delivery not recorded (Error) attempt 2', 'a delivery was not sent (failed)', 'a WhatsApp send failed (Error ECONNRESET, text, low lane)']) {
     assert.ok(out.includes(line), `the "${line}" line was logged`);
   }
   for (const planted of [...Object.values(P), 'Planted', 'Zebra', 'Otter', 'Aishah', 'Bilal', '8841']) assert.ok(!out.includes(planted), `the log contains ${planted}`);

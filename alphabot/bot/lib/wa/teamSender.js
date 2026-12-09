@@ -133,6 +133,9 @@ function createTeamSender({ store, userStore, audit, transaction, reader, send, 
       } else {
         const out = await send(`${check.phone}@s.whatsapp.net`, redact(messages.teamMessage(check.names, row.text)), { lane: 'low' });
         outcome = out && out.ok ? { to: 'sent' } : { to: 'failed', reason: 'send_failed' };
+        // The outbox says why: 'failed' (WhatsApp threw), 'expired' (waited over 10 min), 'full' or 'stopped'. Only 'failed' logs a
+        // line of its own, so say which here (no number, name or text).
+        if (!(out && out.ok)) log.warn(`team send TS-${sendId}: a delivery was not sent (${/^[a-z_]{1,20}$/.test(out && out.why) ? out.why : 'no result'})`, ref);
       }
     } catch (err) {
       log.error(`team delivery failed (${errCode(err)})`, ref);

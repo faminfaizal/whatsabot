@@ -102,6 +102,8 @@ test('a failed WhatsApp send is recorded as failed (send_failed), not retried, a
   await settle();
   await s.stop();
   assert.equal(n, 2, 'one attempt each');
+  assert.match(h.cap.text(), new RegExp(`team send TS-${id}: a delivery was not sent \\(failed\\)`), 'the log says why');
+  assert.equal(h.cap.text().match(/a delivery was not sent/g).length, 1, 'only the failed one');
   assert.deepEqual(h.deliveriesOf(id).map(d => [d.userId, d.status, d.reason]), [[users[0], 'failed', 'send_failed'], [users[1], 'sent', null]]);
   assert.deepEqual(h.events('team_message_delivered').map(r => [r.result, r.detail.why || null]), [['error', 'send_failed'], ['ok', null]]);
   assert.deepEqual(h.events('team_message_ended').map(r => r.detail), [{ status: 'finished', sent: 1, failed: 1, skipped: 0 }]);
