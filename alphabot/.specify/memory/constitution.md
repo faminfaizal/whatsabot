@@ -111,7 +111,8 @@ metadata and code decide who a sender is and what they may run.
   - caches: allowed-value lists (10 min), response caches (per-command TTL) and the catalog
     read-through cache
   - pending-approval correlation
-  - the daily message counts for the audit summary (principle V)
+  - the daily message counts and upstream health-check counts for the audit summaries
+    (principle V)
   - the phase 2 LLM queue and conversation context (last 6 turns, 30 min)
 - Every in-memory structure MUST be bounded, with a maximum size and TTL eviction, so traffic
   cannot exhaust memory. Each MUST have a periodic sweep or lazy expiry.
@@ -147,6 +148,11 @@ closed means a crash or restart can never widen anyone's access.
     reaches no upstream MAY instead be counted in memory and written as one `system` summary record
     (`msg_summary`) per day per kind. This covers messages from unknown, suspended, revoked or
     expired senders, and non-command messages from active users.
+  - One more exception (v1.3.0): an upstream health check (a GET of the upstream's
+    `/openapi.json`, made only while an admin views the dashboard Overview, at most once a minute
+    per upstream) changes no state, grants nothing and returns nothing to staff. It MAY be counted
+    in memory and written as one `system` summary record per upstream per day. Every change of an
+    upstream's health state MUST still write its own record.
   - Everything else still writes its own record: every registration and decision, every change to
     a user, role, setting or the WhatsApp link, every refused approval attempt, and every command.
   - A sender whose identity cannot be resolved writes one `auth_denied` record per sender per
@@ -167,7 +173,10 @@ closed means a crash or restart can never widen anyone's access.
 traceable, and the trail must hold even against the app's own database account. The message
 exception exists because a stranger can send messages without limit: a record per message would
 let anyone grow the audit log without bound, the same risk feature 001 bounded for admin sign-in
-lockouts. Messages that change nothing are still counted, so the trail keeps their volume.
+lockouts. Messages that change nothing are still counted, so the trail keeps their volume. The
+health-check exception (v1.3.0) follows the same reasoning: a record per check would add about 180
+records an hour of dashboard viewing that say nothing new, while each change of state, the part
+that matters, is still recorded on its own.
 
 ### VI. A JAMStack admin dashboard styled with Tailwind CSS
 
@@ -335,4 +344,4 @@ audit, and auditability matters more here than features.
   recorded in the plan's Complexity Tracking table, with the simpler alternative and why it was
   rejected.
 
-**Version**: 1.2.0 | **Ratified**: 2026-11-20 | **Last Amended**: 2026-12-09
+**Version**: 1.3.0 | **Ratified**: 2026-11-20 | **Last Amended**: 2026-12-09

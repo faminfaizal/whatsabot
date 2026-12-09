@@ -58,6 +58,7 @@ All are FastAPI and all are **unauthenticated**. Each spec is at `http://10.49.3
 - **Replies:** run `redact()` on everything sent to WhatsApp, LLM answers included. Never echo upstream errors; reply with a request ref that maps to the audit row.
 - **Audit:**
   - Every user and admin action writes an audit row. One exception (constitution v1.1.0): inbound messages that change nothing (strangers, suspended users, non-command chat) are counted in memory and written as one daily `msg_summary` row per kind.
+  - Second exception (constitution v1.3.0): upstream health checks (the Overview's `/openapi.json` reads) are counted in memory and written as one daily `health_checks` row per upstream; each change of health state still writes its own `upstream_health_changed` row.
   - No code path updates or deletes `alphabot_audit.audit_log`. Retention runs only through `purge_older_than()` (90 days minimum).
   - Keep the hash chain verifiable.
 - **Identity:** the sender's identity comes from WhatsApp (`remoteJid`, or `senderPn` for `@lid`), never from message text.
