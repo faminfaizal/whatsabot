@@ -63,11 +63,13 @@ test('name: preset patterns only', () => {
 });
 
 test('iface: only with allow_iface on, only strict shapes, rebuilt from parts', () => {
-  for (const good of ['GigabitEthernet0/0/1', 'Eth-Trunk1', '1/1/1', 'Eth-Trunk1.100', '1/1/1/1', 'XGigabitEthernet10/0/1', 'Vlanif100']) {
+  for (const good of ['GigabitEthernet0/0/1', 'Eth-Trunk1', '1/1/1', 'Eth-Trunk1.100', '1/1/1/1', 'XGigabitEthernet10/0/1', 'Vlanif100',
+    '25GE2/0/12', '100GE1/0/1', '10GE1/0/1.100', '40GE0/0/1']) {
     assert.deepEqual(v(P.iface, good), { ok: true, value: good }, good);
   }
   for (const bad of ['Gig0/0/1/', '/Gig0/0/1', '../1/1', '1//1', '1/1', 'Gig0//1', 'Gig/0/1', '1/1/1/1/1', 'Eth-Trunk', '0/0/1.', 'Gig0/0/1.x',
-    `Gig${'1/'.repeat(40)}1`, `${'a'.repeat(80)}1`, 'a b1', 'a%2F0/1', 'a?0/1', 'Gig0/0/1#x', '1/1/1\n', 'Gig0/0/1\\x']) {
+    `Gig${'1/'.repeat(40)}1`, `${'a'.repeat(80)}1`, 'a b1', 'a%2F0/1', 'a?0/1', 'Gig0/0/1#x', '1/1/1\n', 'Gig0/0/1\\x',
+    '25GE', '25', '1234GE1/0/1', '25 GE2/0/12', '25GE2/0/12/', '25GE2//12']) {
     assert.equal(v(P.iface, bad).ok, false, JSON.stringify(bad));
   }
   assert.deepEqual(v(P.iface, 'Eth-Trunk1', { allowIface: false }), { ok: false, why: 'iface_off' }, 'refused while allow_iface is 0');

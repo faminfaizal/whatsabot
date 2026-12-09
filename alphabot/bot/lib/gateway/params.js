@@ -40,7 +40,7 @@ function precheck(raw, maxLen = MAX_VALUE_LEN) {
 // Interface names: Huawei style (name + numbers, optional sub-interface) as the Metro upstream publishes it, or Nokia
 // `1/1/1`. Parsed into parts and rebuilt (research G3).
 const IFACE_CHARS_BAD = /[\\%?#\s\u0000-\u001f\u007f-\u009f]/;
-const HUAWEI_IFACE = /^([A-Za-z][A-Za-z0-9-]*?)(\d{1,6}(?:\/\d{1,6}){0,7})(?:\.(\d{1,6}))?$/;
+const HUAWEI_IFACE = /^((?:\d{1,3})?[A-Za-z][A-Za-z0-9-]*?)(\d{1,6}(?:\/\d{1,6}){0,7})(?:\.(\d{1,6}))?$/;
 const NOKIA_IFACE = /^(\d{1,6}(?:\/\d{1,6}){2,3})$/;
 
 function parseIface(raw) {
