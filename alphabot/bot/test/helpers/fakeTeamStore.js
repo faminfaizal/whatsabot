@@ -150,6 +150,7 @@ function createFakeTeamStore(regStore) {
       return db.sendTeams.filter(t => t.sendId === Number(sendId)).sort((a, b) => a.teamId - b.teamId)
         .map(t => ({ teamId: t.teamId, teamName: t.teamName }));
     },
+    async getSendLimit() { return regStore._db().settings.teamSendsPerDay; },
     async countSendsSince(_x, since) { return [...db.sends.values()].filter(s => s.createdAt >= since).length; },
     async lockGuard() {},
     async setSendStatus(_x, id, to, from, now) {

@@ -3,7 +3,8 @@
 // figures, all from the durable audit, so a restart changes nothing. The figures are computed at most once every 30 s and
 // shared by every viewer (one cache entry). "Today" is the Malaysia day (UTC+8, no daylight saving).
 //
-//   get() → data-model.md "Overview"
+//   get() → data-model.md "Overview", plus `limits`: the command limits and today's team sends against their cap (null when
+//   not given or unreadable). `limits.read(reader, dayStart)` is supplied by monitor/index.js.
 
 const { dayStart } = require('../gateway/ratelimit');
 
@@ -11,7 +12,7 @@ const TTL_MS = 30_000;
 const PING_LIMIT_MS = 2000;
 const HOUR_MS = 3_600_000;
 
-function createOverviewService({ query, reader, wa, health, now = Date.now, log, ttlMs = TTL_MS, setTimer = setTimeout, clearTimer = clearTimeout }) {
+function createOverviewService({ query, reader, wa, health, limits = null, now = Date.now, log, ttlMs = TTL_MS, setTimer = setTimeout, clearTimer = clearTimeout }) {
   let cache = null;      // { at, value }
   let building = null;
 
@@ -19,7 +20,8 @@ function createOverviewService({ query, reader, wa, health, now = Date.now, log,
   async function compute() {
     const nowMs = now();
     const hourStart = Math.floor(nowMs / HOUR_MS) * HOUR_MS - 23 * HOUR_MS;
-    const [figures, perHour] = await Promise.all([query.todayFigures(reader, new Date(dayStart(nowMs))), query.hourly(reader, new Date(hourStart))]);
+    const [figures, perHour, limitInfo] = await Promise.all([query.todayFigures(reader, new Date(dayStart(nowMs))), query.hourly(reader, new Date(hourStart)),
+      limits ? Promise.resolve().then(() => limits.read(reader, new Date(dayStart(nowMs)))).catch(() => null) : null]);
 
     const total = figures.counts.reduce((n, c) => n + c.n, 0);
     const of = (event, up = null) => figures.counts.filter(c => c.event === event && (up === null || c.up === up)).reduce((n, c) => n + c.n, 0);
@@ -35,7 +37,7 @@ function createOverviewService({ query, reader, wa, health, now = Date.now, log,
     };
     const buckets = new Map(perHour.map(r => [r.h, r.n]));
     const hourly = Array.from({ length: 24 }, (_, i) => ({ hourStart: new Date(hourStart + i * HOUR_MS).toISOString(), count: buckets.get(i) || 0 }));
-    return { today, hourly, generatedAt: new Date(nowMs).toISOString() };
+    return { today, hourly, limits: limitInfo || null, generatedAt: new Date(nowMs).toISOString() };
   }
 
   function figures() {
@@ -65,11 +67,11 @@ function createOverviewService({ query, reader, wa, health, now = Date.now, log,
     const db = await database();
     let upstreams = [];
     try { upstreams = await health.refresh(); } catch { log.warn('upstream list unavailable'); }
-    let data = { today: null, hourly: null, generatedAt: null };
+    let data = { today: null, hourly: null, limits: null, generatedAt: null };
     if (db.healthy) {
       try { data = await figures(); } catch (err) { log.error(`overview figures failed (${(err && (err.code || err.name)) || 'unknown'})`); }
     }
-    return { wa: wa.status(), db, upstreams, today: data.today, hourly: data.hourly, generatedAt: data.generatedAt };
+    return { wa: wa.status(), db, upstreams, today: data.today, hourly: data.hourly, limits: data.limits, generatedAt: data.generatedAt };
   }
 
   return { get };

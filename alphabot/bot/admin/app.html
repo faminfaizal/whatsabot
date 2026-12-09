@@ -605,6 +605,16 @@
         </div>
         <button id="settings-expiry-save" type="submit" class="rounded-md border border-ab-border bg-ab-surface px-3 py-2 text-sm font-medium text-ab-ink hover:bg-ab-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2 disabled:opacity-60" hidden>Save period</button>
       </form>
+      <h2 class="mt-6 font-semibold">Team messages</h2>
+      <form id="settings-sends-form" class="mt-2 flex flex-wrap items-end gap-3" novalidate>
+        <div>
+          <label for="settings-sends" class="block text-sm font-medium">Team sends per day (all admins together)</label>
+          <input id="settings-sends" name="sends" type="number" min="1" max="50" step="1" inputmode="numeric" disabled
+            aria-describedby="settings-sends-hint" class="mt-1 block w-full max-w-md rounded-md border border-ab-border bg-ab-surface px-3 py-2 text-ab-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2 disabled:opacity-60">
+          <p id="settings-sends-hint" class="mt-1 text-sm text-ab-muted">1 to 50. The day runs on Malaysia time and resets at 00:00. Each send also stops at 300 recipients and 1,000 characters.</p>
+        </div>
+        <button id="settings-sends-save" type="submit" class="rounded-md border border-ab-border bg-ab-surface px-3 py-2 text-sm font-medium text-ab-ink hover:bg-ab-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2 disabled:opacity-60" hidden>Save limit</button>
+      </form>
       <h2 class="mt-6 font-semibold">Command limits</h2>
       <form id="limits-form" class="mt-2 flex flex-wrap items-end gap-3" novalidate>
         <div><label for="limits-min" class="block text-sm font-medium">Commands per minute</label><input id="limits-min" type="number" autocomplete="off" min="1" max="10000" disabled class="mt-1 block w-full rounded-md border border-ab-border bg-ab-surface px-3 py-2 text-ab-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2"></div>

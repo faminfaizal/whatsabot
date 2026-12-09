@@ -1,9 +1,9 @@
 'use strict';
-// Registration settings (feature 002 US6; FR-022, FR-023, FR-025, FR-045a; research W14). Each change commits with
+// Registration settings and the daily team-send cap (feature 002 US6; feature 003 FR-021; FR-022, FR-023, FR-025, FR-045a; research W14). Each change commits with
 // one setting_changed record (target: the setting name, or 'approvers'; detail values are never personal data).
 //
-//   get(role)                              → { adminGroup, approvers, defaultRoleId, expiryHours }; auditors see numbers masked
-//   set(actor, { adminGroupJid?, defaultRoleId?, expiryHours? })
+//   get(role)                              → { adminGroup, approvers, defaultRoleId, expiryHours, teamSendsPerDay }; auditors see numbers masked
+//   set(actor, { adminGroupJid?, defaultRoleId?, expiryHours?, teamSendsPerDay? })
 //       adminGroupJid: '' (group approvals off) or a group the bot is in; changing it deletes every approver in the
 //       same transaction, then posts each still-pending summary (FR-022)
 //   members(jid)                           → the approver picker list (groupMembers.js)
@@ -14,6 +14,8 @@
 
 const { maskPhone } = require('./log');
 
+const SENDS_PER_DAY_MIN = 1;
+const SENDS_PER_DAY_MAX = 50;
 const GROUP_JID = /^[0-9]{5,30}(-[0-9]{1,20})?@g\.us$/;
 const fail = code => ({ ok: false, code });
 
@@ -57,13 +59,15 @@ function createSettingsService({ store, audit, transaction, reader, now = Date.n
         number: a.phone ? (writer ? `+${a.phone}` : maskPhone(`+${a.phone}`)) : null })),
       defaultRoleId: s.defaultRoleId,
       expiryHours: s.registrationExpiryHours,
+      teamSendsPerDay: s.teamSendsPerDay,
     };
   }
 
-  async function set(actor, { adminGroupJid, defaultRoleId, expiryHours }) {
+  async function set(actor, { adminGroupJid, defaultRoleId, expiryHours, teamSendsPerDay }) {
     if (adminGroupJid !== undefined && (typeof adminGroupJid !== 'string' || (adminGroupJid !== '' && !GROUP_JID.test(adminGroupJid)))) return fail('invalid');
     if (defaultRoleId !== undefined && (!Number.isSafeInteger(defaultRoleId) || defaultRoleId < 1)) return fail('invalid');
     if (expiryHours !== undefined && (!Number.isSafeInteger(expiryHours) || expiryHours < 24 || expiryHours > 720)) return fail('invalid');
+    if (teamSendsPerDay !== undefined && (!Number.isSafeInteger(teamSendsPerDay) || teamSendsPerDay < SENDS_PER_DAY_MIN || teamSendsPerDay > SENDS_PER_DAY_MAX)) return fail('invalid');
     if (adminGroupJid) {
       const groups = await groupList();
       if (!groups) return fail('not_connected');
@@ -88,6 +92,10 @@ function createSettingsService({ store, audit, transaction, reader, now = Date.n
       if (expiryHours !== undefined && expiryHours !== s.registrationExpiryHours) {
         await store.setRegSetting(tx, 'registrationExpiryHours', expiryHours, date());
         await record(tx, actor, 'registration_expiry_hours', { from: s.registrationExpiryHours, to: expiryHours });
+      }
+      if (teamSendsPerDay !== undefined && teamSendsPerDay !== s.teamSendsPerDay) {
+        await store.setRegSetting(tx, 'teamSendsPerDay', teamSendsPerDay, date());
+        await record(tx, actor, 'team_sends_per_day', { from: s.teamSendsPerDay, to: teamSendsPerDay });
       }
       return { ok: true };
     });
@@ -133,4 +141,4 @@ function createSettingsService({ store, audit, transaction, reader, now = Date.n
   return { get, set, members: memberList, addApprover, removeApprover };
 }
 
-module.exports = { createSettingsService, GROUP_JID };
+module.exports = { createSettingsService, GROUP_JID, SENDS_PER_DAY_MIN, SENDS_PER_DAY_MAX };

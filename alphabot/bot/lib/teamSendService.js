@@ -18,7 +18,7 @@ const { newRef } = require('./requestRef');
 
 const MAX_LENGTH = 1000;
 const MAX_RECIPIENTS = 300;
-const MAX_SENDS_PER_DAY = 10;
+const DEFAULT_SENDS_PER_DAY = 10;   // used only until an admin sets the cap on the Settings tab (settings row team_sends_per_day)
 const MAX_TEAMS = 50;
 const EXPIRY_MS = 24 * 60 * 60_000;
 const DAY_MS = 24 * 60 * 60_000;
@@ -81,7 +81,8 @@ function createTeamSendService({ store, audit, transaction, reader, now = Date.n
     return out;
   }
 
-  const sendsLeft = async (x, nowMs) => Math.max(0, MAX_SENDS_PER_DAY - await store.countSendsSince(x, new Date(dayStart(nowMs))));
+  const sendLimit = async x => (await store.getSendLimit(x)) || DEFAULT_SENDS_PER_DAY;
+  const sendsLeft = async (x, nowMs, limit) => Math.max(0, limit - await store.countSendsSince(x, new Date(dayStart(nowMs))));
 
   async function preview(teamIds, text) {
     const body = parse(teamIds, text);
@@ -92,9 +93,10 @@ function createTeamSendService({ store, audit, transaction, reader, now = Date.n
       const t = now();
       const p = await plan(reader, body.ids, t);
       if (!p) return fail('invalid');
+      const sendsPerDay = await sendLimit(reader);
       return { ok: true, recipients: p.waiting.length, skipped: { noAccess: p.noAccess.length, optedOut: p.optedOut.length },
         estimateSeconds: Math.ceil(p.waiting.length * 2.1),
-        limits: { maxRecipients: MAX_RECIPIENTS, sendsLeftToday: await sendsLeft(reader, t), maxLength: MAX_LENGTH } };
+        limits: { maxRecipients: MAX_RECIPIENTS, sendsPerDay, sendsLeftToday: await sendsLeft(reader, t, sendsPerDay), maxLength: MAX_LENGTH } };
     } catch (err) {
       log.error(`team preview failed (${errCode(err)})`);
       return fail('unavailable');
@@ -123,7 +125,8 @@ function createTeamSendService({ store, audit, transaction, reader, now = Date.n
         await store.lockGuard(tx);
         const t = now();
         const start = dayStart(t);
-        if (await store.countSendsSince(tx, new Date(start)) >= MAX_SENDS_PER_DAY) throw new Refusal('daily_limit', { nextAt: new Date(start + DAY_MS) });
+        const limit = await sendLimit(tx);
+        if (await store.countSendsSince(tx, new Date(start)) >= limit) throw new Refusal('daily_limit', { nextAt: new Date(start + DAY_MS), limit });
         const p = await plan(tx, body.ids, t);
         if (!p) return fail('invalid');
         if (!p.waiting.length) throw new Refusal('no_recipients');
@@ -236,4 +239,4 @@ function createTeamSendService({ store, audit, transaction, reader, now = Date.n
   };
 }
 
-module.exports = { createTeamSendService, dayStart, cleanText, MAX_LENGTH, MAX_RECIPIENTS, MAX_SENDS_PER_DAY, EXPIRY_MS };
+module.exports = { createTeamSendService, dayStart, cleanText, MAX_LENGTH, MAX_RECIPIENTS, DEFAULT_SENDS_PER_DAY, EXPIRY_MS };

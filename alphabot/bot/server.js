@@ -87,7 +87,7 @@ async function main({ env = process.env, log = createLogger(), makePool = create
 
   // Feature 005: Activity, Audit, Overview and retention. Reads only the audit, through the monitor's one query module.
   const monitor = flows.health ? createMonitor({ reader: pool, view: flows.view, audit, transaction, wa, health: flows.health,
-    scheduler, store, log }) : null;
+    scheduler, store, teamStore: teamsStore, catalogStore: commandStore, log }) : null;
 
   const app = createApp({ config, log, ping: () => pool.execute('SELECT 1') }, a => {
     const mw = authMiddleware({ auth, sessions, log, audit, transaction });

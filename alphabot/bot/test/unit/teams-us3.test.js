@@ -46,7 +46,7 @@ test('US3: preview, one message per eligible person with the right header, skips
   // The preview writes nothing and says what will be sent (FR-011).
   const pre = await call('siti', 'POST', '/api/team-sends/preview', { teamIds: both, text: TEXT });
   assert.deepEqual([pre.status, pre.json], [200, { recipients: 7, skipped: { noAccess: 3, optedOut: 1 }, estimateSeconds: 15,
-    limits: { maxRecipients: 300, sendsLeftToday: 10, maxLength: 1000 } }]);
+    limits: { maxRecipients: 300, sendsPerDay: 10, sendsLeftToday: 10, maxLength: 1000 } }]);
   assert.equal(h.events('team_message_sent').length, 0);
   assert.equal(h.teamSends().length, 0);
 

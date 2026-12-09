@@ -426,9 +426,9 @@ function registerSettingsRoutes(app, { settings, mw, log }) {
   const actor = (req, res) => ({ username: req.admin.username, ref: res.locals.ref });
   const setting = req => {
     const b = req.body && typeof req.body === 'object' ? req.body : {};
-    const keys = Object.keys(b).filter(k => ['adminGroupJid', 'defaultRoleId', 'expiryHours'].includes(k));
+    const keys = Object.keys(b).filter(k => ['adminGroupJid', 'defaultRoleId', 'expiryHours', 'teamSendsPerDay'].includes(k));
     if (keys.length !== 1) return null;
-    return { adminGroupJid: 'admin_group_jid', defaultRoleId: 'default_role_id', expiryHours: 'registration_expiry_hours' }[keys[0]];
+    return { adminGroupJid: 'admin_group_jid', defaultRoleId: 'default_role_id', expiryHours: 'registration_expiry_hours', teamSendsPerDay: 'team_sends_per_day' }[keys[0]];
   };
 
   app.get('/api/settings/registration', mw.session, wrap(async (req, res) => {
@@ -443,7 +443,8 @@ function registerSettingsRoutes(app, { settings, mw, log }) {
   app.post('/api/settings/registration', mw.session, mw.writer('setting_changed', setting), wrap(async (req, res) => {
     const b = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : null;
     if (!b) return fail(res, 400, 'Invalid request.');
-    const out = await settings.set(actor(req, res), { adminGroupJid: b.adminGroupJid, defaultRoleId: b.defaultRoleId, expiryHours: b.expiryHours });
+    const out = await settings.set(actor(req, res), { adminGroupJid: b.adminGroupJid, defaultRoleId: b.defaultRoleId, expiryHours: b.expiryHours,
+      teamSendsPerDay: b.teamSendsPerDay });
     return out.ok ? res.json({ ok: true }) : settingsFail(res, out);
   }));
 
@@ -759,7 +760,7 @@ function registerTeamSendRoutes(app, { sends, mw, log }) {
   });
   const refuse = (res, out) => {
     if (out.code === 'too_many') return res.status(409).json({ error: 'Too many recipients.', recipients: out.recipients, max: out.max, ref: res.locals.ref });
-    if (out.code === 'daily_limit') return res.status(429).json({ error: 'Daily limit reached.', nextAt: iso(out.nextAt), ref: res.locals.ref });
+    if (out.code === 'daily_limit') return res.status(429).json({ error: 'Daily limit reached.', nextAt: iso(out.nextAt), limit: out.limit, ref: res.locals.ref });
     const [status, text] = SEND_ERRORS[out.code] || SEND_ERRORS.unavailable;
     return fail(res, status, text);
   };

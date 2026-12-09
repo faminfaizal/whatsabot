@@ -66,6 +66,7 @@ export async function initOverview() {
         statusLine('Error rate', rate),
         statusLine('Refused attempts', String(t.refused)),
         statusLine('Rate limited', String(t.rateLimited)),
+        ...(data.limits ? [statusLine('Team sends', `${data.limits.teamSendsToday} of ${data.limits.teamSendsPerDay} allowed today`)] : []),
         el('p', { className: 'mt-2 text-sm font-medium', text: 'Most used commands' }), top]);
     }
     grid.replaceChildren(waCard, dbCard, upstreamCard, todayCard);
@@ -74,7 +75,10 @@ export async function initOverview() {
     if (data.hourly) {
       const { chart, table: hidden } = barChart(data.hourly.map(h => ({ label: malaysiaHour(h.hourStart), count: h.count })),
         { title: 'Staff requests per hour, last 24 hours (Malaysia time)', valueHeading: 'Requests' });
-      chartBox.append(el('h2', { className: 'font-semibold', text: 'Requests per hour, last 24 hours' }), chart, hidden);
+      const caption = data.limits
+        ? el('p', { className: 'mt-1 text-xs text-ab-muted', text: `Current limit for each person: ${data.limits.commandsPerMin} commands a minute and ${data.limits.commandsPerDay} a day (the default; a role or a command can set its own). The bars count all staff together.` })
+        : null;
+      chartBox.append(el('h2', { className: 'font-semibold', text: 'Requests per hour, last 24 hours' }), chart, hidden, ...(caption ? [caption] : []));
     }
     stamp.textContent = data.generatedAt ? `Figures computed ${malaysiaTime(data.generatedAt)}.` : '';
   }

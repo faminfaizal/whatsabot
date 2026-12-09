@@ -42,7 +42,7 @@ test('US4: today\'s figures equal the counts over the same records', async t => 
   const out = await m.get('owner', '/api/overview');
   assert.equal(out.status, 200);
   const o = out.json;
-  assert.deepEqual(Object.keys(o).sort(), ['db', 'generatedAt', 'hourly', 'today', 'upstreams', 'wa']);
+  assert.deepEqual(Object.keys(o).sort(), ['db', 'generatedAt', 'hourly', 'limits', 'today', 'upstreams', 'wa']);
   assert.equal(o.today.total, 8, 'ok 4, error 1, denied 2, rate limited 1; the approver and the test run are not staff requests');
   assert.deepEqual(o.today.byResult, { ok: 4, error: 1, denied: 2, rate_limited: 1 });
   assert.equal(o.today.refused, 2, 'a refused command plus an unresolved sender; not the approver');
@@ -105,6 +105,29 @@ test('US4: a restart changes nothing: new services over the same records give th
   const after = await fresh.get();
   assert.deepEqual(after.today, before.today);
   assert.deepEqual(after.hourly, before.hourly);
+});
+
+test('US4: the Overview shows the current command limits and today\'s team sends against their cap', async t => {
+  const m = await monitorSetup(t);
+  const h = m.h;
+  // Defaults first: 10 a minute, 150 a day, 10 team sends a day, none sent.
+  let o = (await m.get('carol', '/api/overview')).json;
+  assert.deepEqual(o.limits, { commandsPerMin: 10, commandsPerDay: 150, teamSendsPerDay: 10, teamSendsToday: 0 });
+
+  // Changed on the Settings tab, and two team sends today (one yesterday, which doesn't count).
+  await h.catalog.setSetting(null, 'ratePerMin', 7);
+  await h.catalog.setSetting(null, 'ratePerDay', 90);
+  await h.store.setRegSetting(null, 'teamSendsPerDay', 4, h.date());
+  h.clock.set(NOW);
+  const send = createdAt => h.teams.insertSend(null, { sentBy: 'siti', text: 'x', recipients: 0, skippedAtStart: 0, createdAt: new Date(createdAt),
+    expiresAt: new Date(createdAt + 24 * HOUR), teams: [], deliveries: [] });
+  await send(MIDNIGHT_MYT - HOUR);
+  await send(MIDNIGHT_MYT + HOUR);
+  await send(NOW - HOUR);
+  h.clock.advance(31_000);   // past the 30 s cache
+  o = (await m.get('siti', '/api/overview')).json;
+  assert.deepEqual(o.limits, { commandsPerMin: 7, commandsPerDay: 90, teamSendsPerDay: 4, teamSendsToday: 2 });
+  assert.ok(!JSON.stringify(o.limits).includes('siti'), 'numbers only');
 });
 
 test('US4: WhatsApp mirrors the link status with the number masked', async t => {

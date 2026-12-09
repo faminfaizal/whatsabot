@@ -14,6 +14,7 @@ const SETTING_NAMES = Object.freeze({
   adminGroupJid: 'admin_group_jid',
   registrationExpiryHours: 'registration_expiry_hours',
   defaultRoleId: 'default_role_id',
+  teamSendsPerDay: 'team_sends_per_day',
 });
 
 const bool = v => Boolean(Number(v));
@@ -397,16 +398,18 @@ const registrationStore = {
 
   // ---- settings ----
   async getRegSettings(x) {
-    const [rows] = await x.execute('SELECT name, value FROM alphabot.settings WHERE name IN (?, ?, ?)', Object.values(SETTING_NAMES));
+    const names = Object.values(SETTING_NAMES);
+    const [rows] = await x.execute(`SELECT name, value FROM alphabot.settings WHERE name IN (${names.map(() => '?').join(', ')})`, names);
     const v = Object.fromEntries(rows.map(r => [r.name, r.value]));
     return {
       adminGroupJid: v.admin_group_jid || '',
       registrationExpiryHours: Number(v.registration_expiry_hours || 72),
       defaultRoleId: v.default_role_id ? Number(v.default_role_id) : null,
+      teamSendsPerDay: Number(v.team_sends_per_day || 10),
     };
   },
 
-  // key: 'adminGroupJid' | 'registrationExpiryHours' | 'defaultRoleId'
+  // key: 'adminGroupJid' | 'registrationExpiryHours' | 'defaultRoleId' | 'teamSendsPerDay'
   async setRegSetting(x, key, value, now) {
     const name = SETTING_NAMES[key];
     if (!name) throw new TypeError('registrationStore: unknown setting');

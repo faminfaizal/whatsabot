@@ -49,7 +49,7 @@ function sendFailed(result) {
   if (result.status === 409 && Number.isFinite(d.recipients)) {
     failed({ ...result, error: `Too many recipients: ${d.recipients} (the limit is ${d.max}). Pick fewer teams.` });
   } else if (result.status === 429 && d.nextAt) {
-    failed({ ...result, error: `Daily limit reached. You can send again at ${new Date(d.nextAt).toLocaleString()}.` });
+    failed({ ...result, error: `Daily limit reached${Number.isFinite(d.limit) ? ` (${d.limit} sends a day)` : ''}. You can send again at ${new Date(d.nextAt).toLocaleString()}.` });
   } else {
     failed(result);
   }
@@ -173,7 +173,7 @@ async function preview(event) {
   byId('send-preview-text').textContent = d.recipients
     ? `${d.recipients} ${d.recipients === 1 ? 'person' : 'people'} will get this, taking ${minutes(d.estimateSeconds)}. `
       + `Skipped: ${d.skipped.noAccess} without access, ${d.skipped.optedOut} who stopped these teams. `
-      + `${d.limits.sendsLeftToday} ${d.limits.sendsLeftToday === 1 ? 'send' : 'sends'} left today.`
+      + `${d.limits.sendsLeftToday} ${d.limits.sendsLeftToday === 1 ? 'send' : 'sends'} left today${Number.isFinite(d.limits.sendsPerDay) ? ` (limit ${d.limits.sendsPerDay} a day)` : ''}.`
     : `No one in these teams can receive messages (${d.skipped.noAccess} without access, ${d.skipped.optedOut} who stopped these teams).`;
   byId('send-confirm').hidden = d.recipients === 0;
   byId('send-preview-box').hidden = false;

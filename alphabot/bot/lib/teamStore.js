@@ -196,6 +196,13 @@ const teamStore = {
     return rows.map(r => ({ teamId: Number(r.team_id), teamName: r.team_name }));
   },
 
+  // The daily cap on team sends (the Settings tab; default 10 while no row exists). Same `settings` row as registrationStore.
+  async getSendLimit(x) {
+    const [rows] = await x.execute('SELECT value FROM alphabot.settings WHERE name = ?', ['team_sends_per_day']);
+    const n = rows.length ? Number(rows[0].value) : 10;
+    return Number.isSafeInteger(n) && n >= 1 ? n : 10;
+  },
+
   async countSendsSince(x, since) {
     const [[r]] = await x.execute('SELECT COUNT(*) AS n FROM alphabot.team_sends WHERE created_at >= ?', [since]);
     return Number(r.n);

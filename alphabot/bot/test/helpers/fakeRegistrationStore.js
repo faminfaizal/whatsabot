@@ -12,7 +12,7 @@ const clone = v => (v ? structuredClone(v) : null);
 function createFakeRegistrationStore({ seedStaff = true } = {}) {
   let db = {
     roles: new Map(), users: new Map(), registrations: new Map(), approvers: new Map(),
-    settings: { adminGroupJid: '', registrationExpiryHours: 72, defaultRoleId: null },
+    settings: { adminGroupJid: '', registrationExpiryHours: 72, defaultRoleId: null, teamSendsPerDay: 10 },
     next: { roles: 1, users: 1, registrations: 1, approvers: 1 },
   };
   const T0 = new Date('2026-12-01T00:00:00.000Z');

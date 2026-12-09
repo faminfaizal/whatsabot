@@ -44,7 +44,7 @@ async function monitorSetup(t, harnessOptions = {}, { verifyPageSize } = {}) {
   };
 
   const monitor = createMonitor({ query: reader, reader: {}, view: h.flows.view, audit: h.env.audit, transaction: h.transaction,
-    wa: h.wa, health: h.flows.health, scheduler, store: h.env.store, now: h.clock.now, log: h.cap.log,
+    wa: h.wa, health: h.flows.health, scheduler, store: h.env.store, teamStore: h.teams, catalogStore: h.catalog, now: h.clock.now, log: h.cap.log,
     setTimer: h.timers.setTimer, clearTimer: h.timers.clearTimer, verifyPageSize });
 
   const app = createApp({ config: { adminOrigin: ORIGIN }, log: h.cap.log, adminDir: __dirname }, a => {

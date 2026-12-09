@@ -83,6 +83,7 @@ async function load() {
     ? current.approvers.map(approverRow)
     : [el('tr', {}, [el('td', { className: CELL, text: 'No approvers yet.', attrs: { colspan: '3' } })])]));
   byId('settings-expiry').value = String(current.expiryHours);
+  byId('settings-sends').value = String(current.teamSendsPerDay);
   byId('settings-members-box').hidden = !canWrite || !current.adminGroup;
   await loadRoles();
 }
@@ -198,8 +199,10 @@ export async function initSettings(me, alertRegion) {
     byId('settings-approvers-actions').hidden = false;
     byId('settings-role').disabled = false;
     byId('settings-expiry').disabled = false;
+    byId('settings-sends').disabled = false;
     byId('settings-role-save').hidden = false;
     byId('settings-expiry-save').hidden = false;
+    byId('settings-sends-save').hidden = false;
     byId('settings-group-form').addEventListener('submit', event => {
       event.preventDefault();
       save(event.currentTarget, { adminGroupJid: byId('settings-group').value }, 'Admin group saved.');
@@ -211,6 +214,13 @@ export async function initSettings(me, alertRegion) {
     byId('settings-expiry-form').addEventListener('submit', event => {
       event.preventDefault();
       save(event.currentTarget, { expiryHours: Number(byId('settings-expiry').value) }, 'Expiry period saved.');
+    });
+    byId('settings-sends-form').addEventListener('submit', event => {
+      event.preventDefault();
+      const text = byId('settings-sends').value.trim();
+      const n = /^\d{1,3}$/.test(text) ? Number(text) : NaN;
+      if (!(n >= 1 && n <= 50)) { say('Enter a whole number of sends from 1 to 50.'); return; }
+      save(event.currentTarget, { teamSendsPerDay: n }, 'Team send limit saved.');
     });
     byId('settings-members-load').addEventListener('click', () => showMembers());
     byId('tab-settings').addEventListener('click', () => loadGroups());
