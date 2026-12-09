@@ -4,29 +4,39 @@ Rules: [`CLAUDE.md`](CLAUDE.md) and the constitution, [`.specify/memory/constitu
 
 ## Handoff
 
-*Updated: 2026-12-09* · repo: `/home/amin/whatapps/whatsabot` · branch: `feat/alphabot-monitoring-retention` (0 uncommitted, 0 unpushed: no upstream set; HEAD `f6e58f3`)
-*Spec Kit:* `specs/005-monitoring-retention/` · phase: implement, agent tasks done · tasks: 51/57, open `T051`, `T052` (Min runs tests), `T054` to `T057` ([OPERATOR])
+*Updated: 2026-12-09* · repo: `/home/amin/whatapps/whatsabot` · branch: `feat/alphabot-monitoring-retention` (7 uncommitted, 0 unpushed, no upstream; HEAD `b0661da`)
+*Spec Kit:* `specs/005-monitoring-retention/` · phase: implement, deployed · tasks: 56/57, next `T057`. Feature 004 (`specs/004-command-gateway/`) is closed: 68/68.
 
-**Start with:** ask Min for the results of the two test runs (T051 unit, T052 DB), fix what fails, then tick T051/T052 in `specs/005-monitoring-retention/tasks.md`.
+**Start with:** ask Min for the T057 results (checklist below, contracts/operator.md §6). Fix what fails, then tick T057 in `specs/005-monitoring-retention/tasks.md`. Also ask whether to commit the 7 uncommitted files (split suggestion below).
 
 **Verify first:**
-- `git -c safe.directory=/home/amin/whatapps/whatsabot -c core.fileMode=false status --short | wc -l` -> `0`
-- `grep -c '^- \[ \]' specs/005-monitoring-retention/tasks.md` -> `6`
+- `grep -n '^- \[ \]' specs/005-monitoring-retention/tasks.md` → only T057
+- `git -c safe.directory=/home/amin/whatapps/whatsabot -C /home/amin/whatapps/whatsabot status --short` → the 7 files listed under In progress (fewer if Min committed)
+- unit test in the node:22 container (CLAUDE.md quick rerun) on `test/unit/gw-params-injection.test.js` → passes, including the new `25GE` cases
 
-- **State:** feature 005 (Overview, Activity, Audit tabs, search, CSV export, chain check, upstream health, retention setting, migration `008_audit_indexes`, `cli.js db-tls`) is written and committed. Verified only by a Node 12 syntax pass over 51 files. Docs updated: `CLAUDE.md`, `docs/PLAN.md`, root `DEPLOY.md`, spec 002 note, plan "As built" (constitution recheck: no violation).
-- **Not verified:** everything at runtime. New unit tests: `mon-us1-activity` to `mon-us5-retention`, `mon-health`, `mon-bounds`, `mon-session-idle`, plus extensions of `leak-scan`, `audit-content`, `static`, `no-raw-query`, `purge-scheduler`, `cli`, `gw-executor`, `audit-coverage`. DB tests: `monitor`, `monitor-verify` (T052), opt-in `monitor-perf` (`AUDIT_PERF_ROWS=1000000 bot/test/db/run.sh`). Riskiest guesses: EXPLAIN picking the intended indexes, fake-timer health tests, export abort detection in `monitorApp.download`, ESM page scripts (never run in a browser).
-- **In progress:** nothing mid-edit.
-- **Waiting on:** Min: test runs T051 and T052 (command in `CLAUDE.md`; DB tests `bot/test/db/run.sh` without sudo); then [OPERATOR] T054 to T057 per `specs/005-monitoring-retention/contracts/operator.md`; whether to push or open a PR for the branch. Feature 004's server checks T066 to T068 (`specs/004-command-gateway/server-checks.md`) and feature 003's T038 are also still open. MySQL admin: nothing.
-- **Next:** after T051/T052 pass, run `/speckit-analyze` before the operator tasks (T053 asks for it), deploy once, then run operator.md §5 and §6 (completes the MVP, PLAN.md build order step 5). Later: phase 2 (MCP and local LLM).
-- **Read only if needed:** `specs/005-monitoring-retention/plan.md` "As built" (deviations); `bot/test/helpers/monitorApp.js` (test setup: `plant`, `download`, `get`/`post` as `owner`, `siti`, `carol`); `bot/lib/monitor/auditQuery.js` (all feature SQL); `bot/test/helpers/fakeAuditReader.js` (switches `slow`, `timeout`, `down`, `duringVerify`, `tamper`).
-- **Facts:**
-  - Server `10.49.39.144`, admin page `:8061`, container `alphabot`; env files `.env.alphabot`, `.env.alphabot-migrate`; test modules volume `alphabot_test_modules`.
-  - Constitution is v1.3.1 (v1.3.0: health-check summary exception to V; v1.3.1: "hashes" in VI means credential hashes, so audit `prev_hash`/`hash`/`sha256` may be shown and exported). Both approved by Min 2026-12-09.
-  - Decisions with Min: staff names (never phone, staff ID, department) visible to all three roles in Activity, Audit and export; retention 90 to 3650 days, a shorter value needs a confirmation and takes effect at the next purge; background refreshes send `X-Alphabot-Background: 1` and never renew the 30 min idle timer; health checks only while an Overview is open, once a minute per upstream.
-  - Commits on this branch: `1522849` spec, `493b5a3` analysis fixes, `f6e58f3` implementation. No Co-Authored-By lines (Min's rule).
-- **Gotchas:**
-  - Agent can't run docker or sudo; host Node is v12. Syntax-check by rewriting `node:`, `?.`, `??`, `1_000` in a temp copy (admin scripts as `.mjs`) then `node --check`; the helper lives in the session scratchpad, not the repo.
-  - Fake-timer tests hang if they await a send or `gateway.idle()` before advancing the clock: use `h.finishCommands()`.
-  - App MySQL connection has no default database: qualify every table; never `DELETE alias FROM ... JOIN`.
-  - Git: repo is root-owned, so use the `-c safe.directory=...` prefix; commits here also need `-c user.name=faminfaizal -c user.email=faminfaizal@gmail.com` (no author configured). The agent has no GitHub credentials. GitHub's `main` also gets parking-permit commits from another machine: fetch and merge before any push.
-  - Local branches `backup-before-strip` and `alphabot-constitution` still exist; delete when Min is happy.
+- **State:** feature 005 built, tested (494 unit, 74 DB) and deployed; T054 to T056 done. Feature 004 T066 (AGG-HOSTS filled), T067 (all 10 steps) and T068 are ticked by Min 2026-12-09. `allow_iface` is 1; `verify-audit` was intact (103 records). The iface fix below is deployed and a Test run of `AGG HW IPINT agghw21.lab 25GE2/0/12` returned data (checked by Min).
+- **Not verified:** all of T057, and the opt-in size run (`AUDIT_PERF_ROWS=1000000 bot/test/db/run.sh`). Feature 004 T068 was closed by Min without testing 7 of the 8 interface commands or the redaction of `AGG HW CONFIG` and `METRO HUAWEI CONFIG`: they stay disabled and untested. Whether the unit test passed after the iface fix is unknown.
+- **In progress:** nothing mid-edit. Uncommitted: `bot/lib/gateway/params.js` + `bot/test/unit/gw-params-injection.test.js` (iface pattern now accepts 1 to 3 leading digits, so `25GE2/0/12`, `100GE1/0/1` work); task ticks in `specs/004-command-gateway/{tasks,server-checks}.md` and `specs/005-monitoring-retention/tasks.md`; status lines in `CLAUDE.md` and `README.md`. Suggested commits: `fix(alphabot): accept speed-prefixed Huawei interface names (25GE, 100GE)` for the two code files, then `docs(alphabot): close feature 004 server checks (T066 to T068)`.
+- **Waiting on:** Min: run T057; approve the iface pattern widening (constitution v1.2.0 says "strict pattern", the shape is unchanged but Min has not said yes; then note it in `docs/PLAN.md` line 48). MySQL admin: optionally the read-only query below, for the repeating `outbox: a WhatsApp send failed` (about 2 per minute; likeliest a decided registration with `notify_state = 'pending'` whose number WhatsApp rejects, `notifySweep` retries 24 h; not caused by 004 or 005).
+- **Next:** after T057 feature 005 is closed. Open elsewhere: feature 003 T038. Optional: change the seeded examples for the Huawei interface commands to a `25GE` name (new installs only; the live catalog is in the database); test and enable the other interface commands one by one. Merging the branch is Min's call.
+- **Read only if needed:** `specs/005-monitoring-retention/contracts/operator.md` §4 (rollback), `bot/lib/registrationService.js:169` (`notifySweep`), `bot/lib/gateway/params.js:43` (iface pattern), `bot/seed/commands.json` (the 8 disabled interface commands).
+- **Facts:** admin page `http://10.49.39.144:8061`; container `alphabot`; volume `whatsabot_alphabot_data`; bot number `+60••••2684`. Dashboard Test run takes values only (no keyword), split on spaces; its hint line includes the keyword, which misleads. "a value is not known" means a list value (host) is missing from its list, matched ignoring case. `AGG HW IPINT` on `agghw21.lab` returns the interface config plus every sub-interface of its Eth-Trunk, so the reply is long. Rollback image `alphabot:pre-iface25ge` may exist. git needs `-c safe.directory=...`, no identity set (past commits by `faminfaizal`, `-c user.name/user.email` for one commit); no Co-Authored-By in commits (Min's preference).
+- **Gotchas:** `alphabot:latest` is retagged by `build`, so tag the old image first (`sudo docker tag alphabot:latest alphabot:pre-<name>`). `ts` is part of each audit row's hash: never edit it in a test. The agent can't run docker: Min runs deploys, tests and log views.
+
+### T057 checklist (contracts/operator.md §6)
+
+Tick T057 only when all pass. Start step 7 first (31 min), work in a second browser window meanwhile.
+
+| # | Check | Needs | Result |
+|---|---|---|---|
+| 1 | Activity: send a command from the test phone; it appears within 10 s with its ref. Filter by user, command, result | phone | |
+| 2 | Ref lookup: make a command fail (wrong value); search the Audit tab for the `Q-` ref from the reply; the reason shows | phone | |
+| 3 | Export one day; open in a spreadsheet; row count matches the screen; the export shows in the Audit tab | admin page | |
+| 4 | Overview: totals and top commands match Activity for today; WhatsApp, database and 3 upstreams healthy | admin page | |
+| 5 | Health change: only if an upstream is down on its own (never stop one). Shows "Not reachable" within 2 min, one `upstream_health_changed` record | optional | |
+| 6 | Retention: 60 days is refused; a shorter value shows the count and asks to confirm. Cancel, or put 365 back before the next purge time on the Audit tab | admin page | |
+| 7 | Idle sign-out: leave Activity untouched 31 min; the page returns to sign-in | admin page | |
+| 8 | Auditor: the three tabs, export and the check work; changing retention is refused | auditor account | |
+
+Read-only query for the send failures (MySQL admin or `alphabot_app`; mask phones in anything pasted back):
+`SELECT id, ref, status, notify_state, decided_at, group_posted_at FROM alphabot.registrations WHERE notify_state = 'pending' OR (status = 'pending' AND group_posted_at IS NULL);`

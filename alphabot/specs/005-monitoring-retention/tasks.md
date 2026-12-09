@@ -193,9 +193,9 @@ description: "Task list for feature 005 monitoring-retention"
 
 ## Phase 9: [OPERATOR] (Min runs these; the agent prepares and never runs them)
 
-- [ ] T054 [OPERATOR] Build and migrate: contracts/operator.md §1 (expect `applied 008_audit_indexes`).
-- [ ] T055 [OPERATOR] Deploy: contracts/operator.md §3; `docker logs` shows no `refusing to start`; `/healthz` OK; sign in again.
-- [ ] T056 [OPERATOR] MVP end-to-end check: contracts/operator.md §5 steps 1 to 9; tick only when all pass (this also closes feature 001's T089 through step 9).
+- [x] T054 [OPERATOR] Build and migrate: contracts/operator.md §1 (expect `applied 008_audit_indexes`). **Done 2026-12-09: all 8 migrations `skip` (008 already applied by an earlier run), `ok`.**
+- [x] T055 [OPERATOR] Deploy: contracts/operator.md §3; `docker logs` shows no `refusing to start`; `/healthz` OK; sign in again. **Done 2026-12-09: logs show "admin page listening", no "refusing to start"; /healthz 200; signed in again. Open: repeating `outbox: a WhatsApp send failed` (2 per minute), cause unknown, not from 005.**
+- [x] T056 [OPERATOR] MVP end-to-end check: contracts/operator.md §5 steps 1 to 9; tick only when all pass (this also closes feature 001's T089 through step 9). **Done 2026-12-09: all 9 steps pass (3: OLT LIST matches the API; 9: encrypted, TLS_AES_128_GCM_SHA256; log check intact).**
 - [ ] T057 [OPERATOR] Feature checks: contracts/operator.md §6 steps 1 to 8; tick only when all pass.
 
 ---

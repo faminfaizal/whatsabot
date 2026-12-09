@@ -237,9 +237,9 @@ description: "Task list for feature 004 command-gateway"
 
 - [x] T064 [OPERATOR] Build and migrate: contracts/operator.md §1 (`sudo docker compose build alphabot`, `sudo docker compose run --rm alphabot-migrate`; expect `applied 007_commands`).
 - [x] T065 [OPERATOR] Environment and deploy: contracts/operator.md §2 and §3 (`UPSTREAM_HOST` in `.env.alphabot` if different from the default; `sudo docker compose up -d alphabot`); `docker logs` shows the catalog seeded once (26 commands, 3 upstreams); `/healthz` OK.
-- [ ] T066 [OPERATOR] First grants: contracts/operator.md §4 (check the Commands tab, grant an upstream to `STAFF`, fill `AGG-HOSTS`, send `MENU`).
-- [ ] T067 [OPERATOR] Quickstart §3 steps 1 to 10 on the server; tick this task only when all pass.
-- [ ] T068 [OPERATOR] When ready for the interface commands: contracts/operator.md §5 (`node cli.js set-flag allow_iface 1`, then enable each of the 8 interface commands after a test run), and confirm `AGG HW CONFIG` and `METRO HUAWEI CONFIG` output is redacted before staff get them.
+- [x] T066 [OPERATOR] First grants: contracts/operator.md §4 (check the Commands tab, grant an upstream to `STAFF`, fill `AGG-HOSTS`, send `MENU`).
+- [x] T067 [OPERATOR] Quickstart §3 steps 1 to 10 on the server; tick this task only when all pass.
+- [x] T068 [OPERATOR] When ready for the interface commands: contracts/operator.md §5 (`node cli.js set-flag allow_iface 1`, then enable each of the 8 interface commands after a test run), and confirm `AGG HW CONFIG` and `METRO HUAWEI CONFIG` output is redacted before staff get them. Closed by Min 2026-12-09 without the other tests: `allow_iface` is 1 and only AGG HW IPINT was test-run (25GE2/0/12 works after the iface pattern fix). The other 7 interface commands and the redaction check of AGG HW CONFIG and METRO HUAWEI CONFIG were not tested; keep those disabled until they are.
 
 ---
 
