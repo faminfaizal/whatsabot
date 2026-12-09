@@ -19,6 +19,7 @@
 const { hasAccess } = require('../userAccess');
 const { newRef } = require('../requestRef');
 const messages = require('./messages');
+const { sendToPerson } = require('./sendToPerson');
 
 const errCode = err => (err && (err.code || err.name)) || 'unknown';
 const LIVE = ['waiting', 'running'];
@@ -113,7 +114,7 @@ function createTeamSender({ store, userStore, audit, transaction, reader, send, 
     const stopped = new Set(chosen.filter(c => !mine.has(c.teamId) || mine.get(c.teamId).optedOut).map(c => c.teamName));
     const names = delivery.teamNames.split(', ').filter(n => n && !stopped.has(n));
     if (!names.length) return { skip: 'opted_out' };
-    return { names, phone: user.phone };
+    return { names, phone: user.phone, lid: user.lid || null };
   }
 
   // One delivery of one send. → 'delivered' (keep going), 'done' (the send ended or is gone), 'stuck' (nothing left to
@@ -131,7 +132,7 @@ function createTeamSender({ store, userStore, audit, transaction, reader, send, 
       if (check.skip) {
         outcome = { to: 'skipped', reason: check.skip };
       } else {
-        const out = await send(`${check.phone}@s.whatsapp.net`, redact(messages.teamMessage(check.names, row.text)), { lane: 'low' });
+        const out = await sendToPerson(send, check, redact(messages.teamMessage(check.names, row.text)), { lane: 'low' }, log);
         outcome = out && out.ok ? { to: 'sent' } : { to: 'failed', reason: 'send_failed' };
         // The outbox says why: 'failed' (WhatsApp threw), 'expired' (waited over 10 min), 'full' or 'stopped'. Only 'failed' logs a
         // line of its own, so say which here (no number, name or text).

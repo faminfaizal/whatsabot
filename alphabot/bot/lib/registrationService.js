@@ -19,13 +19,13 @@ const { BoundedMap } = require('./boundedMap');
 const { newRef } = require('./requestRef');
 const { mayRegister } = require('./userAccess');
 const messages = require('./wa/messages');
+const { sendToPerson } = require('./wa/sendToPerson');
 
 const DAY_MS = 24 * 60 * 60_000;
 const HOUR_MS = 60 * 60_000;
 const errCode = err => (err && (err.code || err.name)) || 'unknown';
 // A registration's own ref (RG-0003) is an id, not personal data; anything else is not logged.
 const logRef = ref => (typeof ref === 'string' && /^RG-\d{1,8}$/.test(ref) ? ref : 'a registration');
-const jidOf = phone => `${phone}@s.whatsapp.net`;
 
 class Refused extends Error {
   constructor(why, { status = null, role = null } = {}) {
@@ -190,7 +190,7 @@ function createRegistrationService({ store, audit, transaction, reader, now = Da
       inFlight.add(key);
       try {
         const name = reg.status === 'approved' ? 'approved' : reg.status === 'rejected' ? 'rejected' : 'expired';
-        const r = await send(jidOf(reg.phone), messages.staff(name, reg.lang, { ref: reg.ref, role: reg.roleName }));
+        const r = await sendToPerson(send, reg, messages.staff(name, reg.lang, { ref: reg.ref, role: reg.roleName }), undefined, log);
         if (r && r.ok) {
           recent.set(key, true);
           await store.markNotified(reader, reg.id, 'sent');

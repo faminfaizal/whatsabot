@@ -35,7 +35,7 @@ const DisconnectReason = Object.freeze({
 function createFakeBaileys({ groups = {}, version = [2, 3000, 9] } = {}) {
   const sockets = [];
   const sent = [];                  // { jid, content, key } across all sockets, in order
-  const settings = { versionOk: true, failSends: false, failError: null };   // failError: what a failing send throws
+  const settings = { versionOk: true, failSends: false, failError: null, failJids: null };   // failError: what a failing send throws; failJids: a Set of addresses that always fail
   let msgN = 0;
   let qrN = 0;
 
@@ -69,7 +69,7 @@ function createFakeBaileys({ groups = {}, version = [2, 3000, 9] } = {}) {
 
       async sendMessage(jid, content) {
         if (s.ended) throw new Error('Connection Closed');
-        if (settings.failSends) throw settings.failError || new Error('send failed');
+        if (settings.failSends || (settings.failJids && settings.failJids.has(jid))) throw settings.failError || new Error('send failed');
         const key = { id: `3EB0${String(++msgN).padStart(8, '0')}`, remoteJid: jid, fromMe: true };
         const rec = { jid, content, key };
         s.sent.push(rec);

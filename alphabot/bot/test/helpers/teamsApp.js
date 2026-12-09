@@ -33,8 +33,8 @@ async function teamsSetup(t, harnessOptions = {}) {
     headers: { ...(method === 'GET' ? {} : GOOD), ...(who ? { cookie: `ab_session=${who}` } : {}) } });
 
   // A user in the fake store, in any state. role 1 is STAFF.
-  async function addUser({ phone, name, staffId = `S-${phone.slice(-4)}`, state = 'active', expiresAt = null }) {
-    const reg = { id: null, phone, lid: null, name, staffId, department: 'NOC', lang: 'en' };
+  async function addUser({ phone, name, lid = null, staffId = `S-${phone.slice(-4)}`, state = 'active', expiresAt = null }) {
+    const reg = { id: null, phone, lid, name, staffId, department: 'NOC', lang: 'en' };
     const { id } = await h.store.insertOrRefreshUser(null, reg, 1, h.date());
     if (state !== 'active') await h.store.setUserState(null, id, state, h.date());
     if (expiresAt) await h.store.setUserExpiry(null, id, expiresAt, h.date());
