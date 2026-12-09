@@ -28,7 +28,7 @@ Existing and kept: `PRIMARY (id)`, `ix_audit_ts (ts)`, `ix_audit_request (reques
 
 ### Activity entry (research M1, M4)
 
-An audit record whose `event` is a staff event (`command_ok`, `command_error`, `command_denied`, `rate_limited`, `auth_denied`), shown as:
+An audit record whose `event` is a staff event (`command_ok`, `command_error`, `command_denied`, `rate_limited`, `auth_denied`) and whose `actor_type` is `user` (so an approver's `auth_denied` `not_approver` is left out; research M1), shown as:
 
 | Field | From |
 |---|---|
@@ -45,7 +45,7 @@ An audit record whose `event` is a staff event (`command_ok`, `command_error`, `
 
 ### Audit record view (research M5)
 
-Every column of `audit_log` (`id, ts, request_id, actor_type, actor_id, event, target, client_ip, command, params, upstream, http_status, latency_ms, bytes, result, detail, prev_hash, hash`), plus `actorName` and `targetName` for `U-` refs. Nothing else is joined.
+Every column of `audit_log` (`id, ts, request_id, actor_type, actor_id, event, target, client_ip, command, params, upstream, http_status, latency_ms, bytes, result, detail, prev_hash, hash`), plus `actorName` and `targetName` for `U-` refs. Nothing else is joined. `prev_hash`, `hash` and the digests in `detail` are integrity values, allowed by constitution VI as clarified in v1.3.1.
 
 ### Overview (research M8)
 
@@ -53,7 +53,7 @@ Every column of `audit_log` (`id, ts, request_id, actor_type, actor_id, event, t
 |---|---|
 | `wa` | `status`, `since`, masked `number` (as `/api/wa/status`) |
 | `db` | `healthy`, `ms` |
-| `upstreams[]` | `id`, `name`, `state` (`healthy`, `unreachable`, `unknown`, `off`), `checkedAt`, `ms` |
+| `upstreams[]` | `id`, `name`, `state` (`healthy`, `unreachable`, `unknown`, `off`), `checking` (true while a check is in flight; the page refreshes once more 6 s later, research M10), `checkedAt`, `ms` |
 | `today` | `total`, `byResult {ok, error, denied, rate_limited}`, `refused`, `rateLimited`, `errorRate` (null when no call ran), `top[]` (≤ 5 `{command, count}`) |
 | `hourly[]` | 24 `{ hourStart, count }`, oldest first |
 | `generatedAt` | when the figures were computed (≤ 30 s old) |
@@ -66,7 +66,7 @@ Every column of `audit_log` (`id, ts, request_id, actor_type, actor_id, event, t
 | `lastPurge` | newest `audit_purged`: `at`, `deleted`, `daysUsed` (`ts − cutoff`) |
 | `lastFailedAt` | purge scheduler, memory (null after a restart) |
 | `nextPurgeAt` | purge scheduler, memory |
-| `pending` | `{ days, at: nextPurgeAt }` when `days < lastPurge.daysUsed` |
+| `pending` | `{ days, at: nextPurgeAt }` when `days < lastPurge.daysUsed`; when no purge has run yet (`lastPurge` null), when the next purge would remove at least one record (the preview count for `days` is above 0) |
 | `stale` | true when no `audit_purged` in 48 h, or the last run failed |
 
 ### Integrity check result (research M7)
@@ -75,12 +75,12 @@ Every column of `audit_log` (`id, ts, request_id, actor_type, actor_id, event, t
 
 ## Audit events added by this feature
 
-All go in `lib/audit.js` `EVENTS`. No personal data, filter text or file content in any detail.
+All go in `lib/audit.js` `EVENTS`. No personal data or file content in any detail. `audit_exported` records the export's filters only in the safe forms below (research M6), never a free-text value as typed.
 
 | Event | Actor | Results | Target | Detail keys | `why` |
 |---|---|---|---|---|---|
-| `audit_exported` | admin | `ok`, `denied`, `error` | none | `rows`, `from`, `to`, `actor`, `event`, `result`, `target`, `ref` (the filters used, each a checked short string) | `too_many`, `busy` (on `denied`); `unavailable` (on `error`) |
-| `audit_verified` | admin | `ok`, `error` | none | `rows`, `status`, `first_bad_id`, `reason` | `unavailable` (on `error`) |
+| `audit_exported` | admin | `ok`, `denied`, `error` | none | `rows`, plus the filters used: `from`, `to`, `actor`, `event`, `result`, `ref` as checked; `target` only when it is a ref (`U-`, `RG-`, `AP-`, `T-`, `C-`, `UP-` plus digits) or a setting key (`[a-z_]{1,40}`), else the word `other` | `too_many`, `busy` (on `denied`); `unavailable` (on `error`) |
+| `audit_verified` | admin | `ok` (`status: intact`); `error` (`status: broken`, `changed` or `unavailable`) | none | `rows`, `status`, `first_bad_id` and `reason` (broken only) | `unavailable` (on `error` with `status: unavailable`) |
 | `upstream_health_changed` | system | `ok` | `UP-<id>` | `from`, `to` (`unknown`, `healthy`, `unreachable`) | none |
 | `health_checks` (constitution v1.3.0) | system | `ok` | `UP-<id>` | `count`, `failed`, `since` | none |
 

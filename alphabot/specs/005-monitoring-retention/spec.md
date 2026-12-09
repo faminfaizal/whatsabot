@@ -1,6 +1,6 @@
 # Feature Specification: Monitoring and retention
 
-**Feature Branch**: `005-monitoring-retention`
+**Feature Branch**: `feat/alphabot-monitoring-retention` (spec folder `specs/005-monitoring-retention/`)
 
 **Created**: 2026-12-09
 
@@ -153,7 +153,7 @@ The Audit tab shows the audit retention period, and when the last purge ran and 
 - **FR-001**: Owners, admins and auditors MUST be able to open the Overview, Activity and Audit tabs. The tabs MUST offer no action that changes users, settings, commands or the WhatsApp link.
 - **FR-002**: Every request behind these tabs MUST require a signed-in admin, checked on the server.
 - **FR-003**: Wherever a record names a staff user (`U-12`), the tabs and the CSV export MUST show the user's name next to the ref, for owners, admins and auditors alike. A user whose details were purged, or a record with no user, shows the ref only. Registration refs (`RG-3`) stay refs.
-- **FR-004**: These tabs MUST NOT show or export phone numbers, staff IDs, departments, secrets, password or code hashes, upstream response bodies or server file paths.
+- **FR-004**: These tabs MUST NOT show or export phone numbers, staff IDs, departments, secrets, password or code hashes, upstream response bodies or server file paths. The audit's own integrity values (chain hashes and response digests) are not secrets and are shown (constitution v1.3.1).
 
 **Activity**
 
@@ -183,7 +183,7 @@ The Audit tab shows the audit retention period, and when the last purge ran and 
 - **FR-021a**: Checks MUST run only while at least one Overview is open and visible, at most once a minute per upstream however many people are looking, with a short timeout (5 seconds), and MUST NOT run in the background otherwise.
 - **FR-021b**: A check MUST NOT use a staff request's rate limit or device lock, and a failing upstream MUST NOT slow the tab: its status shows as "checking" or "not reachable" while the rest of the Overview appears.
 - **FR-021c**: A check that finds no change MUST NOT write an audit record. A change of state (healthy to not reachable, or back) MUST write one, naming the upstream. Checks that find no change are counted and written as one summary record per upstream per day (constitution v1.3.0, approved by Min 2026-12-09).
-- **FR-022**: While the tab is visible it MUST refresh by itself every 60 seconds.
+- **FR-022**: While the tab is visible it MUST refresh by itself every 30 seconds, and once more a few seconds after a refresh that shows an upstream check still running, so a change of health shows within 2 minutes (US4 scenario 5).
 - **FR-023**: The figures MUST come from the durable records, so a restart does not reset them.
 
 **Retention**
@@ -210,7 +210,7 @@ The Audit tab shows the audit retention period, and when the last purge ran and 
 
 ### Key Entities
 
-- **Audit record** (exists, append-only): time, request ref, actor, event, target, command, values, upstream, outcome, duration, size and detail, chained to the record before it. This feature reads it and adds two kinds: log checked and log exported.
+- **Audit record** (exists, append-only): time, request ref, actor, event, target, command, values, upstream, outcome, duration, size and detail, chained to the record before it. This feature reads it and adds four kinds: log checked, log exported, upstream health changed, and the daily upstream health-check summary (constitution v1.3.0).
 - **Activity entry** (view): an audit record of a staff request, with the user's name where FR-003 allows.
 - **Health item** (not stored): the current state of WhatsApp, the database or one upstream, with when it was last known.
 - **Retention period** (exists): the number of days audit records are kept, default 365.

@@ -8,6 +8,7 @@ Same rules as features 001 to 004: JSON, session cookie, `Cache-Control: no-stor
 |---|---|
 | `session` | owners, admins, auditors |
 | `writer` | owners and admins; an auditor gets 403 and the refusal is recorded as the route's event, `denied`, why `not_allowed` |
+| `writerRead` | owners and admins, for requests that change nothing (the retention preview); an auditor gets 403, not recorded |
 
 ## Automatic refreshes (FR-031, research M9)
 
@@ -21,7 +22,7 @@ Any request may carry `X-Alphabot-Background: 1`. The session is checked as usua
 | `actor` | `U-\d{1,9}`, `RG-\d{4,9}`, `AP-\d{1,9}`, `system`, `-`, or an admin username (`USERNAME_RE` in `lib/passwords.js`, after lower-casing) | 400 |
 | `event` | one of `GET /api/audit/events` | 400 |
 | `result` | `ok`, `denied`, `error`, `rate_limited` | 400 |
-| `target` | `[A-Za-z0-9._:@-]{1,64}` | 400 |
+| `target` | `[A-Za-z0-9._:@-]{1,64}` (the export's audit record keeps it only when it is a ref or a setting key, else `other`; data-model.md `audit_exported`) | 400 |
 | `ref` | `isAnyRef` in `lib/requestRef.js` (`A-`, `Q-` or `W-` plus 6 characters, after upper-casing), or `PURGE` (the purge anchor) | 400 |
 | `command` (Activity) | `[A-Z0-9 _-]{1,64}`, matched exactly, upper-cased | 400 |
 | `before` | a record id (`[1-9][0-9]{0,18}`) for the next page | 400 |
@@ -57,13 +58,13 @@ A query that hits its time limit → 422 `{ error: "This search is too broad. Ad
 
 ## Overview
 
-`GET /api/overview` (`session`) → `200` data-model.md "Overview". Calling it also starts any due upstream health checks (research M10); the response never waits for them.
+`GET /api/overview` (`session`) → `200` data-model.md "Overview". Calling it also starts any due upstream health checks (research M10); the response never waits for them, and marks an upstream whose check is still running with `checking: true`. The page calls it every 30 s while visible, and once more 6 s after a response with any `checking: true`.
 
-## Settings: audit retention (`writer`)
+## Settings: audit retention (owners and admins)
 
-`POST /api/settings/retention/preview` body `{ days }` → `200 { days, wouldRemove, nextPurgeAt }` | `400` (not 90 to 3650). Writes nothing; not audited.
+`POST /api/settings/retention/preview` body `{ days }` (owners and admins through `writerRead`: an auditor gets `403`, not recorded, because a preview changes nothing) → `200 { days, wouldRemove, nextPurgeAt }` | `400` (not 90 to 3650) | `403`. Writes nothing; not audited.
 
-`POST /api/settings/retention` body `{ days, confirm? }`
+`POST /api/settings/retention` body `{ days, confirm? }` (`writer`)
 - `200 { ok: true }`: saved; `setting_changed` target `audit_retention_days`, `from`, `to`.
 - `400` not a whole number from 90 to 3650.
 - `409 { error: "This removes records. Confirm to save.", wouldRemove, nextPurgeAt }`: shorter than the current period and `confirm` is not `true`. Nothing saved.

@@ -86,7 +86,8 @@ All are FastAPI and all are **unauthenticated**. Each spec is at `http://10.49.3
 - **Admin API:**
   - session cookie (HttpOnly, SameSite=Strict), plus `X-Requested-With` and a same-origin `Origin` on writes
   - TOTP is mandatory
-  - responses never include secrets, hashes or server file paths (one exception: TOTP enrolment returns the new secret once, to the admin enrolling; constitution VI)
+  - responses never include secrets, credential hashes (password, TOTP, session, token) or server file paths (one exception: TOTP enrolment returns the new secret once, to the admin enrolling; constitution VI)
+  - the audit's integrity values (`prev_hash`, `hash`, a record's `sha256` or `boundary_prev_hash`) are not credential hashes: the Audit tab and its export may show them (constitution v1.3.1)
 - **Admin page:** JAMStack static files (HTML and plain ES-module JS, no framework), served from the same origin as the JSON admin API.
   - Tailwind CSS is the only build step. The pinned Tailwind CLI compiles it in a Docker build stage.
   - Class names are complete literal strings, never concatenated.

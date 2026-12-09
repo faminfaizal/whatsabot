@@ -1,6 +1,6 @@
 # Implementation Plan: Monitoring and retention
 
-**Branch**: `005-monitoring-retention` (not created yet; the spec work sits uncommitted on `feat/alphabot-command-gateway`) | **Date**: 2026-12-09 | **Spec**: [spec.md](spec.md)
+**Branch**: `feat/alphabot-monitoring-retention` (created from `feat/alphabot-command-gateway`; spec work committed in 1522849) | **Date**: 2026-12-09 | **Spec**: [spec.md](spec.md)
 
 **Input**: Feature specification from `specs/005-monitoring-retention/spec.md`
 
@@ -42,7 +42,7 @@ On top of features 001 to 004, the last MVP feature:
 
 ## Constitution Check
 
-*GATE: Must pass before Phase 0 research. Re-checked after Phase 1 design. Constitution v1.2.0 at the start; v1.3.0 after amendment A1 (approved by Min 2026-12-09).*
+*GATE: Must pass before Phase 0 research. Re-checked after Phase 1 design. Constitution v1.2.0 at the start; v1.3.0 after amendment A1 (approved by Min 2026-12-09); v1.3.1 after the `/speckit-analyze` clarification of principle VI (approved by Min 2026-12-09).*
 
 | Principle | Check | Pre-design | Post-design |
 |---|---|---|---|
@@ -51,13 +51,13 @@ On top of features 001 to 004, the last MVP feature:
 | III. Identity from WhatsApp, authorisation in code | No change to staff identity. Every new route checks the session on the server; retention writes use the existing `writer` check (FR-002). | PASS | PASS |
 | IV. In-memory state with a durability boundary | Classification below. All new runtime state is memory with a cap; the figures, the last purge and the health history come back from the audit. A restart loses a running check or export and the health states, and fails closed. **The session fix (M9) tightens IV/VI**: a background refresh can only shorten a session. | PASS | PASS |
 | V. Every action audited, append-only | Reads only; no code updates or deletes a record; 008 adds indexes, not columns or rows, under the migrate account; the app account keeps `SELECT, INSERT`. Export and check write `audit_exported` / `audit_verified` (export recorded before the first byte). Retention changes write `setting_changed`. Names are never stored. **Health checks**: the spec (FR-021c, agreed with Min) records state changes, not each check. Strictly, principle V wants a record per system action; the v1.1.0 exception covers inbound messages only. **Amendment A1 (v1.3.0, approved by Min 2026-12-09)**, research M10: health checks counted and written as one summary per upstream per day; every state change still recorded. | PASS (with A1) | PASS |
-| VI. JAMStack dashboard with Tailwind | Three tabs as static HTML and ES modules; SVG chart built with DOM APIs and literal classes; a text table for the chart; health in words; keyboard tabs pattern reused; no inline script or style; `blob:` downloads need no CSP change. Idle timeout now enforced for polling pages too (M9). | PASS | PASS |
+| VI. JAMStack dashboard with Tailwind | Three tabs as static HTML and ES modules; SVG chart built with DOM APIs and literal classes; a text table for the chart; health in words; keyboard tabs pattern reused; no inline script or style; `blob:` downloads need no CSP change. Idle timeout now enforced for polling pages too (M9). The record view and the export include the audit's integrity values (`prev_hash`, `hash`, `sha256`, `boundary_prev_hash`); v1.3.1 clarifies that "no hashes in responses" means credential hashes, so these are allowed (M5, M6). | PASS | PASS (with v1.3.1) |
 | VII. Privacy and secret hygiene | Pages and exports carry names (Min's decision, Q1) but never phone, staff ID, department or secrets; the names query reads two columns. New log lines (export, check, health change, purge status) carry refs, counts and upstream ids only, and each extends `leak-scan.test.js`. `execute` only, no `query()`. | PASS | PASS |
 | VIII. Security invariants are test-first | New tests before or with the code (M14): background header, bounds, CSV formula guard, health single-flight and slot rule, leak scan over every new page and export, `EXPLAIN` checks, check-during-purge. Existing suites (audit privilege, chain, purge floor) unchanged and still required. | PASS | PASS |
 | IX. Simplicity and reuse | No new dependency. Reuses `verifyAll`, `purge`, the scheduler, `dayStart`, the executor, the `writer` middleware, `setting_changed`, the tabs pattern and the visibility-paused polling of the WhatsApp tab. Rejected for YAGNI: alerts, a summary table, server-sent events, name search, PDF export. | PASS | PASS |
 | Workflow gates | Agent and [OPERATOR] steps separated; done = tests pass in node:22, leak scan passes, `CLAUDE.md`, `DEPLOY.md` and `PLAN.md` updated (FR-032). | PASS | PASS |
 
-**Gate result**: PASS. Amendment A1 was approved by Min on 2026-12-09: the constitution is v1.3.0, with PLAN.md (amendment list and §5 events) and `alphabot/CLAUDE.md` updated in the same change. Nothing else needs an amendment. Two PLAN.md points this feature settles are listed for review: §5's "never `ALTER` the append-only table" is reworded to "never add or change columns" (M2), and the tab list moves link/unlink off the Overview (spec Assumptions).
+**Gate result**: PASS. Amendment A1 was approved by Min on 2026-12-09: the constitution is v1.3.0, with PLAN.md (amendment list and §5 events) and `alphabot/CLAUDE.md` updated in the same change. `/speckit-analyze` then found that the record view and export return audit hashes, which principle VI's wording ("no hashes") forbade; Min chose the v1.3.1 clarification (credential hashes only) on 2026-12-09, with PLAN.md and `alphabot/CLAUDE.md` updated. Nothing else needs an amendment. Two PLAN.md points this feature settles are listed for review: §5's "never `ALTER` the append-only table" is reworded to "never add or change columns" (M2), and the tab list moves link/unlink off the Overview (spec Assumptions).
 
 ### State classification (constitution IV)
 
@@ -86,7 +86,7 @@ specs/005-monitoring-retention/
 │   ├── admin-api.md     # Activity, Audit, export, check, Overview, retention, background header
 │   └── operator.md      # migrate 008, deploy, rollback, MVP end-to-end check, feature checks
 ├── checklists/requirements.md
-└── tasks.md             # /speckit-tasks (not yet)
+└── tasks.md             # /speckit-tasks: T001 to T057
 ```
 
 ### Source Code
@@ -116,7 +116,7 @@ alphabot/bot/
 ├── cli.js                               + `db-tls` (read-only, M15)
 ├── server.js                            wires the monitor services
 └── test/
-    ├── unit/mon-us1-activity … mon-us5-retention, mon-session-idle, mon-health, mon-csv, mon-bounds
+    ├── unit/mon-us1-activity … mon-us5-retention, mon-session-idle, mon-health, mon-bounds (the CSV format is tested in mon-us3-export)
     ├── unit/leak-scan, static, audit-coverage, cli (extended)
     ├── helpers/fakeAuditReader.js, monitorApp.js
     └── db/monitor.test.js, monitor-verify.test.js, monitor-perf.test.js (opt-in); run.sh passes AUDIT_PERF_ROWS

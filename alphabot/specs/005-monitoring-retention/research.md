@@ -4,10 +4,10 @@ Decisions for [spec.md](spec.md). Each: decision, rationale, alternatives. Codes
 
 ## M1. Which audit records are "staff requests"
 
-**Decision**: the Activity tab, the Overview figures and the hourly chart read records whose event is one of `command_ok`, `command_error`, `command_denied`, `rate_limited` and `auth_denied`. `command_test_run` (admin) and `msg_summary` (daily counts) are left out.
-- "Refused attempts" (FR-018) = `command_denied` + `auth_denied`. `rate_limited` is shown on its own.
+**Decision**: the Activity tab, the Overview figures and the hourly chart read records whose event is one of `command_ok`, `command_error`, `command_denied`, `rate_limited` and `auth_denied`, **and whose `actor_type` is `user`**. `command_test_run` (admin) and `msg_summary` (daily counts) are left out.
+- "Refused attempts" (FR-018) = `command_denied` + `auth_denied` (actor type `user`). `rate_limited` is shown on its own.
 - "Error rate" = `command_error` ÷ (`command_ok` with an upstream + `command_error`). `MENU` is a `command_ok` with no upstream (commandService writes `upstream: null`), so it is in the totals but not in the rate. With no call that ran, the rate shows "no data", not 0%.
-- `auth_denied` includes both reasons, `unresolved` and `not_approver` (a refused group approval). The reason is shown.
+- `auth_denied` has two reasons. `unresolved` (a sender whose phone can't be resolved) is written with actor type `user` (`lib/wa/router.js`), so it is a staff request (FR-005 "refused unidentified senders"). `not_approver` (someone who isn't an approver trying to approve in the admin group) is written with actor type `approver` (`lib/wa/approvals.js`): it is not a staff request, so it is left out of Activity and the Overview and found on the Audit tab.
 
 **Rationale**: these are exactly the events a WhatsApp sender causes; feature 004's G12 already writes one per request.
 **Alternatives**: a separate activity table (rejected: a second copy of the audit to keep in step, and constitution V says the audit is the record).
@@ -43,7 +43,7 @@ Decisions for [spec.md](spec.md). Each: decision, rationale, alternatives. Codes
 - Upstreams are shown by name (from the catalog) next to the stored id.
 - Viewing and searching write no audit record (spec Assumptions).
 
-**Rationale**: FR-010, FR-011. The audit columns hold no phone numbers, staff IDs or departments (constitution V and feature 002 rules), so showing every column meets FR-004.
+**Rationale**: FR-010, FR-011. The audit columns hold no phone numbers, staff IDs or departments (constitution V and feature 002 rules), so showing every column meets FR-004. `prev_hash`, `hash` and the digests in `detail` (`sha256`, `boundary_prev_hash`) are integrity values, not credential hashes, so constitution VI allows them (v1.3.1, approved by Min 2026-12-09 after `/speckit-analyze`).
 
 ## M6. CSV export
 
@@ -51,12 +51,13 @@ Decisions for [spec.md](spec.md). Each: decision, rationale, alternatives. Codes
 1. One export at a time across the bot (an in-memory flag); a second gets 409 "An export is already running."
 2. Count the matches with a capped count (`SELECT COUNT(*) FROM (SELECT id … LIMIT 50001)`). Over 50,000 → 422 "Too many records to export. Narrow the filters." and a `audit_exported` record with result `denied`, why `too_many` (FR-014).
 3. Write the `audit_exported` record (`ok`, with the filters and the count) in its own transaction **before** the first byte. If that fails, 503 and no file (FR-015).
+   - The filters are recorded only in safe forms, so no typed value can put personal data into the audit (constitution V, VII): `from`, `to`, `event`, `result` and `ref` as checked; `actor` as checked (a ref, `system`, `-` or an admin username, which are already audit actor ids); `target` only when it is a ref (`U-`, `RG-`, `AP-`, `T-`, `C-` or `UP-` plus digits) or a setting key (`[a-z_]{1,40}`), otherwise the word `other`. A phone number or WhatsApp ID typed into the target filter is therefore recorded as `other`.
 4. Fix the upper id at the start (`max id` matching), then stream the file in chunks of 1,000 rows by keyset. If a chunk fails, the response is destroyed rather than ended, so the browser's download fails instead of saving a cut file.
 5. The browser receives it with `fetch`, builds a `Blob` and saves it through a temporary object URL (a `POST` cannot be a plain link, and writes need the dashboard header and origin, FR-016 of feature 001). A failed stream rejects the `fetch`, so nothing is saved.
 
 Format: UTF-8 with BOM, CRLF lines, every cell quoted, `"` doubled. A cell starting with `=`, `+`, `-`, `@`, tab or CR gets a leading `'` (FR-016). Times are ISO 8601 UTC, column `time_utc`. Columns: `id, time_utc, request_ref, actor_type, actor, actor_name, event, target, target_name, command, values, upstream, upstream_name, http_status, duration_ms, bytes, result, detail, client_ip, prev_hash, hash`. File name `alphabot-audit-<YYYYMMDD-HHmm>.csv` (Malaysia time of the export).
 
-**Rationale**: memory stays at one chunk; "never cut short" holds because the file exists only when the stream finished. Including the hashes lets a reviewer show the extract came from the chain.
+**Rationale**: memory stays at one chunk; "never cut short" holds because the file exists only when the stream finished. Including the hashes lets a reviewer show the extract came from the chain (allowed by constitution v1.3.1: they are integrity values, not credential hashes).
 **Alternatives**: building the whole file in memory (up to ~50 MB in a 512 MB container); a `GET` link (a write that skips the header and origin checks).
 
 ## M7. Integrity check from the dashboard
@@ -65,14 +66,18 @@ Format: UTF-8 with BOM, CRLF lines, every cell quoted, `"` doubled. A cell start
 - It runs the existing `verifyAll(pool, { pageSize: 2000 })`: one pool connection per page, an `await` between pages, so commands keep flowing (SC-004). About 2,000 hashes per page is a few milliseconds of CPU each time.
 - The result adds the period covered (the `ts` of the first and last records) and the record count.
 - **Purge during a check**: the id of the newest `audit_purged` anchor is read before and after. If it changed and the result is "broken", the result is replaced by "The log changed while it was being checked. Run the check again." It is never reported broken because of the purge (edge case, SC-005).
-- At the end one `audit_verified` record is written with who started it: `ok` with `rows`, or `error` with `status: broken`, `first_bad_id` and `reason`, or `error` with why `unavailable` when the database failed mid-way. A restart during a check loses it (the check is in memory); the admin runs it again.
+- At the end one `audit_verified` record is written with who started it, one per run whatever the outcome (FR-013):
+  - intact → `ok`, `status: intact`, `rows`
+  - broken → `error`, `status: broken`, `rows`, `first_bad_id`, `reason`
+  - changed (a purge ran during the walk) → `error`, `status: changed`, `rows`; no `first_bad_id`, because the result is not trusted
+  - unavailable (the database failed mid-way) → `error`, `status: unavailable`, why `unavailable` A restart during a check loses it (the check is in memory); the admin runs it again.
 - Owners, admins and auditors may run it (spec Assumptions).
 
 **Alternatives**: holding the audit lock for the whole walk (stops every append, so every staff command, for minutes); running it synchronously in the request (a multi-minute HTTP request).
 
 ## M8. Overview figures
 
-**Decision**: `GET /api/overview` returns WhatsApp, database and upstream health plus today's figures. The figures are computed at most once every 30 s and shared by all viewers (an in-memory cache of one entry).
+**Decision**: `GET /api/overview` returns WhatsApp, database and upstream health plus today's figures. The figures are computed at most once every 30 s and shared by all viewers (an in-memory cache of one entry). The page refreshes every 30 s while visible, plus one extra refresh 6 s after a response in which any upstream has `checking: true` (M10, FR-022).
 - "Today" starts at 00:00 Malaysia time (UTC+8, no daylight saving): the existing `dayStart` in `lib/gateway/ratelimit.js`.
 - Totals by result and top 5 commands: `GROUP BY` over today's staff events on `ix_audit_event_ts`.
 - Hourly chart: `TIMESTAMPDIFF(HOUR, ?, ts)` from a bound start 24 h ago, grouped. It uses no MySQL time-zone function, so the session time zone cannot shift the buckets. 24 buckets, missing hours filled with 0 in JS.
@@ -95,7 +100,8 @@ Format: UTF-8 with BOM, CRLF lines, every cell quoted, `"` doubled. A cell start
 - A check is `executor.get(<upstream base URL>/openapi.json, { timeoutMs: 5000, maxBytes: 1 MB })`: the existing GET-only executor (no method argument, `redirect: 'error'`, size cap). The base URL is the stored, already validated upstream address; the path is a fixed constant. No staff or admin text chooses either.
 - It takes a global call slot only if one is free at once (new `executor.trySlot`, no waiting). If all 4 are busy with staff calls, that round is skipped and the old state stays: health checks never delay a staff command, and the constitution's limit of 4 calls in flight still holds (FR-021b). It uses no device lock and no rate limit.
 - Healthy = status 200 and the body parses as JSON with an `openapi` field. Anything else (timeout, refused, other status, too large, not JSON) = not reachable. The tab says "API answering (devices not checked)" (FR-021).
-- States: `unknown` (not checked since start), `healthy`, `unreachable`; disabled upstreams show "switched off" and are not checked.
+- States: `unknown` (not checked since start), `healthy`, `unreachable`; disabled upstreams show "switched off" and are not checked. Each upstream also reports `checking: true` while its check is in flight; the page then shows "checking" next to the last known state and refreshes once more 6 s later.
+- **Timing (US4 scenario 5, within 2 minutes)**: the page refreshes every 30 s. If an upstream fails just after a healthy check at t, the first refresh at or after t + 60 s (at the latest about t + 90 s) starts the next check; it ends within 5 s, and the extra refresh 6 s later shows "Not reachable" at about t + 96 s. A 60 s page refresh would not meet this: a refresh landing just under 60 s after the last check skips it, and the result would only show a refresh later (about 3 minutes). The once-a-minute limit per upstream (constitution v1.3.0) is unchanged.
 - **Audit**: a change of state, including the first result after a start, writes one `upstream_health_changed` system record (target `UP-<id>`, `from`, `to`). Checks that change nothing write no record of their own: they are counted per upstream in memory and written once a day as one `health_checks` system record per upstream (`count`, `failed`, `since`), in the existing daily summary run. This is constitution amendment A1 (below), approved by Min on 2026-12-09.
 - Memory: one entry per upstream, at most 50, dropped when the upstream is deleted.
 
@@ -112,8 +118,8 @@ MINOR bump (an exception is added to a principle). Same change: PLAN.md §5 even
 ## M11. Retention: reading and changing the period (Q3, FR-024 to FR-025c)
 
 **Decision**:
-- `GET /api/audit/retention` (all roles): current days; the last purge from the newest `audit_purged` record (time, `deleted`, and the period it used, `ts − cutoff` in whole days); the last failed run and the next run time from the purge scheduler (memory, new `scheduler.status()`); `pending` when the current period is shorter than the one the last purge used; `stale` when no purge record is newer than 48 h or the last run failed.
-- `POST /api/settings/retention/preview {days}` (owners and admins): how many records are older than `days` now (`COUNT(*) … WHERE ts < ?` on `ix_audit_ts`, 10 s limit), and the next purge time. Writes nothing.
+- `GET /api/audit/retention` (all roles): current days; the last purge from the newest `audit_purged` record (time, `deleted`, and the period it used, `ts − cutoff` in whole days); the last failed run and the next run time from the purge scheduler (memory, new `scheduler.status()`); `pending` when the current period is shorter than the one the last purge used, or, when no purge has run yet, when the next purge would remove at least one record (the preview count for the current period); `stale` when no purge record is newer than 48 h or the last run failed.
+- `POST /api/settings/retention/preview {days}` (owners and admins, through the existing `writerRead` check: an auditor gets 403 and, since a preview changes nothing, the refusal is not recorded, like other refused reads): how many records are older than `days` now (`COUNT(*) … WHERE ts < ?` on `ix_audit_ts`, 10 s limit), and the next purge time. Writes nothing.
 - `POST /api/settings/retention {days, confirm}` (owners and admins, `writer` middleware, so an auditor's attempt is recorded as `setting_changed` `denied`): whole number 90 to 3650, else 400. A value shorter than the current one without `confirm: true` gets 409 with the preview, and nothing is saved, so the double confirmation is enforced on the server, not only on the page (FR-025a). A save writes `setting_changed` (target `audit_retention_days`, `from`, `to`) in the same transaction as the update.
 - Nothing is deleted on save: the daily purge reads the setting when it runs, so a shorter period takes effect at the next run (FR-025b). The procedure's own 90-day floor stays (FR-025c).
 - The Settings tab gets the control; the Audit tab shows the period, last purge, warning and pending notice.
@@ -130,7 +136,7 @@ MINOR bump (an exception is added to a principle). Same change: PLAN.md §5 even
 
 ## M14. Tests (constitution VIII)
 
-**Decision**: functional tests per story on `waHarness` plus a fake audit reader over the harness's in-memory audit records (`test/helpers/fakeAuditReader.js`): `mon-us1-activity`, `mon-us2-audit`, `mon-us3-export`, `mon-us4-overview`, `mon-us5-retention`; plus `mon-session-idle` (fake clock: 31 min of 5 s background polls ends the session; one real request renews it), `mon-health` (single-flight, 60 s spacing, no checks without viewers, skip when no free slot, state-change records, daily counts), `mon-csv` (formula guard, quoting, BOM), `mon-bounds` (caps on every new in-memory structure). Extended: `leak-scan` (planted phone, staff ID, department and secret never appear in any page or export; new log lines), `static` (no `innerHTML`, literal classes, no inline style in the new files), `audit-coverage` (the new events), `contrast` (new palette pairs, if any). DB tests: `monitor.test.js` (008 applies and a second run skips it; each list query's `EXPLAIN` uses the intended index; time-limit error maps to the "too broad" reply; the names query reads only `id, name`; capped count), `monitor-verify.test.js` (a check while a purge runs is never reported broken). An optional size test `monitor-perf.test.js` runs only with `AUDIT_PERF_ROWS` set (Min, e.g. `1000000`) for SC-003 and SC-004.
+**Decision** (the CSV format, formula guard, quoting and BOM, is tested inside `mon-us3-export`, following Min's preference for one functional test per story): functional tests per story on `waHarness` plus a fake audit reader over the harness's in-memory audit records (`test/helpers/fakeAuditReader.js`): `mon-us1-activity`, `mon-us2-audit`, `mon-us3-export`, `mon-us4-overview`, `mon-us5-retention`; plus `mon-session-idle` (fake clock: 31 min of 5 s background polls ends the session; one real request renews it), `mon-health` (single-flight, 60 s spacing, no checks without viewers, skip when no free slot, state-change records, daily counts), `mon-bounds` (caps on every new in-memory structure). Extended: `leak-scan` (planted phone, staff ID, department and secret never appear in any page or export; new log lines), `static` (no `innerHTML`, literal classes, no inline style in the new files), `audit-coverage` (the new events), `contrast` (new palette pairs, if any). DB tests: `monitor.test.js` (008 applies and a second run skips it; each list query's `EXPLAIN` uses the intended index; time-limit error maps to the "too broad" reply; the names query reads only `id, name`; capped count), `monitor-verify.test.js` (a check while a purge runs is never reported broken). An optional size test `monitor-perf.test.js` runs only with `AUDIT_PERF_ROWS` set (Min, e.g. `1000000`) for SC-003 and SC-004.
 
 ## M15. End-to-end check and the TLS step
 

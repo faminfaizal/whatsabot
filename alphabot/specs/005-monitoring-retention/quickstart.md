@@ -17,12 +17,11 @@ Expect every test to pass, including:
 |---|---|
 | `mon-us1-activity` | staff requests listed with name, values, result, reason, ref; filters; 100 cap with `more`; test runs and daily summaries left out |
 | `mon-us2-audit` | search by every filter, keyset pages, single record; check intact, broken at the edited record, "changed" during a purge, one at a time, recorded |
-| `mon-us3-export` | every match exported (not one page); 50,000 cap refused and recorded; no file when the record can't be written; one at a time |
+| `mon-us3-export` | every match exported (not one page); 50,000 cap refused and recorded; no file when the record can't be written; one at a time; formula guard, quoting, BOM, CRLF, UTC times |
 | `mon-us4-overview` | figures equal counts from the records; empty day shows "no data"; WhatsApp and upstream states in words |
 | `mon-us5-retention` | 365 by default; 60 and 4000 refused; shorter needs `confirm`; auditor refused and recorded; pending notice; nothing deleted on save |
 | `mon-session-idle` | 31 min of background polls ends the session; one real request renews it; the WhatsApp and Teams polls send the header |
 | `mon-health` | no checks without viewers; one per upstream per minute with many viewers; skipped when no slot is free; state changes recorded once; daily counts |
-| `mon-csv` | formula guard, quoting, BOM, CRLF, UTC times |
 | `mon-bounds` | every new in-memory structure stays within its cap |
 | `leak-scan` (extended) | planted phone, staff ID, department and secret appear in no page, record view or export, and in no new log line |
 | `static`, `audit-coverage` (extended) | no `innerHTML` or inline style in the new files; literal classes; every new event has a rule and a test |

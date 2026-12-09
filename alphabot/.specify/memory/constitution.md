@@ -211,9 +211,16 @@ that matters, is still recorded on its own.
   is TOTP enrolment: the new authenticator secret MAY be returned, as a QR code and a manual key,
   only to the admin enrolling it, only in the enrolment responses, with `Cache-Control: no-store`.
   It MUST never be logged, and MUST never be returned again after enrolment is confirmed.
+  - "Hashes" here means credential hashes: password, TOTP, session and token hashes (v1.3.1).
+    The audit's own integrity values, the chain's `prev_hash` and `hash` and the SHA-256 digests
+    an audit record already holds (such as a response's `sha256` or a purge anchor's
+    `boundary_prev_hash`), are not credential hashes. They MAY be shown to signed-in admins and
+    included in audit exports.
 
 **Rationale:** this page controls who can query the network, and static assets under a strict CSP
-leave little room for XSS; compiling Tailwind ahead of time keeps that CSP strict with no CDN.
+leave little room for XSS; compiling Tailwind ahead of time keeps that CSP strict with no CDN. The
+audit's integrity values reveal no secret, and showing them lets a reviewer check a record or an
+export against the chain (v1.3.1 clarification).
 
 ### VII. Privacy and secret hygiene
 
@@ -344,4 +351,4 @@ audit, and auditability matters more here than features.
   recorded in the plan's Complexity Tracking table, with the simpler alternative and why it was
   rejected.
 
-**Version**: 1.3.0 | **Ratified**: 2026-11-20 | **Last Amended**: 2026-12-09
+**Version**: 1.3.1 | **Ratified**: 2026-11-20 | **Last Amended**: 2026-12-09

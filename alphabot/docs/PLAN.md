@@ -54,6 +54,9 @@ The parking-permit app (`../parking-permit/parkpermit`) already solves the Whats
   - Checks are counted in memory and written as one `system` `health_checks` record per upstream per day. Counts not yet written at a stop are lost.
   - Every change of an upstream's health state (including the first result after a start) still writes its own `upstream_health_changed` record.
 
+**Clarification (constitution v1.3.1, 2026-12-09, approved by Min during the spec 005 analysis)**
+- **"No hashes in admin API responses" means credential hashes** (password, TOTP, session and token hashes). The audit's integrity values (`prev_hash`, `hash`, and the SHA-256 digests a record already holds, such as `sha256` and `boundary_prev_hash`) may be shown to signed-in admins and included in audit exports, so a reviewer can check a record or an export against the chain (feature 005, research M5 and M6).
+
 **Naming and placement**
 - Code lives in `whatsabot/alphabot/`, part of the whatsabot repo like `parking-permit/`.
 - It runs as services in the root `docker-compose.yml`: `alphabot` now; `alphabot-mcp` and `alphabot-ollama` in phase 2.
