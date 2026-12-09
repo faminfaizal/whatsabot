@@ -1,0 +1,1984 @@
+{
+ "components": {
+  "schemas": {
+   "Board": {
+    "properties": {
+     "rack": {
+      "title": "Rack",
+      "type": "integer"
+     },
+     "shelf": {
+      "title": "Shelf",
+      "type": "integer"
+     },
+     "slot": {
+      "title": "Slot",
+      "type": "integer"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     },
+     "status_code": {
+      "title": "Status Code",
+      "type": "integer"
+     },
+     "system_unit": {
+      "title": "System Unit",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "rack",
+     "shelf",
+     "slot",
+     "system_unit",
+     "status_code",
+     "status"
+    ],
+    "title": "Board",
+    "type": "object"
+   },
+   "CPU": {
+    "properties": {
+     "cpu_usage": {
+      "title": "Cpu Usage",
+      "type": "integer"
+     },
+     "rack": {
+      "title": "Rack",
+      "type": "integer"
+     },
+     "shelf": {
+      "title": "Shelf",
+      "type": "integer"
+     },
+     "slot": {
+      "title": "Slot",
+      "type": "integer"
+     },
+     "system_unit": {
+      "title": "System Unit",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "rack",
+     "shelf",
+     "slot",
+     "system_unit",
+     "cpu_usage"
+    ],
+    "title": "CPU",
+    "type": "object"
+   },
+   "DeviceData_Board_": {
+    "properties": {
+     "data": {
+      "items": {
+       "$ref": "#/components/schemas/Board"
+      },
+      "title": "Data",
+      "type": "array"
+     },
+     "hostname": {
+      "title": "Hostname",
+      "type": "string"
+     }
+    },
+    "required": [
+     "hostname",
+     "data"
+    ],
+    "title": "DeviceData[Board]",
+    "type": "object"
+   },
+   "DeviceData_CPU_": {
+    "properties": {
+     "data": {
+      "items": {
+       "$ref": "#/components/schemas/CPU"
+      },
+      "title": "Data",
+      "type": "array"
+     },
+     "hostname": {
+      "title": "Hostname",
+      "type": "string"
+     }
+    },
+    "required": [
+     "hostname",
+     "data"
+    ],
+    "title": "DeviceData[CPU]",
+    "type": "object"
+   },
+   "DeviceData_Memory_": {
+    "properties": {
+     "data": {
+      "items": {
+       "$ref": "#/components/schemas/Memory"
+      },
+      "title": "Data",
+      "type": "array"
+     },
+     "hostname": {
+      "title": "Hostname",
+      "type": "string"
+     }
+    },
+    "required": [
+     "hostname",
+     "data"
+    ],
+    "title": "DeviceData[Memory]",
+    "type": "object"
+   },
+   "DeviceData_OnuSerial_": {
+    "properties": {
+     "data": {
+      "items": {
+       "$ref": "#/components/schemas/OnuSerial"
+      },
+      "title": "Data",
+      "type": "array"
+     },
+     "hostname": {
+      "title": "Hostname",
+      "type": "string"
+     }
+    },
+    "required": [
+     "hostname",
+     "data"
+    ],
+    "title": "DeviceData[OnuSerial]",
+    "type": "object"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "title": "Detail",
+      "type": "array"
+     }
+    },
+    "title": "HTTPValidationError",
+    "type": "object"
+   },
+   "Hardware": {
+    "properties": {
+     "cpu_usage": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cpu Usage"
+     },
+     "memory_usage": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Memory Usage"
+     },
+     "rack": {
+      "title": "Rack",
+      "type": "integer"
+     },
+     "shelf": {
+      "title": "Shelf",
+      "type": "integer"
+     },
+     "slot": {
+      "title": "Slot",
+      "type": "integer"
+     },
+     "status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status"
+     },
+     "system_unit": {
+      "title": "System Unit",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "rack",
+     "shelf",
+     "slot",
+     "system_unit"
+    ],
+    "title": "Hardware",
+    "type": "object"
+   },
+   "HardwareData": {
+    "properties": {
+     "data": {
+      "items": {
+       "$ref": "#/components/schemas/Hardware"
+      },
+      "title": "Data",
+      "type": "array"
+     },
+     "hostname": {
+      "title": "Hostname",
+      "type": "string"
+     },
+     "ip": {
+      "title": "Ip",
+      "type": "string"
+     }
+    },
+    "required": [
+     "hostname",
+     "data",
+     "ip"
+    ],
+    "title": "HardwareData",
+    "type": "object"
+   },
+   "LldpData": {
+    "properties": {
+     "data": {
+      "items": {
+       "$ref": "#/components/schemas/LldpNeighbor"
+      },
+      "title": "Data",
+      "type": "array"
+     },
+     "global_admin_status": {
+      "title": "Global Admin Status",
+      "type": "string"
+     },
+     "global_admin_status_code": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Global Admin Status Code"
+     },
+     "hostname": {
+      "title": "Hostname",
+      "type": "string"
+     },
+     "local_system_oid_accessible": {
+      "title": "Local System Oid Accessible",
+      "type": "boolean"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "hostname",
+     "data",
+     "total",
+     "global_admin_status_code",
+     "global_admin_status",
+     "local_system_oid_accessible"
+    ],
+    "title": "LldpData",
+    "type": "object"
+   },
+   "LldpNeighbor": {
+    "properties": {
+     "chassis_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Chassis Id"
+     },
+     "chassis_id_subtype": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Chassis Id Subtype"
+     },
+     "local_port": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Local Port"
+     },
+     "local_port_description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Local Port Description"
+     },
+     "local_port_number": {
+      "title": "Local Port Number",
+      "type": "integer"
+     },
+     "neighbor_index": {
+      "title": "Neighbor Index",
+      "type": "integer"
+     },
+     "remote_port": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Remote Port"
+     },
+     "remote_port_description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Remote Port Description"
+     },
+     "remote_port_id_subtype": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Remote Port Id Subtype"
+     },
+     "system_description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "System Description"
+     },
+     "system_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "System Name"
+     },
+     "time_mark": {
+      "title": "Time Mark",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "time_mark",
+     "local_port_number",
+     "neighbor_index",
+     "local_port",
+     "local_port_description",
+     "chassis_id_subtype",
+     "chassis_id",
+     "remote_port_id_subtype",
+     "remote_port",
+     "remote_port_description",
+     "system_name",
+     "system_description"
+    ],
+    "title": "LldpNeighbor",
+    "type": "object"
+   },
+   "MacAddress": {
+    "properties": {
+     "if_index": {
+      "title": "If Index",
+      "type": "integer"
+     },
+     "interface_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Interface Name"
+     },
+     "mac_address": {
+      "title": "Mac Address",
+      "type": "string"
+     },
+     "onu_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Onu Id"
+     },
+     "row_status": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Row Status"
+     },
+     "sub_if_index": {
+      "title": "Sub If Index",
+      "type": "integer"
+     },
+     "sub_if_type": {
+      "title": "Sub If Type",
+      "type": "integer"
+     },
+     "type": {
+      "title": "Type",
+      "type": "string"
+     },
+     "type_code": {
+      "title": "Type Code",
+      "type": "integer"
+     },
+     "vlan": {
+      "title": "Vlan",
+      "type": "integer"
+     },
+     "vport": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vport"
+     }
+    },
+    "required": [
+     "mac_address",
+     "vlan",
+     "if_index",
+     "interface_name",
+     "sub_if_index",
+     "sub_if_type",
+     "onu_id",
+     "vport",
+     "type_code",
+     "type",
+     "row_status"
+    ],
+    "title": "MacAddress",
+    "type": "object"
+   },
+   "Memory": {
+    "properties": {
+     "memory_usage": {
+      "title": "Memory Usage",
+      "type": "integer"
+     },
+     "rack": {
+      "title": "Rack",
+      "type": "integer"
+     },
+     "shelf": {
+      "title": "Shelf",
+      "type": "integer"
+     },
+     "slot": {
+      "title": "Slot",
+      "type": "integer"
+     },
+     "system_unit": {
+      "title": "System Unit",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "rack",
+     "shelf",
+     "slot",
+     "system_unit",
+     "memory_usage"
+    ],
+    "title": "Memory",
+    "type": "object"
+   },
+   "MonitoringDetail_OnuInformation_": {
+    "properties": {
+     "data": {
+      "$ref": "#/components/schemas/OnuInformation"
+     },
+     "hostname": {
+      "title": "Hostname",
+      "type": "string"
+     }
+    },
+    "required": [
+     "hostname",
+     "data"
+    ],
+    "title": "MonitoringDetail[OnuInformation]",
+    "type": "object"
+   },
+   "MonitoringDetail_OnuPower_": {
+    "properties": {
+     "data": {
+      "$ref": "#/components/schemas/OnuPower"
+     },
+     "hostname": {
+      "title": "Hostname",
+      "type": "string"
+     }
+    },
+    "required": [
+     "hostname",
+     "data"
+    ],
+    "title": "MonitoringDetail[OnuPower]",
+    "type": "object"
+   },
+   "MonitoringList_MacAddress_": {
+    "properties": {
+     "data": {
+      "items": {
+       "$ref": "#/components/schemas/MacAddress"
+      },
+      "title": "Data",
+      "type": "array"
+     },
+     "hostname": {
+      "title": "Hostname",
+      "type": "string"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "hostname",
+     "data",
+     "total"
+    ],
+    "title": "MonitoringList[MacAddress]",
+    "type": "object"
+   },
+   "OLT": {
+    "properties": {
+     "hostname": {
+      "title": "Hostname",
+      "type": "string"
+     },
+     "ip": {
+      "title": "Ip",
+      "type": "string"
+     },
+     "model": {
+      "title": "Model",
+      "type": "string"
+     }
+    },
+    "required": [
+     "hostname",
+     "ip",
+     "model"
+    ],
+    "title": "OLT",
+    "type": "object"
+   },
+   "OLTList": {
+    "properties": {
+     "data": {
+      "items": {
+       "$ref": "#/components/schemas/OLT"
+      },
+      "title": "Data",
+      "type": "array"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "total",
+     "data"
+    ],
+    "title": "OLTList",
+    "type": "object"
+   },
+   "Onu": {
+    "properties": {
+     "interface_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Interface Name"
+     },
+     "onu_id": {
+      "title": "Onu Id",
+      "type": "integer"
+     },
+     "pon_index": {
+      "title": "Pon Index",
+      "type": "integer"
+     },
+     "serial_number": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Serial Number"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     },
+     "status_code": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status Code"
+     }
+    },
+    "required": [
+     "pon_index",
+     "onu_id",
+     "serial_number",
+     "status_code",
+     "status"
+    ],
+    "title": "Onu",
+    "type": "object"
+   },
+   "OnuData_OnuStatus_": {
+    "properties": {
+     "data": {
+      "items": {
+       "$ref": "#/components/schemas/OnuStatus"
+      },
+      "title": "Data",
+      "type": "array"
+     },
+     "hostname": {
+      "title": "Hostname",
+      "type": "string"
+     },
+     "offline": {
+      "title": "Offline",
+      "type": "integer"
+     },
+     "online": {
+      "title": "Online",
+      "type": "integer"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "hostname",
+     "data",
+     "total",
+     "online",
+     "offline"
+    ],
+    "title": "OnuData[OnuStatus]",
+    "type": "object"
+   },
+   "OnuData_Onu_": {
+    "properties": {
+     "data": {
+      "items": {
+       "$ref": "#/components/schemas/Onu"
+      },
+      "title": "Data",
+      "type": "array"
+     },
+     "hostname": {
+      "title": "Hostname",
+      "type": "string"
+     },
+     "offline": {
+      "title": "Offline",
+      "type": "integer"
+     },
+     "online": {
+      "title": "Online",
+      "type": "integer"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "hostname",
+     "data",
+     "total",
+     "online",
+     "offline"
+    ],
+    "title": "OnuData[Onu]",
+    "type": "object"
+   },
+   "OnuInformation": {
+    "properties": {
+     "configured_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Configured Type"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "distance_m": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Distance M"
+     },
+     "interface_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Interface Name"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "onu_id": {
+      "title": "Onu Id",
+      "type": "integer"
+     },
+     "optical_distance_km": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Optical Distance Km"
+     },
+     "optical_distance_m": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Optical Distance M"
+     },
+     "password_available": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Password Available"
+     },
+     "ploam_password_applicable": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ploam Password Applicable"
+     },
+     "pon_index": {
+      "title": "Pon Index",
+      "type": "integer"
+     },
+     "pon_interface": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pon Interface"
+     },
+     "registration_mode": {
+      "title": "Registration Mode",
+      "type": "string"
+     },
+     "registration_mode_code": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Registration Mode Code"
+     },
+     "serial_number": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Serial Number"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     },
+     "status_code": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status Code"
+     }
+    },
+    "required": [
+     "pon_index",
+     "onu_id",
+     "serial_number",
+     "status_code",
+     "status",
+     "name",
+     "description",
+     "configured_type",
+     "distance_m",
+     "optical_distance_m",
+     "optical_distance_km",
+     "registration_mode_code",
+     "registration_mode",
+     "password_available",
+     "ploam_password_applicable",
+     "pon_interface"
+    ],
+    "title": "OnuInformation",
+    "type": "object"
+   },
+   "OnuPower": {
+    "properties": {
+     "ani_index": {
+      "title": "Ani Index",
+      "type": "integer"
+     },
+     "downstream_attenuation_db": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Downstream Attenuation Db"
+     },
+     "interface_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Interface Name"
+     },
+     "olt_rx_dbm": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Olt Rx Dbm"
+     },
+     "olt_tx_dbm": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Olt Tx Dbm"
+     },
+     "onu_id": {
+      "title": "Onu Id",
+      "type": "integer"
+     },
+     "onu_rx_dbm": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Onu Rx Dbm"
+     },
+     "onu_tx_dbm": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Onu Tx Dbm"
+     },
+     "pon_index": {
+      "title": "Pon Index",
+      "type": "integer"
+     },
+     "raw": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "title": "Raw",
+      "type": "object"
+     },
+     "serial_number": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Serial Number"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     },
+     "status_code": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status Code"
+     },
+     "upstream_attenuation_db": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Upstream Attenuation Db"
+     }
+    },
+    "required": [
+     "pon_index",
+     "onu_id",
+     "serial_number",
+     "status_code",
+     "status",
+     "ani_index",
+     "onu_rx_dbm",
+     "onu_tx_dbm",
+     "olt_rx_dbm",
+     "olt_tx_dbm",
+     "upstream_attenuation_db",
+     "downstream_attenuation_db",
+     "raw"
+    ],
+    "title": "OnuPower",
+    "type": "object"
+   },
+   "OnuSerial": {
+    "properties": {
+     "onu_id": {
+      "title": "Onu Id",
+      "type": "integer"
+     },
+     "pon_index": {
+      "title": "Pon Index",
+      "type": "integer"
+     },
+     "serial_number": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Serial Number"
+     }
+    },
+    "required": [
+     "pon_index",
+     "onu_id",
+     "serial_number"
+    ],
+    "title": "OnuSerial",
+    "type": "object"
+   },
+   "OnuStatus": {
+    "properties": {
+     "onu_id": {
+      "title": "Onu Id",
+      "type": "integer"
+     },
+     "pon_index": {
+      "title": "Pon Index",
+      "type": "integer"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     },
+     "status_code": {
+      "title": "Status Code",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "pon_index",
+     "onu_id",
+     "status_code",
+     "status"
+    ],
+    "title": "OnuStatus",
+    "type": "object"
+   },
+   "SystemInfo": {
+    "properties": {
+     "description": {
+      "title": "Description",
+      "type": "string"
+     },
+     "hostname": {
+      "title": "Hostname",
+      "type": "string"
+     },
+     "ip": {
+      "title": "Ip",
+      "type": "string"
+     },
+     "location": {
+      "title": "Location",
+      "type": "string"
+     },
+     "object_id": {
+      "title": "Object Id",
+      "type": "string"
+     },
+     "sys_name": {
+      "title": "Sys Name",
+      "type": "string"
+     },
+     "uptime": {
+      "title": "Uptime",
+      "type": "string"
+     }
+    },
+    "required": [
+     "hostname",
+     "ip",
+     "sys_name",
+     "description",
+     "object_id",
+     "uptime",
+     "location"
+    ],
+    "title": "SystemInfo",
+    "type": "object"
+   },
+   "ValidationError": {
+    "properties": {
+     "ctx": {
+      "title": "Context",
+      "type": "object"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "title": "Location",
+      "type": "array"
+     },
+     "msg": {
+      "title": "Message",
+      "type": "string"
+     },
+     "type": {
+      "title": "Error Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError",
+    "type": "object"
+   }
+  }
+ },
+ "info": {
+  "title": "ZTE C300/C600 SNMP API",
+  "version": "1.0.0"
+ },
+ "openapi": "3.1.0",
+ "paths": {
+  "/": {
+   "get": {
+    "operationId": "root__get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Root",
+    "tags": [
+     "System"
+    ]
+   }
+  },
+  "/api/zte/hardware": {
+   "get": {
+    "operationId": "hardware_api_zte_hardware_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HardwareData"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Hardware",
+    "tags": [
+     "Hardware"
+    ]
+   }
+  },
+  "/api/zte/hardware/boards": {
+   "get": {
+    "operationId": "boards_api_zte_hardware_boards_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DeviceData_Board_"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Boards",
+    "tags": [
+     "Hardware"
+    ]
+   }
+  },
+  "/api/zte/hardware/cpu": {
+   "get": {
+    "operationId": "cpu_api_zte_hardware_cpu_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DeviceData_CPU_"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Cpu",
+    "tags": [
+     "Hardware"
+    ]
+   }
+  },
+  "/api/zte/hardware/lldp": {
+   "get": {
+    "operationId": "lldp_api_zte_hardware_lldp_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LldpData"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Lldp",
+    "tags": [
+     "Monitoring"
+    ]
+   }
+  },
+  "/api/zte/hardware/mac-address": {
+   "get": {
+    "operationId": "mac_addresses_api_zte_hardware_mac_address_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MonitoringList_MacAddress_"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Mac Addresses",
+    "tags": [
+     "Monitoring"
+    ]
+   }
+  },
+  "/api/zte/hardware/memory": {
+   "get": {
+    "operationId": "memory_api_zte_hardware_memory_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DeviceData_Memory_"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Memory",
+    "tags": [
+     "Hardware"
+    ]
+   }
+  },
+  "/api/zte/olts": {
+   "get": {
+    "operationId": "olts_api_zte_olts_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OLTList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Olts",
+    "tags": [
+     "System"
+    ]
+   }
+  },
+  "/api/zte/onu": {
+   "get": {
+    "operationId": "onu_api_zte_onu_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OnuData_Onu_"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Onu",
+    "tags": [
+     "ONU"
+    ]
+   }
+  },
+  "/api/zte/onu/information": {
+   "get": {
+    "operationId": "information_api_zte_onu_information_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "pon_index",
+      "required": true,
+      "schema": {
+       "maximum": 2147483647,
+       "minimum": 1,
+       "title": "Pon Index",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "onu_id",
+      "required": true,
+      "schema": {
+       "maximum": 2047,
+       "minimum": 1,
+       "title": "Onu Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MonitoringDetail_OnuInformation_"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Information",
+    "tags": [
+     "Monitoring"
+    ]
+   }
+  },
+  "/api/zte/onu/mac-address": {
+   "get": {
+    "operationId": "onu_mac_addresses_api_zte_onu_mac_address_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "pon_index",
+      "required": true,
+      "schema": {
+       "maximum": 2147483647,
+       "minimum": 1,
+       "title": "Pon Index",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "onu_id",
+      "required": true,
+      "schema": {
+       "maximum": 2047,
+       "minimum": 1,
+       "title": "Onu Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MonitoringList_MacAddress_"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Onu Mac Addresses",
+    "tags": [
+     "Monitoring"
+    ]
+   }
+  },
+  "/api/zte/onu/power": {
+   "get": {
+    "operationId": "power_api_zte_onu_power_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "pon_index",
+      "required": true,
+      "schema": {
+       "maximum": 2147483647,
+       "minimum": 1,
+       "title": "Pon Index",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "onu_id",
+      "required": true,
+      "schema": {
+       "maximum": 2047,
+       "minimum": 1,
+       "title": "Onu Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "ani_index",
+      "required": false,
+      "schema": {
+       "default": 1,
+       "maximum": 65535,
+       "minimum": 1,
+       "title": "Ani Index",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MonitoringDetail_OnuPower_"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Power",
+    "tags": [
+     "Monitoring"
+    ]
+   }
+  },
+  "/api/zte/onu/serial": {
+   "get": {
+    "operationId": "serial_api_zte_onu_serial_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DeviceData_OnuSerial_"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Serial",
+    "tags": [
+     "ONU"
+    ]
+   }
+  },
+  "/api/zte/onu/status": {
+   "get": {
+    "operationId": "status_api_zte_onu_status_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OnuData_OnuStatus_"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Status",
+    "tags": [
+     "ONU"
+    ]
+   }
+  },
+  "/api/zte/system": {
+   "get": {
+    "operationId": "system_api_zte_system_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SystemInfo"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "System",
+    "tags": [
+     "System"
+    ]
+   }
+  },
+  "/health": {
+   "get": {
+    "operationId": "health_health_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Health",
+    "tags": [
+     "System"
+    ]
+   }
+  }
+ }
+}

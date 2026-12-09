@@ -4,6 +4,7 @@
 
 const path = require('node:path');
 const { policyError, normalizeUsername } = require('./passwords');
+const upstreamUrl = require('./gateway/upstreamUrl');
 
 class ConfigError extends Error {}
 
@@ -38,8 +39,13 @@ function loadConfig(env = process.env) {
     throw new ConfigError('WA_AUTH_DIR must be an absolute folder at least two levels deep, such as /data/auth');
   }
 
+  // Feature 004: the host the seeded upstreams use (their ports are fixed). A private IPv4 address only.
+  const upstreamHost = env.UPSTREAM_HOST === undefined || env.UPSTREAM_HOST === '' ? '10.49.39.144' : env.UPSTREAM_HOST;
+  if (!upstreamUrl.parse(`http://${upstreamHost}:5505`).ok) throw new ConfigError('UPSTREAM_HOST must be a private IPv4 address');
+
   return {
     port: 5200,
+    upstreamHost,
     wa: { authDir: path.resolve(authDir), authRoot: path.dirname(path.resolve(authDir)) },
     botSecret,
     adminOrigin,

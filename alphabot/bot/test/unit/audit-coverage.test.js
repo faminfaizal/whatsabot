@@ -71,12 +71,12 @@ const FEATURE_002 = {
   user_reactivated: [['admin'], ['ok', 'denied'], true, [], NA],
   user_revoked: [['admin'], ['ok', 'denied'], true, [], NA],
   user_expiry_changed: [['admin'], ['ok', 'denied'], true, ['from', 'to'], NA],
-  role_changed: [['admin'], ['ok', 'denied'], true, ['change', 'from', 'to'], NA],
+  role_changed: [['admin'], ['ok', 'denied'], true, ['change', 'from', 'to', 'commands', 'upstream'], NA],   // 004 adds the last two
   user_lang_changed: [['user'], ['ok'], true, ['from', 'to'], null],
   wa_link_started: [['admin'], ['ok', 'denied'], true, [], NA],
   wa_linked: [['admin', 'system'], ['ok'], true, [], null],
   wa_unlinked: [['admin', 'system'], ['ok', 'denied'], true, ['reason'], NA],
-  setting_changed: [['admin'], ['ok', 'denied'], true, ['from', 'to', 'approvers_cleared'], NA],
+  setting_changed: [['admin', 'system'], ['ok', 'denied'], true, ['from', 'to', 'approvers_cleared'], NA],   // 004 adds system
   auth_denied: [['user', 'approver'], ['denied'], true, [], ['unresolved', 'not_approver']],
   msg_summary: [['system'], ['ok'], false, ['kind', 'count', 'since'], null],
   registrations_purged: [['system'], ['ok'], false, ['count'], null],
@@ -144,4 +144,64 @@ test('feature 003: why is kept on denied, and on error only for a delivery; othe
   assert.deepEqual(drops.map(d => d[1]), ['why', 'why', 'why', 'name']);
   assert.throws(() => applyPolicy(rec('team_message_ended', 'admin', 'ok', null)), /actor_type/);
   assert.throws(() => applyPolicy(rec('team_sends_purged', 'system', 'ok', { count: 1 }, 'TS-1')), /no target/);
+});
+
+// T005 (feature 004; data-model.md "Audit events added by this feature"; research G12). Same shape as above.
+const FEATURE_004 = {
+  command_ok: [['user'], ['ok'], true, ['bytes', 'ms', 'status', 'sha256', 'cached'], null],
+  command_error: [['user'], ['error'], true, ['ms', 'status'], ['timeout', 'upstream', 'too_large', 'bad_data', 'attachment', 'audit']],
+  command_denied: [['user'], ['denied'], true, [],
+    ['not_allowed', 'disabled', 'upstream_off', 'usage', 'bad_value', 'unknown_value', 'blocked_path', 'device_busy', 'busy']],
+  rate_limited: [['user'], ['rate_limited'], false, ['scope'], null],
+  command_changed: [['admin', 'system'], ['ok', 'denied'], true, ['change', 'from', 'to', 'added', 'removed', 'count'],
+    ['not_allowed', 'blocked_path', 'taken', 'invalid', 'iface_off']],
+  upstream_changed: [['admin'], ['ok', 'denied'], true, ['change', 'from', 'to'], ['not_allowed', 'invalid', 'forbidden_port']],
+  upstream_spec_read: [['admin'], ['ok', 'error', 'denied'], true, ['endpoints', 'hidden'], NA],
+  command_test_run: [['admin'], ['ok', 'error', 'denied'], true, ['bytes', 'ms', 'status', 'sha256'],
+    ['not_allowed', 'usage', 'bad_value', 'unknown_value', 'blocked_path', 'device_busy', 'busy', 'timeout', 'upstream', 'too_large', 'bad_data']],
+};
+
+test('feature 004: the 8 new events have exactly the rules in data-model.md', () => {
+  assert.equal(Object.keys(FEATURE_004).length, 8);
+  for (const [event, [actors, results, target, detail, why]] of Object.entries(FEATURE_004)) {
+    const r = EVENTS[event];
+    assert.ok(r, `${event} is in EVENTS`);
+    assert.deepEqual([...r.actors].sort(), [...actors].sort(), `${event} actors`);
+    assert.deepEqual([...r.results].sort(), [...results].sort(), `${event} results`);
+    assert.equal(r.target, target, `${event} target rule`);
+    assert.deepEqual([...r.detail].sort(), [...detail].sort(), `${event} detail keys`);
+    assert.deepEqual(r.why ? [...r.why].sort() : null, why ? [...why].sort() : null, `${event} why values`);
+  }
+});
+
+test('feature 004: existing events gain only what the feature says', () => {
+  assert.deepEqual([...EVENTS.role_changed.detail].sort(), ['change', 'commands', 'from', 'to', 'upstream']);
+  assert.deepEqual([...EVENTS.setting_changed.actors].sort(), ['admin', 'system']);
+  assert.deepEqual([...EVENTS.role_changed.actors], ['admin']);
+});
+
+test('feature 004: why is kept where the rules say, other keys and values are dropped, and nothing leaks', () => {
+  const rec = (event, actor_type, result, detail, target = 'C-1') => ({ request_id: 'Q-ABCDEF', actor_type, actor_id: 'U-1', event, target, result, detail });
+  const drops = [];
+  const run = (...args) => applyPolicy(rec(...args), (event, key) => drops.push([event, key])).detail;
+
+  assert.deepEqual(run('command_ok', 'user', 'ok', { bytes: 120, ms: 80, status: 200, sha256: 'ab', cached: true }),
+    { bytes: 120, ms: 80, status: 200, sha256: 'ab', cached: true });
+  assert.deepEqual(run('command_error', 'user', 'error', { ms: 15000, why: 'timeout' }), { ms: 15000, why: 'timeout' }, 'why kept on error');
+  assert.deepEqual(run('command_denied', 'user', 'denied', { why: 'device_busy' }), { why: 'device_busy' });
+  assert.deepEqual(run('command_test_run', 'admin', 'error', { why: 'upstream' }, 'C-1'), { why: 'upstream' });
+  assert.deepEqual(run('command_test_run', 'admin', 'denied', { why: 'blocked_path' }, 'C-1'), { why: 'blocked_path' });
+  assert.deepEqual(run('rate_limited', 'user', 'rate_limited', { scope: 'day' }, null), { scope: 'day' });
+  assert.deepEqual(run('command_changed', 'system', 'ok', { change: 'seeded', count: 26 }, null), { change: 'seeded', count: 26 });
+  assert.deepEqual(run('role_changed', 'admin', 'ok', { change: 'commands', commands: 3, upstream: 1 }, 'R-1'), { change: 'commands', commands: 3, upstream: 1 });
+  assert.deepEqual(drops, []);
+
+  assert.equal(run('command_ok', 'user', 'ok', { bytes: 1, why: 'usage' }).why, undefined, 'why is not kept on ok');
+  assert.equal(run('command_denied', 'user', 'denied', { why: 'because' }), null, 'an unlisted why is dropped');
+  assert.equal(run('command_ok', 'user', 'ok', { reply: 'secret text', body: '{}', phone: '+60111' }), null, 'no reply, body or phone');
+  assert.deepEqual(drops.map(d => d[1]), ['why', 'why', 'reply', 'body', 'phone']);
+  assert.throws(() => applyPolicy(rec('command_ok', 'admin', 'ok', null)), /actor_type/);
+  assert.throws(() => applyPolicy(rec('command_ok', 'user', 'denied', null)), /result/);
+  assert.throws(() => applyPolicy(rec('rate_limited', 'user', 'rate_limited', { scope: 'day' }, 'C-1')), /no target/);
+  assert.throws(() => applyPolicy(rec('command_changed', 'user', 'ok', null)), /actor_type/);
 });

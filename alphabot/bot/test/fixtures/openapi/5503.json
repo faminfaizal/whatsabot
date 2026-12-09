@@ -1,0 +1,1323 @@
+{
+ "components": {
+  "schemas": {
+   "CpeRoomCreate": {
+    "properties": {
+     "interface": {
+      "title": "Interface",
+      "type": "string"
+     },
+     "olt_id": {
+      "title": "Olt Id",
+      "type": "integer"
+     },
+     "port": {
+      "title": "Port",
+      "type": "string"
+     }
+    },
+    "required": [
+     "olt_id",
+     "interface",
+     "port"
+    ],
+    "title": "CpeRoomCreate",
+    "type": "object"
+   },
+   "CredentialData": {
+    "properties": {
+     "password": {
+      "title": "Password",
+      "type": "string"
+     },
+     "remarks": {
+      "title": "Remarks",
+      "type": "string"
+     },
+     "username": {
+      "title": "Username",
+      "type": "string"
+     }
+    },
+    "required": [
+     "username",
+     "password",
+     "remarks"
+    ],
+    "title": "CredentialData",
+    "type": "object"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "title": "Detail",
+      "type": "array"
+     }
+    },
+    "title": "HTTPValidationError",
+    "type": "object"
+   },
+   "LabRoomCreate": {
+    "properties": {
+     "access": {
+      "title": "Access",
+      "type": "string"
+     },
+     "pon": {
+      "title": "Pon",
+      "type": "string"
+     },
+     "port": {
+      "title": "Port",
+      "type": "string"
+     },
+     "room": {
+      "title": "Room",
+      "type": "string"
+     }
+    },
+    "required": [
+     "access",
+     "pon",
+     "room",
+     "port"
+    ],
+    "title": "LabRoomCreate",
+    "type": "object"
+   },
+   "LoginRequest": {
+    "properties": {
+     "password": {
+      "title": "Password",
+      "type": "string"
+     },
+     "username": {
+      "title": "Username",
+      "type": "string"
+     }
+    },
+    "required": [
+     "username",
+     "password"
+    ],
+    "title": "LoginRequest",
+    "type": "object"
+   },
+   "MsanCreate": {
+    "properties": {
+     "access": {
+      "title": "Access",
+      "type": "string"
+     },
+     "hostname": {
+      "title": "Hostname",
+      "type": "string"
+     },
+     "ip_management": {
+      "title": "Ip Management",
+      "type": "string"
+     },
+     "model": {
+      "title": "Model",
+      "type": "string"
+     },
+     "port": {
+      "title": "Port",
+      "type": "string"
+     },
+     "rnac": {
+      "title": "Rnac",
+      "type": "string"
+     },
+     "software_version": {
+      "title": "Software Version",
+      "type": "string"
+     },
+     "status": {
+      "default": "ACTIVE",
+      "title": "Status",
+      "type": "string"
+     },
+     "uplink": {
+      "title": "Uplink",
+      "type": "string"
+     },
+     "vendor": {
+      "title": "Vendor",
+      "type": "string"
+     },
+     "vlan": {
+      "title": "Vlan",
+      "type": "string"
+     }
+    },
+    "required": [
+     "vendor",
+     "access",
+     "model",
+     "hostname",
+     "ip_management",
+     "vlan",
+     "rnac",
+     "uplink",
+     "port",
+     "software_version"
+    ],
+    "title": "MsanCreate",
+    "type": "object"
+   },
+   "NetworkElementCreate": {
+    "properties": {
+     "hostname": {
+      "title": "Hostname",
+      "type": "string"
+     },
+     "ip_mngmt": {
+      "title": "Ip Mngmt",
+      "type": "string"
+     },
+     "model": {
+      "title": "Model",
+      "type": "string"
+     },
+     "ne_class": {
+      "title": "Ne Class",
+      "type": "string"
+     },
+     "ne_type": {
+      "title": "Ne Type",
+      "type": "string"
+     },
+     "rnac": {
+      "title": "Rnac",
+      "type": "string"
+     },
+     "software_vers": {
+      "title": "Software Vers",
+      "type": "string"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     },
+     "vendor": {
+      "title": "Vendor",
+      "type": "string"
+     }
+    },
+    "required": [
+     "ne_class",
+     "ne_type",
+     "vendor",
+     "model",
+     "hostname",
+     "software_vers",
+     "ip_mngmt",
+     "rnac",
+     "status"
+    ],
+    "title": "NetworkElementCreate",
+    "type": "object"
+   },
+   "OltCreate": {
+    "properties": {
+     "access": {
+      "title": "Access",
+      "type": "string"
+     },
+     "hostname": {
+      "title": "Hostname",
+      "type": "string"
+     },
+     "ip_management": {
+      "title": "Ip Management",
+      "type": "string"
+     },
+     "location": {
+      "title": "Location",
+      "type": "string"
+     },
+     "port": {
+      "title": "Port",
+      "type": "string"
+     },
+     "rack": {
+      "title": "Rack",
+      "type": "string"
+     },
+     "rnac": {
+      "title": "Rnac",
+      "type": "string"
+     },
+     "uplink": {
+      "title": "Uplink",
+      "type": "string"
+     },
+     "vendor": {
+      "title": "Vendor",
+      "type": "string"
+     },
+     "vlan": {
+      "title": "Vlan",
+      "type": "string"
+     }
+    },
+    "required": [
+     "vendor",
+     "access",
+     "hostname",
+     "ip_management",
+     "vlan",
+     "rnac",
+     "uplink",
+     "port",
+     "location",
+     "rack"
+    ],
+    "title": "OltCreate",
+    "type": "object"
+   },
+   "ValidationError": {
+    "properties": {
+     "ctx": {
+      "title": "Context",
+      "type": "object"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "title": "Location",
+      "type": "array"
+     },
+     "msg": {
+      "title": "Message",
+      "type": "string"
+     },
+     "type": {
+      "title": "Error Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError",
+    "type": "object"
+   }
+  }
+ },
+ "info": {
+  "description": "Network Element Inventory Management System API",
+  "title": "NE-I Backend",
+  "version": "1.0.0"
+ },
+ "openapi": "3.1.0",
+ "paths": {
+  "/": {
+   "get": {
+    "operationId": "root__get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Root"
+   }
+  },
+  "/api/cpe-room/": {
+   "get": {
+    "operationId": "get_cpe_room_api_cpe_room__get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Cpe Room",
+    "tags": [
+     "CPE Room"
+    ]
+   },
+   "post": {
+    "operationId": "create_cpe_room_api_cpe_room__post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CpeRoomCreate"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Create Cpe Room",
+    "tags": [
+     "CPE Room"
+    ]
+   }
+  },
+  "/api/cpe-room/{cpe_id}": {
+   "delete": {
+    "operationId": "delete_cpe_room_api_cpe_room__cpe_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "cpe_id",
+      "required": true,
+      "schema": {
+       "title": "Cpe Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Cpe Room",
+    "tags": [
+     "CPE Room"
+    ]
+   },
+   "put": {
+    "operationId": "update_cpe_room_api_cpe_room__cpe_id__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "cpe_id",
+      "required": true,
+      "schema": {
+       "title": "Cpe Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CpeRoomCreate"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Update Cpe Room",
+    "tags": [
+     "CPE Room"
+    ]
+   }
+  },
+  "/api/lab-room/": {
+   "get": {
+    "operationId": "get_all_lab_room_api_lab_room__get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get All Lab Room",
+    "tags": [
+     "Lab Room"
+    ]
+   },
+   "post": {
+    "operationId": "create_lab_room_api_lab_room__post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LabRoomCreate"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Create Lab Room",
+    "tags": [
+     "Lab Room"
+    ]
+   }
+  },
+  "/api/lab-room/{lab_id}": {
+   "delete": {
+    "operationId": "delete_lab_room_api_lab_room__lab_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "lab_id",
+      "required": true,
+      "schema": {
+       "title": "Lab Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Lab Room",
+    "tags": [
+     "Lab Room"
+    ]
+   },
+   "put": {
+    "operationId": "update_lab_room_api_lab_room__lab_id__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "lab_id",
+      "required": true,
+      "schema": {
+       "title": "Lab Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LabRoomCreate"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Update Lab Room",
+    "tags": [
+     "Lab Room"
+    ]
+   }
+  },
+  "/api/lab-room/{room_name}": {
+   "get": {
+    "operationId": "get_lab_room_by_room_api_lab_room__room_name__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "room_name",
+      "required": true,
+      "schema": {
+       "title": "Room Name",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Lab Room By Room",
+    "tags": [
+     "Lab Room"
+    ]
+   }
+  },
+  "/api/login": {
+   "post": {
+    "operationId": "login_api_login_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LoginRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Login"
+   }
+  },
+  "/api/msan/": {
+   "get": {
+    "operationId": "get_msans_api_msan__get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Msans",
+    "tags": [
+     "MSAN"
+    ]
+   },
+   "post": {
+    "operationId": "create_msan_api_msan__post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MsanCreate"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Create Msan",
+    "tags": [
+     "MSAN"
+    ]
+   }
+  },
+  "/api/msan/{msan_id}": {
+   "delete": {
+    "operationId": "delete_msan_api_msan__msan_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "msan_id",
+      "required": true,
+      "schema": {
+       "title": "Msan Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Msan",
+    "tags": [
+     "MSAN"
+    ]
+   },
+   "put": {
+    "operationId": "update_msan_api_msan__msan_id__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "msan_id",
+      "required": true,
+      "schema": {
+       "title": "Msan Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MsanCreate"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Update Msan",
+    "tags": [
+     "MSAN"
+    ]
+   }
+  },
+  "/api/ntwk-element/": {
+   "get": {
+    "operationId": "get_all_network_elements_api_ntwk_element__get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get All Network Elements",
+    "tags": [
+     "Network Element"
+    ]
+   },
+   "post": {
+    "operationId": "create_network_element_api_ntwk_element__post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NetworkElementCreate"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Create Network Element",
+    "tags": [
+     "Network Element"
+    ]
+   }
+  },
+  "/api/ntwk-element/{ne_class}": {
+   "get": {
+    "operationId": "get_network_elements_by_class_api_ntwk_element__ne_class__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "ne_class",
+      "required": true,
+      "schema": {
+       "title": "Ne Class",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Network Elements By Class",
+    "tags": [
+     "Network Element"
+    ]
+   }
+  },
+  "/api/ntwk-element/{ne_id}": {
+   "delete": {
+    "operationId": "delete_network_element_api_ntwk_element__ne_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "ne_id",
+      "required": true,
+      "schema": {
+       "title": "Ne Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Network Element",
+    "tags": [
+     "Network Element"
+    ]
+   },
+   "put": {
+    "operationId": "update_network_element_api_ntwk_element__ne_id__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "ne_id",
+      "required": true,
+      "schema": {
+       "title": "Ne Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NetworkElementCreate"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Update Network Element",
+    "tags": [
+     "Network Element"
+    ]
+   }
+  },
+  "/api/olt-credentials/{credential_id}": {
+   "put": {
+    "operationId": "update_credential_api_olt_credentials__credential_id__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "credential_id",
+      "required": true,
+      "schema": {
+       "title": "Credential Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CredentialData"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Update Credential",
+    "tags": [
+     "OLT Credentials"
+    ]
+   }
+  },
+  "/api/olt-credentials/{olt_id}": {
+   "get": {
+    "operationId": "get_credential_api_olt_credentials__olt_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "olt_id",
+      "required": true,
+      "schema": {
+       "title": "Olt Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Credential",
+    "tags": [
+     "OLT Credentials"
+    ]
+   },
+   "post": {
+    "operationId": "add_credential_api_olt_credentials__olt_id__post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "olt_id",
+      "required": true,
+      "schema": {
+       "title": "Olt Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CredentialData"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Add Credential",
+    "tags": [
+     "OLT Credentials"
+    ]
+   }
+  },
+  "/api/olt/": {
+   "get": {
+    "operationId": "get_olts_api_olt__get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Olts",
+    "tags": [
+     "OLT"
+    ]
+   },
+   "post": {
+    "operationId": "create_olt_api_olt__post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OltCreate"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Create Olt",
+    "tags": [
+     "OLT"
+    ]
+   }
+  },
+  "/api/olt/{olt_id}": {
+   "delete": {
+    "operationId": "delete_olt_api_olt__olt_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "olt_id",
+      "required": true,
+      "schema": {
+       "title": "Olt Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Olt",
+    "tags": [
+     "OLT"
+    ]
+   },
+   "put": {
+    "operationId": "update_olt_api_olt__olt_id__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "olt_id",
+      "required": true,
+      "schema": {
+       "title": "Olt Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OltCreate"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Update Olt",
+    "tags": [
+     "OLT"
+    ]
+   }
+  }
+ }
+}

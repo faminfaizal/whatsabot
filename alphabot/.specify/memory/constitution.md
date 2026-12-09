@@ -61,7 +61,11 @@ so a single mistaken call from the agent could cause an outage.
   User or LLM text MUST NOT choose a host or URL.
 - Parameters MUST be validated by type or allowed list, then `encodeURIComponent`'d. A value that
   contains `..`, `/`, `%`, `?`, `#`, whitespace or control characters, or that exceeds its
-  maximum length, MUST be rejected.
+  maximum length, MUST be rejected. The one exception (v1.2.0) is a typed interface-name value
+  such as `GigabitEthernet0/0/1` or `1/1/1`, whose name contains `/`. It MUST match a strict
+  interface pattern, MUST be rebuilt by the gateway from its parsed parts, and MUST appear only as
+  an encoded query value, never in a path. A command that takes one MUST stay disabled until the
+  operator turns the `allow_iface` setting on.
 - `redact()` MUST run on every outbound reply, including LLM output.
 - Upstream errors MUST NOT be echoed to the user. The user MUST instead get a friendly message
   plus a request ref (`Q-XXXXX`) that maps to the audit record.
@@ -331,4 +335,4 @@ audit, and auditability matters more here than features.
   recorded in the plan's Complexity Tracking table, with the simpler alternative and why it was
   rejected.
 
-**Version**: 1.1.0 | **Ratified**: 2026-11-20 | **Last Amended**: 2026-12-08
+**Version**: 1.2.0 | **Ratified**: 2026-11-20 | **Last Amended**: 2026-12-09

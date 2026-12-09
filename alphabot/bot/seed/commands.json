@@ -1,0 +1,912 @@
+{
+ "version": 1,
+ "upstreams": [
+  {
+   "name": "AMCC",
+   "port": 5505
+  },
+  {
+   "name": "AGG",
+   "port": 5507
+  },
+  {
+   "name": "METRO",
+   "port": 5514
+  }
+ ],
+ "valueLists": [
+  {
+   "name": "AGG-HOSTS",
+   "items": []
+  }
+ ],
+ "commands": [
+  {
+   "keyword": "OLT LIST",
+   "aliases": [],
+   "upstream": "AMCC",
+   "path": "/api/olt/huawei/list",
+   "descriptionEn": "Huawei OLT names",
+   "descriptionMs": "Senarai nama OLT Huawei",
+   "example": "OLT LIST",
+   "params": [],
+   "output": {
+    "format": "table"
+   },
+   "liveDevice": false,
+   "cacheTtlS": 300,
+   "enabled": true
+  },
+  {
+   "keyword": "OLT VERSION",
+   "aliases": [],
+   "upstream": "AMCC",
+   "path": "/api/olt/huawei/{hostname}/version",
+   "descriptionEn": "Software version of an OLT",
+   "descriptionMs": "Versi perisian OLT",
+   "example": "OLT VERSION <olt>",
+   "params": [
+    {
+     "name": "hostname",
+     "in": "path",
+     "type": "list",
+     "source": {
+      "kind": "endpoint",
+      "path": "/api/olt/huawei/list"
+     },
+     "device": true,
+     "label_en": "olt",
+     "label_ms": "olt"
+    }
+   ],
+   "output": {
+    "format": "kv"
+   },
+   "liveDevice": true,
+   "cacheTtlS": 0,
+   "enabled": true
+  },
+  {
+   "keyword": "OLT BOARD",
+   "aliases": [],
+   "upstream": "AMCC",
+   "path": "/api/olt/huawei/{hostname}/board",
+   "descriptionEn": "Boards of an OLT",
+   "descriptionMs": "Kad (board) pada OLT",
+   "example": "OLT BOARD <olt>",
+   "params": [
+    {
+     "name": "hostname",
+     "in": "path",
+     "type": "list",
+     "source": {
+      "kind": "endpoint",
+      "path": "/api/olt/huawei/list"
+     },
+     "device": true,
+     "label_en": "olt",
+     "label_ms": "olt"
+    }
+   ],
+   "output": {
+    "format": "table"
+   },
+   "liveDevice": true,
+   "cacheTtlS": 0,
+   "enabled": true
+  },
+  {
+   "keyword": "OLT LLDP",
+   "aliases": [],
+   "upstream": "AMCC",
+   "path": "/api/olt/huawei/{hostname}/lldp",
+   "descriptionEn": "LLDP neighbours of an OLT",
+   "descriptionMs": "Jiran LLDP bagi OLT",
+   "example": "OLT LLDP <olt>",
+   "params": [
+    {
+     "name": "hostname",
+     "in": "path",
+     "type": "list",
+     "source": {
+      "kind": "endpoint",
+      "path": "/api/olt/huawei/list"
+     },
+     "device": true,
+     "label_en": "olt",
+     "label_ms": "olt"
+    }
+   ],
+   "output": {
+    "format": "table"
+   },
+   "liveDevice": true,
+   "cacheTtlS": 0,
+   "enabled": true
+  },
+  {
+   "keyword": "OLT MAC",
+   "aliases": [],
+   "upstream": "AMCC",
+   "path": "/api/olt/huawei/{hostname}/mac-address",
+   "descriptionEn": "MAC address table of an OLT",
+   "descriptionMs": "Jadual alamat MAC OLT",
+   "example": "OLT MAC <olt>",
+   "params": [
+    {
+     "name": "hostname",
+     "in": "path",
+     "type": "list",
+     "source": {
+      "kind": "endpoint",
+      "path": "/api/olt/huawei/list"
+     },
+     "device": true,
+     "label_en": "olt",
+     "label_ms": "olt"
+    }
+   ],
+   "output": {
+    "format": "table"
+   },
+   "liveDevice": true,
+   "cacheTtlS": 0,
+   "enabled": true
+  },
+  {
+   "keyword": "ONT INFO",
+   "aliases": [],
+   "upstream": "AMCC",
+   "path": "/api/ont/huawei/{hostname}/ont-info/{frame}/{slot}/{port}/{ont_id}",
+   "descriptionEn": "Details of one ONT",
+   "descriptionMs": "Butiran satu ONT",
+   "example": "ONT INFO <olt> 0 1 2 5",
+   "params": [
+    {
+     "name": "hostname",
+     "in": "path",
+     "type": "list",
+     "source": {
+      "kind": "endpoint",
+      "path": "/api/olt/huawei/list"
+     },
+     "device": true,
+     "label_en": "olt",
+     "label_ms": "olt"
+    },
+    {
+     "name": "frame",
+     "in": "path",
+     "type": "int",
+     "min": 0,
+     "max": 20,
+     "label_en": "frame",
+     "label_ms": "bingkai"
+    },
+    {
+     "name": "slot",
+     "in": "path",
+     "type": "int",
+     "min": 0,
+     "max": 40,
+     "label_en": "slot",
+     "label_ms": "slot"
+    },
+    {
+     "name": "port",
+     "in": "path",
+     "type": "int",
+     "min": 0,
+     "max": 64,
+     "label_en": "port",
+     "label_ms": "port"
+    },
+    {
+     "name": "ont_id",
+     "in": "path",
+     "type": "int",
+     "min": 0,
+     "max": 255,
+     "label_en": "ont id",
+     "label_ms": "id ont"
+    }
+   ],
+   "output": {
+    "format": "kv"
+   },
+   "liveDevice": true,
+   "cacheTtlS": 0,
+   "enabled": true
+  },
+  {
+   "keyword": "ONT MAC",
+   "aliases": [],
+   "upstream": "AMCC",
+   "path": "/api/ont/huawei/{hostname}/mac-address/{frame}/{slot}/{port}/{ont_id}",
+   "descriptionEn": "MAC addresses behind an ONT",
+   "descriptionMs": "Alamat MAC di belakang ONT",
+   "example": "ONT MAC <olt> 0 1 2 5",
+   "params": [
+    {
+     "name": "hostname",
+     "in": "path",
+     "type": "list",
+     "source": {
+      "kind": "endpoint",
+      "path": "/api/olt/huawei/list"
+     },
+     "device": true,
+     "label_en": "olt",
+     "label_ms": "olt"
+    },
+    {
+     "name": "frame",
+     "in": "path",
+     "type": "int",
+     "min": 0,
+     "max": 20,
+     "label_en": "frame",
+     "label_ms": "bingkai"
+    },
+    {
+     "name": "slot",
+     "in": "path",
+     "type": "int",
+     "min": 0,
+     "max": 40,
+     "label_en": "slot",
+     "label_ms": "slot"
+    },
+    {
+     "name": "port",
+     "in": "path",
+     "type": "int",
+     "min": 0,
+     "max": 64,
+     "label_en": "port",
+     "label_ms": "port"
+    },
+    {
+     "name": "ont_id",
+     "in": "path",
+     "type": "int",
+     "min": 0,
+     "max": 255,
+     "label_en": "ont id",
+     "label_ms": "id ont"
+    }
+   ],
+   "output": {
+    "format": "table"
+   },
+   "liveDevice": true,
+   "cacheTtlS": 0,
+   "enabled": true
+  },
+  {
+   "keyword": "PON SUMMARY",
+   "aliases": [],
+   "upstream": "AMCC",
+   "path": "/api/interface/huawei/{hostname}/summary/{frame}/{slot}/{port}",
+   "descriptionEn": "Summary of one PON port",
+   "descriptionMs": "Ringkasan satu port PON",
+   "example": "PON SUMMARY <olt> 0 1 2",
+   "params": [
+    {
+     "name": "hostname",
+     "in": "path",
+     "type": "list",
+     "source": {
+      "kind": "endpoint",
+      "path": "/api/olt/huawei/list"
+     },
+     "device": true,
+     "label_en": "olt",
+     "label_ms": "olt"
+    },
+    {
+     "name": "frame",
+     "in": "path",
+     "type": "int",
+     "min": 0,
+     "max": 20,
+     "label_en": "frame",
+     "label_ms": "bingkai"
+    },
+    {
+     "name": "slot",
+     "in": "path",
+     "type": "int",
+     "min": 0,
+     "max": 40,
+     "label_en": "slot",
+     "label_ms": "slot"
+    },
+    {
+     "name": "port",
+     "in": "path",
+     "type": "int",
+     "min": 0,
+     "max": 64,
+     "label_en": "port",
+     "label_ms": "port"
+    }
+   ],
+   "output": {
+    "format": "table"
+   },
+   "liveDevice": true,
+   "cacheTtlS": 0,
+   "enabled": true
+  },
+  {
+   "keyword": "AGG HW LLDP",
+   "aliases": [],
+   "upstream": "AGG",
+   "path": "/api/agghw/lldp",
+   "descriptionEn": "LLDP neighbours (Huawei aggregation)",
+   "descriptionMs": "Jiran LLDP (agregasi Huawei)",
+   "example": "AGG HW LLDP <host>",
+   "params": [
+    {
+     "name": "hostname",
+     "in": "query",
+     "type": "list",
+     "source": {
+      "kind": "list",
+      "list": "AGG-HOSTS"
+     },
+     "device": true,
+     "label_en": "host",
+     "label_ms": "hos"
+    }
+   ],
+   "output": {
+    "format": "table"
+   },
+   "liveDevice": true,
+   "cacheTtlS": 0,
+   "enabled": true
+  },
+  {
+   "keyword": "AGG HW SOFTWARE",
+   "aliases": [],
+   "upstream": "AGG",
+   "path": "/api/agghw/software",
+   "descriptionEn": "Software (Huawei aggregation)",
+   "descriptionMs": "Perisian (agregasi Huawei)",
+   "example": "AGG HW SOFTWARE <host>",
+   "params": [
+    {
+     "name": "hostname",
+     "in": "query",
+     "type": "list",
+     "source": {
+      "kind": "list",
+      "list": "AGG-HOSTS"
+     },
+     "device": true,
+     "label_en": "host",
+     "label_ms": "hos"
+    }
+   ],
+   "output": {
+    "format": "kv"
+   },
+   "liveDevice": true,
+   "cacheTtlS": 0,
+   "enabled": true
+  },
+  {
+   "keyword": "AGG HW IPINT",
+   "aliases": [],
+   "upstream": "AGG",
+   "path": "/api/agghw/ip-interface",
+   "descriptionEn": "IP interface (Huawei aggregation)",
+   "descriptionMs": "Antara muka IP (agregasi Huawei)",
+   "example": "AGG HW IPINT <host> GigabitEthernet0/0/1",
+   "params": [
+    {
+     "name": "hostname",
+     "in": "query",
+     "type": "list",
+     "source": {
+      "kind": "list",
+      "list": "AGG-HOSTS"
+     },
+     "device": true,
+     "label_en": "host",
+     "label_ms": "hos"
+    },
+    {
+     "name": "interface",
+     "in": "query",
+     "type": "iface",
+     "label_en": "interface",
+     "label_ms": "antara muka"
+    }
+   ],
+   "output": {
+    "format": "kv"
+   },
+   "liveDevice": true,
+   "cacheTtlS": 0,
+   "enabled": false
+  },
+  {
+   "keyword": "AGG HW CONFIG",
+   "aliases": [],
+   "upstream": "AGG",
+   "path": "/api/agghw/cc-interface",
+   "descriptionEn": "Interface configuration (Huawei aggregation)",
+   "descriptionMs": "Konfigurasi antara muka (agregasi Huawei)",
+   "example": "AGG HW CONFIG <host> GigabitEthernet0/0/1",
+   "params": [
+    {
+     "name": "hostname",
+     "in": "query",
+     "type": "list",
+     "source": {
+      "kind": "list",
+      "list": "AGG-HOSTS"
+     },
+     "device": true,
+     "label_en": "host",
+     "label_ms": "hos"
+    },
+    {
+     "name": "interface",
+     "in": "query",
+     "type": "iface",
+     "label_en": "interface",
+     "label_ms": "antara muka"
+    }
+   ],
+   "output": {
+    "format": "raw"
+   },
+   "liveDevice": true,
+   "cacheTtlS": 0,
+   "enabled": false
+  },
+  {
+   "keyword": "AGG ZTE LLDP",
+   "aliases": [],
+   "upstream": "AGG",
+   "path": "/api/aggzte/lldp",
+   "descriptionEn": "LLDP neighbours (ZTE aggregation)",
+   "descriptionMs": "Jiran LLDP (agregasi ZTE)",
+   "example": "AGG ZTE LLDP <host>",
+   "params": [
+    {
+     "name": "hostname",
+     "in": "query",
+     "type": "list",
+     "source": {
+      "kind": "list",
+      "list": "AGG-HOSTS"
+     },
+     "device": true,
+     "label_en": "host",
+     "label_ms": "hos"
+    }
+   ],
+   "output": {
+    "format": "table"
+   },
+   "liveDevice": true,
+   "cacheTtlS": 0,
+   "enabled": true
+  },
+  {
+   "keyword": "AGG ZTE SOFTWARE",
+   "aliases": [],
+   "upstream": "AGG",
+   "path": "/api/aggzte/software",
+   "descriptionEn": "Software (ZTE aggregation)",
+   "descriptionMs": "Perisian (agregasi ZTE)",
+   "example": "AGG ZTE SOFTWARE <host>",
+   "params": [
+    {
+     "name": "hostname",
+     "in": "query",
+     "type": "list",
+     "source": {
+      "kind": "list",
+      "list": "AGG-HOSTS"
+     },
+     "device": true,
+     "label_en": "host",
+     "label_ms": "hos"
+    }
+   ],
+   "output": {
+    "format": "kv"
+   },
+   "liveDevice": true,
+   "cacheTtlS": 0,
+   "enabled": true
+  },
+  {
+   "keyword": "AGG ZTE IPINT",
+   "aliases": [],
+   "upstream": "AGG",
+   "path": "/api/aggzte/ip-interface",
+   "descriptionEn": "IP interfaces (ZTE aggregation)",
+   "descriptionMs": "Antara muka IP (agregasi ZTE)",
+   "example": "AGG ZTE IPINT <host> GigabitEthernet0/1",
+   "params": [
+    {
+     "name": "hostname",
+     "in": "query",
+     "type": "list",
+     "source": {
+      "kind": "list",
+      "list": "AGG-HOSTS"
+     },
+     "device": true,
+     "label_en": "host",
+     "label_ms": "hos"
+    },
+    {
+     "name": "interface",
+     "in": "query",
+     "type": "iface",
+     "label_en": "interface",
+     "label_ms": "antara muka"
+    }
+   ],
+   "output": {
+    "format": "kv"
+   },
+   "liveDevice": true,
+   "cacheTtlS": 0,
+   "enabled": false
+  },
+  {
+   "keyword": "METRO NOKIA HOSTS",
+   "aliases": [],
+   "upstream": "METRO",
+   "path": "/api/nokia/hosts",
+   "descriptionEn": "Nokia metro routers",
+   "descriptionMs": "Router metro Nokia",
+   "example": "METRO NOKIA HOSTS",
+   "params": [],
+   "output": {
+    "format": "table"
+   },
+   "liveDevice": false,
+   "cacheTtlS": 300,
+   "enabled": true
+  },
+  {
+   "keyword": "METRO NOKIA LLDP",
+   "aliases": [],
+   "upstream": "METRO",
+   "path": "/api/nokia/lldp",
+   "descriptionEn": "LLDP neighbours (Nokia metro)",
+   "descriptionMs": "Jiran LLDP (metro Nokia)",
+   "example": "METRO NOKIA LLDP <host>",
+   "params": [
+    {
+     "name": "hostname",
+     "in": "query",
+     "type": "list",
+     "source": {
+      "kind": "endpoint",
+      "path": "/api/nokia/hosts"
+     },
+     "device": true,
+     "label_en": "host",
+     "label_ms": "hos"
+    }
+   ],
+   "output": {
+    "format": "table"
+   },
+   "liveDevice": true,
+   "cacheTtlS": 0,
+   "enabled": true
+  },
+  {
+   "keyword": "METRO NOKIA PORT",
+   "aliases": [],
+   "upstream": "METRO",
+   "path": "/api/nokia/port",
+   "descriptionEn": "Port details (Nokia metro)",
+   "descriptionMs": "Butiran port (metro Nokia)",
+   "example": "METRO NOKIA PORT <host> 1/1/1",
+   "params": [
+    {
+     "name": "hostname",
+     "in": "query",
+     "type": "list",
+     "source": {
+      "kind": "endpoint",
+      "path": "/api/nokia/hosts"
+     },
+     "device": true,
+     "label_en": "host",
+     "label_ms": "hos"
+    },
+    {
+     "name": "interface",
+     "in": "query",
+     "type": "iface",
+     "label_en": "interface",
+     "label_ms": "antara muka"
+    }
+   ],
+   "output": {
+    "format": "kv"
+   },
+   "liveDevice": true,
+   "cacheTtlS": 0,
+   "enabled": false
+  },
+  {
+   "keyword": "METRO NOKIA SERVICES",
+   "aliases": [],
+   "upstream": "METRO",
+   "path": "/api/nokia/services",
+   "descriptionEn": "Services on a port (Nokia metro)",
+   "descriptionMs": "Servis pada port (metro Nokia)",
+   "example": "METRO NOKIA SERVICES <host> 1/1/1",
+   "params": [
+    {
+     "name": "hostname",
+     "in": "query",
+     "type": "list",
+     "source": {
+      "kind": "endpoint",
+      "path": "/api/nokia/hosts"
+     },
+     "device": true,
+     "label_en": "host",
+     "label_ms": "hos"
+    },
+    {
+     "name": "interface",
+     "in": "query",
+     "type": "iface",
+     "label_en": "interface",
+     "label_ms": "antara muka"
+    }
+   ],
+   "output": {
+    "format": "table"
+   },
+   "liveDevice": true,
+   "cacheTtlS": 0,
+   "enabled": false
+  },
+  {
+   "keyword": "METRO NOKIA FDB",
+   "aliases": [],
+   "upstream": "METRO",
+   "path": "/api/nokia/fdb",
+   "descriptionEn": "MAC table of a service (Nokia metro)",
+   "descriptionMs": "Jadual MAC servis (metro Nokia)",
+   "example": "METRO NOKIA FDB <host> 100",
+   "params": [
+    {
+     "name": "hostname",
+     "in": "query",
+     "type": "list",
+     "source": {
+      "kind": "endpoint",
+      "path": "/api/nokia/hosts"
+     },
+     "device": true,
+     "label_en": "host",
+     "label_ms": "hos"
+    },
+    {
+     "name": "service_id",
+     "in": "query",
+     "type": "int",
+     "min": 1,
+     "max": 999999999,
+     "label_en": "service id",
+     "label_ms": "id servis"
+    }
+   ],
+   "output": {
+    "format": "table"
+   },
+   "liveDevice": true,
+   "cacheTtlS": 0,
+   "enabled": true
+  },
+  {
+   "keyword": "METRO HUAWEI HOSTS",
+   "aliases": [],
+   "upstream": "METRO",
+   "path": "/api/huawei/hosts",
+   "descriptionEn": "Huawei metro routers",
+   "descriptionMs": "Router metro Huawei",
+   "example": "METRO HUAWEI HOSTS",
+   "params": [],
+   "output": {
+    "format": "table"
+   },
+   "liveDevice": false,
+   "cacheTtlS": 300,
+   "enabled": true
+  },
+  {
+   "keyword": "METRO HUAWEI LLDP",
+   "aliases": [],
+   "upstream": "METRO",
+   "path": "/api/huawei/lldp",
+   "descriptionEn": "LLDP neighbours (Huawei metro)",
+   "descriptionMs": "Jiran LLDP (metro Huawei)",
+   "example": "METRO HUAWEI LLDP <host>",
+   "params": [
+    {
+     "name": "hostname",
+     "in": "query",
+     "type": "list",
+     "source": {
+      "kind": "endpoint",
+      "path": "/api/huawei/hosts"
+     },
+     "device": true,
+     "label_en": "host",
+     "label_ms": "hos"
+    }
+   ],
+   "output": {
+    "format": "table"
+   },
+   "liveDevice": true,
+   "cacheTtlS": 0,
+   "enabled": true
+  },
+  {
+   "keyword": "METRO HUAWEI SERVICES",
+   "aliases": [],
+   "upstream": "METRO",
+   "path": "/api/huawei/services",
+   "descriptionEn": "Services on an interface (Huawei metro)",
+   "descriptionMs": "Servis pada antara muka (metro Huawei)",
+   "example": "METRO HUAWEI SERVICES <host> GigabitEthernet0/0/1",
+   "params": [
+    {
+     "name": "hostname",
+     "in": "query",
+     "type": "list",
+     "source": {
+      "kind": "endpoint",
+      "path": "/api/huawei/hosts"
+     },
+     "device": true,
+     "label_en": "host",
+     "label_ms": "hos"
+    },
+    {
+     "name": "interface",
+     "in": "query",
+     "type": "iface",
+     "label_en": "interface",
+     "label_ms": "antara muka"
+    }
+   ],
+   "output": {
+    "format": "table"
+   },
+   "liveDevice": true,
+   "cacheTtlS": 0,
+   "enabled": false
+  },
+  {
+   "keyword": "METRO HUAWEI MAC-VSI",
+   "aliases": [],
+   "upstream": "METRO",
+   "path": "/api/huawei/mac-vsi",
+   "descriptionEn": "MAC table of a VSI (Huawei metro)",
+   "descriptionMs": "Jadual MAC VSI (metro Huawei)",
+   "example": "METRO HUAWEI MAC-VSI <host> <vsi>",
+   "params": [
+    {
+     "name": "hostname",
+     "in": "query",
+     "type": "list",
+     "source": {
+      "kind": "endpoint",
+      "path": "/api/huawei/hosts"
+     },
+     "device": true,
+     "label_en": "host",
+     "label_ms": "hos"
+    },
+    {
+     "name": "vsi_name",
+     "in": "query",
+     "type": "name",
+     "preset": "word",
+     "label_en": "vsi",
+     "label_ms": "vsi"
+    }
+   ],
+   "output": {
+    "format": "table"
+   },
+   "liveDevice": true,
+   "cacheTtlS": 0,
+   "enabled": true
+  },
+  {
+   "keyword": "METRO HUAWEI MAC-INTERFACE",
+   "aliases": [],
+   "upstream": "METRO",
+   "path": "/api/huawei/mac-interface",
+   "descriptionEn": "MAC table of an interface (Huawei metro)",
+   "descriptionMs": "Jadual MAC antara muka (metro Huawei)",
+   "example": "METRO HUAWEI MAC-INTERFACE <host> GigabitEthernet0/0/1",
+   "params": [
+    {
+     "name": "hostname",
+     "in": "query",
+     "type": "list",
+     "source": {
+      "kind": "endpoint",
+      "path": "/api/huawei/hosts"
+     },
+     "device": true,
+     "label_en": "host",
+     "label_ms": "hos"
+    },
+    {
+     "name": "interface",
+     "in": "query",
+     "type": "iface",
+     "label_en": "interface",
+     "label_ms": "antara muka"
+    }
+   ],
+   "output": {
+    "format": "table"
+   },
+   "liveDevice": true,
+   "cacheTtlS": 0,
+   "enabled": false
+  },
+  {
+   "keyword": "METRO HUAWEI CONFIG",
+   "aliases": [],
+   "upstream": "METRO",
+   "path": "/api/huawei/config",
+   "descriptionEn": "Interface configuration (Huawei metro)",
+   "descriptionMs": "Konfigurasi antara muka (metro Huawei)",
+   "example": "METRO HUAWEI CONFIG <host> GigabitEthernet0/0/1",
+   "params": [
+    {
+     "name": "hostname",
+     "in": "query",
+     "type": "list",
+     "source": {
+      "kind": "endpoint",
+      "path": "/api/huawei/hosts"
+     },
+     "device": true,
+     "label_en": "host",
+     "label_ms": "hos"
+    },
+    {
+     "name": "interface",
+     "in": "query",
+     "type": "iface",
+     "label_en": "interface",
+     "label_ms": "antara muka"
+    }
+   ],
+   "output": {
+    "format": "raw"
+   },
+   "liveDevice": true,
+   "cacheTtlS": 0,
+   "enabled": false
+  }
+ ]
+}

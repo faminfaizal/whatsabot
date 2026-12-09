@@ -8,6 +8,8 @@ import { initUsers } from './users.js';
 import { initTeams } from './teams.js';
 import { initRoles } from './roles.js';
 import { initSettings } from './settings.js';
+import { initCommands } from './commands.js';
+import { initRoleAccess } from './roleaccess.js';
 
 const alert = byId('alert');
 
@@ -55,7 +57,8 @@ async function init() {
   byId('role').textContent = me.data.role;
   byId('who').hidden = false;
   await Promise.all([initAdmins(me.data, alert), initWhatsapp(me.data, alert), initRegistrations(me.data, alert),
-    initUsers(me.data, alert), initTeams(me.data, alert), initRoles(me.data, alert), initSettings(me.data, alert)]);
+    initUsers(me.data, alert), initTeams(me.data, alert), initRoles(me.data, alert), initSettings(me.data, alert), initCommands(me.data, alert),
+    initRoleAccess(me.data, alert)]);
 }
 
 // Sign out: the server ends the session even if its audit write fails, so go back to sign-in either way.

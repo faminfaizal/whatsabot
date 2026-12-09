@@ -318,3 +318,22 @@ test('feature 003: team and team-message log lines carry no name, number, staff 
   for (const planted of [...Object.values(P), 'Planted', 'Zebra', 'Otter', 'Aishah', 'Bilal', '8841']) assert.ok(!out.includes(planted), `the log contains ${planted}`);
   assert.deepEqual(findLeaks(out), []);
 });
+
+// T056 (feature 004; research G12): the gateway logs request refs, results, sizes and times only. No message text, no
+// value or device name, no reply, no upstream text or address, no name, number or staff ID, no secret.
+test('feature 004: every gateway flow with planted values leaves nothing planted in the logs', async t => {
+  const { runGatewayFlows } = require('../helpers/gatewayFlow');
+  const { h, phone, planted } = await runGatewayFlows(t);
+  const logs = h.cap.text();
+  assert.match(logs, /command ok/, 'the command lines were logged');
+  assert.match(logs, /command denied/);
+  assert.match(logs, /command error/);
+  assert.match(logs, /command rate limited/);
+  assert.match(logs, /API description not read/);
+  for (const [what, value] of Object.entries(planted)) {
+    if (what === 'staffId') continue;   // 'S-1' is too short to search for on its own
+    assert.ok(!logs.includes(value), `log holds the ${what}`);
+  }
+  for (const value of [phone, '10.49.39.144:5505', 'OLT THING', 'refresh', '/api/olt']) assert.ok(!logs.includes(value), `log holds ${value}`);
+  assert.deepEqual(findLeaks(logs), []);
+});

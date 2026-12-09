@@ -60,10 +60,11 @@ function createWaService({ authDir, authRoot = '/data', baileys, qrcode, logger,
   });
 
   const outbox = createOutbox({
-    send: (jid, text) => {
+    send: (jid, text, doc) => {
       const s = conn.getSocket();
       if (!s) throw new Error('not connected');
-      return s.sendMessage(jid, { text });
+      // A document (feature 004, research G11): the file with `text` as its caption, through the same paced queue.
+      return s.sendMessage(jid, doc ? { document: doc.buffer, fileName: doc.name, mimetype: doc.mime, caption: text } : { text });
     },
     isConnected: () => conn.isConnected(),
     now, setTimer, clearTimer, log,

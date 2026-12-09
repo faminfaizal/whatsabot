@@ -10,6 +10,7 @@ const ROOT = path.join(__dirname, '..', '..');
 const files = [
   ...fs.readdirSync(path.join(ROOT, 'lib')).filter(f => f.endsWith('.js')).map(f => path.join('lib', f)),
   ...fs.readdirSync(path.join(ROOT, 'lib', 'wa')).filter(f => f.endsWith('.js')).map(f => path.join('lib', 'wa', f)),   // feature 002 (T058)
+  ...fs.readdirSync(path.join(ROOT, 'lib', 'gateway')).filter(f => f.endsWith('.js')).map(f => path.join('lib', 'gateway', f)),   // feature 004 (T058)
   'server.js', 'cli.js',
 ];
 
@@ -24,6 +25,9 @@ test('the scanned file list is the real one', () => {
   }
   for (const f of ['teamStore.js', 'teamService.js', 'teamSendService.js', path.join('wa', 'teamSender.js')]) {
     assert.ok(files.includes(path.join('lib', f)), `feature 003 file ${f} is scanned`);
+  }
+  for (const f of ['catalogStore.js', 'catalogService.js', 'commandService.js', 'executor.js', 'ratelimit.js']) {
+    assert.ok(files.includes(path.join('lib', 'gateway', f)), `feature 004 file ${f} is scanned`);
   }
 });
 

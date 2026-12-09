@@ -81,3 +81,12 @@ test('feature 002: WA_AUTH_DIR defaults to /data/auth, may be overridden, and mu
   assert.deepEqual(loadConfig({ ...BASE, WA_AUTH_DIR: '/tmp/test-x/auth' }).wa, { authDir: '/tmp/test-x/auth', authRoot: '/tmp/test-x' });
   for (const bad of ['relative/auth', '/', '/data']) refused({ ...BASE, WA_AUTH_DIR: bad }, 'WA_AUTH_DIR');
 });
+
+test('feature 004: UPSTREAM_HOST defaults to the server, takes a private IPv4 address, and refuses anything else', () => {
+  assert.equal(loadConfig({ ...BASE }).upstreamHost, '10.49.39.144');
+  assert.equal(loadConfig({ ...BASE, UPSTREAM_HOST: '192.168.5.9' }).upstreamHost, '192.168.5.9');
+  assert.equal(loadConfig({ ...BASE, UPSTREAM_HOST: '' }).upstreamHost, '10.49.39.144');
+  for (const bad of ['internal.example', '203.0.113.9', '127.0.0.1', 'http://10.0.0.1', '10.0.0.1:8080', '10.0.0.1/path']) {
+    refused({ ...BASE, UPSTREAM_HOST: bad }, 'UPSTREAM_HOST');
+  }
+});

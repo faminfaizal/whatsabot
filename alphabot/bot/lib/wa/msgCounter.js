@@ -12,7 +12,9 @@
 // Feature 003 adds the three team_cmd_* kinds (research T6): a repeated STOP/START, and help or unknown-team replies
 // beyond their own daily limit.
 const KINDS = Object.freeze(['stranger', 'stranger_join', 'inactive_user', 'active_user_other', 'unresolved',
-  'group_ignored', 'lang_same', 'team_cmd_same', 'team_cmd_help', 'team_cmd_unknown']);
+  'group_ignored', 'lang_same', 'team_cmd_same', 'team_cmd_help', 'team_cmd_unknown',
+  // Feature 004: a message that starts like a command but matches none, and further requests while rate limited.
+  'unknown_command', 'rate_limited_more']);
 const DAY_MS = 24 * 60 * 60_000;
 
 function createMsgCounter({ now = Date.now, setTimer = setTimeout, clearTimer = clearTimeout, log = null } = {}) {

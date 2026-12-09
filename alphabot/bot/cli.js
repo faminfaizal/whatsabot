@@ -3,21 +3,24 @@
 //
 //   sudo docker compose exec alphabot node cli.js verify-audit                                   [OPERATOR]
 //   sudo docker compose exec alphabot node cli.js recover-owner --username <u> --reset 2fa|password   [OPERATOR]
+//   sudo docker compose exec alphabot node cli.js set-flag allow_iface 0|1                       [OPERATOR]
 //
 // verify-audit walks the whole audit chain (FR-036). recover-owner is the way back in when the only owner loses
-// their authenticator or password (FR-040). Output is only the lines in the contract, or a generic error with a
+// their authenticator or password (FR-040). set-flag turns the interface-name commands on or off (feature 004, FR-015a,
+// constitution v1.2.0): the dashboard has no switch, and the running bot sees the change within 60 s. Output is only the lines in the contract, or a generic error with a
 // ref; never a credential, host, path or secret.
 
 const { loadConfig, ConfigError } = require('./lib/config');
 const { createPool, withTransaction, DbConfigError } = require('./lib/db');
 const { verifyAll, createAudit } = require('./lib/audit');
 const { adminStore } = require('./lib/adminStore');
+const { catalogStore } = require('./lib/gateway/catalogStore');
 const passwords = require('./lib/passwords');
 const { OTP_TTL_MS } = require('./lib/adminService');
 const { newRef } = require('./lib/requestRef');
 const { createLogger } = require('./lib/log');
 
-const USAGE = 'usage: node cli.js verify-audit | recover-owner --username <name> --reset 2fa|password';
+const USAGE = 'usage: node cli.js verify-audit | recover-owner --username <name> --reset 2fa|password | set-flag allow_iface 0|1';
 
 async function verifyAudit({ env, out, log, makePool }) {
   let pool;
@@ -143,12 +146,45 @@ async function recoverOwner({ args, env, out, log, makePool, store, audit, makeT
   }
 }
 
+// The only setting this command can change, and only to 0 or 1. One system setting_changed record.
+async function setFlag({ args, env, out, log, makePool, commandStore, audit, makeTransaction, now }) {
+  if (args.length !== 2 || args[0] !== 'allow_iface' || !['0', '1'].includes(args[1])) { out(USAGE); return 1; }
+  let pool;
+  try {
+    pool = makePool(loadConfig(env).db);
+  } catch (err) {
+    if (err instanceof ConfigError || err instanceof DbConfigError) { out(`error: ${err.message}`); return 1; }
+    throw err;
+  }
+  const ref = newRef();
+  const value = args[1] === '1';
+  try {
+    const changed = await makeTransaction(pool)(async tx => {
+      const current = (await commandStore.getSettings(tx, { forUpdate: true })).allowIface;
+      if (current === value) return false;
+      await commandStore.setSetting(tx, 'allowIface', value, new Date(now()));
+      await audit.append(tx, { request_id: ref, actor_type: 'system', actor_id: 'system', event: 'setting_changed', target: 'allow_iface',
+        result: 'ok', detail: { from: current ? '1' : '0', to: value ? '1' : '0' } });
+      return true;
+    });
+    out(changed ? `done: allow_iface is ${args[1]} (the running bot sees it within 60 s)` : `no change: allow_iface is already ${args[1]}`);
+    return 0;
+  } catch (err) {
+    log.error(`set-flag failed (${(err && (err.code || err.name)) || 'unknown'})`, ref);
+    out(`error: could not change the flag (ref ${ref})`);
+    return 1;
+  } finally {
+    await Promise.resolve(pool.end()).catch(() => {});
+  }
+}
+
 async function run(argv, { env = process.env, out = line => console.log(line), log = createLogger(), makePool = createPool,
   store = adminStore, audit = createAudit({ log }), makeTransaction = pool => fn => withTransaction(pool, fn),
-  prompt = readHidden, now = Date.now } = {}) {
+  prompt = readHidden, now = Date.now, commandStore = catalogStore } = {}) {
   const [command, ...rest] = argv;
   if (command === 'verify-audit' && rest.length === 0) return verifyAudit({ env, out, log, makePool });
   if (command === 'recover-owner') return recoverOwner({ args: rest, env, out, log, makePool, store, audit, makeTransaction, prompt, now });
+  if (command === 'set-flag') return setFlag({ args: rest, env, out, log, makePool, commandStore, audit, makeTransaction, now });
   out(USAGE);
   return 1;
 }

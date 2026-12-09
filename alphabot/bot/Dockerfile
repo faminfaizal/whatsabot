@@ -33,6 +33,7 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY package.json server.js cli.js migrate.js ./
 COPY lib ./lib
+COPY seed ./seed
 COPY migrations ./migrations
 COPY admin ./admin
 COPY --from=css /build/admin/assets/app.css ./admin/assets/app.css

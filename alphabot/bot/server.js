@@ -8,7 +8,8 @@ const { loadConfig, ConfigError } = require('./lib/config');
 const { createPool, withTransaction, DbConfigError } = require('./lib/db');
 const QRCode = require('qrcode');
 const { createApp, authMiddleware, registerAuthRoutes, registerAdminRoutes, registerWaRoutes, registerRegistrationRoutes,
-  registerRoleRoutes, registerUserRoutes, registerSettingsRoutes, registerTeamRoutes, registerTeamSendRoutes } = require('./lib/http');
+  registerRoleRoutes, registerUserRoutes, registerSettingsRoutes, registerTeamRoutes, registerTeamSendRoutes,
+  registerCommandRoutes } = require('./lib/http');
 const { createLogger } = require('./lib/log');
 const { adminStore } = require('./lib/adminStore');
 const { createAudit, purge } = require('./lib/audit');
@@ -21,11 +22,13 @@ const { createSecretBox } = require('./lib/secretBox');
 const { newRef } = require('./lib/requestRef');
 const { registrationStore } = require('./lib/registrationStore');
 const { teamStore } = require('./lib/teamStore');
+const { catalogStore } = require('./lib/gateway/catalogStore');
 const { createWaService } = require('./lib/waService');
 const { attachRegistrationFlows } = require('./lib/wa/flows');
 const { createRoleService } = require('./lib/roleService');
 const { createSettingsService } = require('./lib/settingsService');
 const { createRetention } = require('./lib/retention');
+const seedCommands = require('./seed/commands.json');
 
 // Loaded only when not injected, so unit tests can run on the fake Baileys module.
 const loadBaileys = () => require('@whiskeysockets/baileys');
@@ -34,7 +37,7 @@ const silentLogger = () => require('pino')({ level: 'silent' });
 // store, audit and makeTransaction are injectable so unit tests can start the app on the in-memory fakes.
 async function main({ env = process.env, log = createLogger(), makePool = createPool, listen = true,
   store = adminStore, audit = createAudit({ log }), makeTransaction = pool => fn => withTransaction(pool, fn),
-  regStore = registrationStore, teamsStore = teamStore, baileys = null, waLogger = null } = {}) {
+  regStore = registrationStore, teamsStore = teamStore, commandStore = catalogStore, baileys = null, waLogger = null } = {}) {
   let config;
   try {
     config = loadConfig(env);
@@ -75,7 +78,8 @@ async function main({ env = process.env, log = createLogger(), makePool = create
 
   const wa = createWaService({ authDir: config.wa.authDir, authRoot: config.wa.authRoot, baileys: baileys || loadBaileys(),
     qrcode: QRCode, logger: waLogger || silentLogger(), log, audit, transaction, store: regStore, reader: pool });
-  const flows = attachRegistrationFlows({ wa, store: regStore, audit, transaction, reader: pool, log, teamStore: teamsStore });
+  const flows = attachRegistrationFlows({ wa, store: regStore, audit, transaction, reader: pool, log, teamStore: teamsStore,
+    catalogStore: commandStore });
   const roles = createRoleService({ store: regStore, audit, transaction, reader: pool, log });
   const settings = createSettingsService({ store: regStore, audit, transaction, reader: pool, log, wa,
     members: flows.members, registrations: flows.registrations });
@@ -91,8 +95,12 @@ async function main({ env = process.env, log = createLogger(), makePool = create
     registerTeamRoutes(a, { teams: flows.teams, mw, log });
     registerTeamSendRoutes(a, { sends: flows.teamSends, mw, log });
     registerSettingsRoutes(a, { settings, mw, log });
+    if (flows.catalog) registerCommandRoutes(a, { catalog: flows.catalog, gateway: flows.gateway, mw, log });
   });
   if (!listen) return { code: 0, app, pool, config, auth, sessions, lockout, scheduler, wa, flows };
+
+  // Feature 004: the starting catalog, once per seed version. It grants nothing; an admin does that on the dashboard.
+  if (flows.catalog) await flows.catalog.seed(seedCommands, { upstreamHost: config.upstreamHost });
 
   sessions.start();
   lockout.start();

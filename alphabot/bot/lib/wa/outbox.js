@@ -9,6 +9,7 @@
 //   const outbox = createOutbox({ send: (jid, text) => socket.sendMessage(jid, { text }), isConnected });
 //   const r = await outbox.send(jid, text);   // { ok: true, key } | { ok: false, why: 'full' | 'expired' | 'failed' | 'stopped' }
 //   await outbox.send(jid, text, { lane: 'low' });
+//   await outbox.send(jid, caption, { doc: { buffer, name, mime } });   // a document (feature 004); `send` gets it as 3rd argument
 //
 // send() never rejects. Clock and timers are injectable for tests.
 
@@ -51,7 +52,7 @@ function createOutbox({ send, isConnected = () => true, now = Date.now, setTimer
     busy = true;
     let out;
     try {
-      const sent = await send(item.jid, item.text);
+      const sent = await send(item.jid, item.text, item.doc);
       out = { ok: true, key: sent && sent.key ? sent.key : null };
     } catch {
       out = { ok: false, why: 'failed' };
@@ -64,11 +65,11 @@ function createOutbox({ send, isConnected = () => true, now = Date.now, setTimer
   }
 
   return {
-    send(jid, text, { lane = 'normal' } = {}) {
+    send(jid, text, { lane = 'normal', doc = null } = {}) {
       if (stopped) return Promise.resolve({ ok: false, why: 'stopped' });
       if (queue.length + low.length >= cap) return Promise.resolve({ ok: false, why: 'full' });
       return new Promise(resolve => {
-        (lane === 'low' ? low : queue).push({ jid, text, at: now(), resolve });
+        (lane === 'low' ? low : queue).push({ jid, text, doc, at: now(), resolve });
         schedule(0);
       });
     },

@@ -58,12 +58,12 @@ const EVENTS = Object.freeze({
   user_reactivated: USER_ACTION,
   user_revoked: USER_ACTION,
   user_expiry_changed: rule(['admin'], ['ok', 'denied'], true, ['from', 'to'], NOT_ALLOWED),
-  role_changed: rule(['admin'], ['ok', 'denied'], true, ['change', 'from', 'to'], NOT_ALLOWED),
+  role_changed: rule(['admin'], ['ok', 'denied'], true, ['change', 'from', 'to', 'commands', 'upstream'], NOT_ALLOWED),
   user_lang_changed: rule(['user'], ['ok'], true, ['from', 'to']),
   wa_link_started: rule(['admin'], ['ok', 'denied'], true, [], NOT_ALLOWED),
   wa_linked: rule(['admin', 'system'], ['ok'], true),
   wa_unlinked: rule(['admin', 'system'], ['ok', 'denied'], true, ['reason'], NOT_ALLOWED),
-  setting_changed: rule(['admin'], ['ok', 'denied'], true, ['from', 'to', 'approvers_cleared'], NOT_ALLOWED),
+  setting_changed: rule(['admin', 'system'], ['ok', 'denied'], true, ['from', 'to', 'approvers_cleared'], NOT_ALLOWED),
   auth_denied: rule(['user', 'approver'], ['denied'], true, [], ['unresolved', 'not_approver']),
   msg_summary: rule(['system'], ['ok'], false, ['kind', 'count', 'since']),
   registrations_purged: SYSTEM_COUNT,
@@ -82,6 +82,22 @@ const EVENTS = Object.freeze({
     ['send_failed', 'interrupted', 'expired', 'no_access', 'opted_out'], ['denied', 'error']),
   team_opt_changed: rule(['user'], ['ok'], true, ['change']),
   team_sends_purged: SYSTEM_COUNT,
+
+  // Feature 004 (specs/004-command-gateway/data-model.md "Audit events added by this feature"). A staff command is one
+  // record (command_ok, command_error or command_denied) with the request ref Q-; no reply text, upstream body or personal
+  // detail is ever placed in one. `why` on command_error and command_test_run's failures says what went wrong.
+  command_ok: rule(['user'], ['ok'], true, ['bytes', 'ms', 'status', 'sha256', 'cached']),
+  command_error: rule(['user'], ['error'], true, ['ms', 'status'],
+    ['timeout', 'upstream', 'too_large', 'bad_data', 'attachment', 'audit'], ['error']),
+  command_denied: rule(['user'], ['denied'], true, [],
+    ['not_allowed', 'disabled', 'upstream_off', 'usage', 'bad_value', 'unknown_value', 'blocked_path', 'device_busy', 'busy']),
+  rate_limited: rule(['user'], ['rate_limited'], false, ['scope']),
+  command_changed: rule(['admin', 'system'], ['ok', 'denied'], true, ['change', 'from', 'to', 'added', 'removed', 'count'],
+    ['not_allowed', 'blocked_path', 'taken', 'invalid', 'iface_off']),
+  upstream_changed: rule(['admin'], ['ok', 'denied'], true, ['change', 'from', 'to'], ['not_allowed', 'invalid', 'forbidden_port']),
+  upstream_spec_read: rule(['admin'], ['ok', 'error', 'denied'], true, ['endpoints', 'hidden'], NOT_ALLOWED),
+  command_test_run: rule(['admin'], ['ok', 'error', 'denied'], true, ['bytes', 'ms', 'status', 'sha256'],
+    ['not_allowed', 'usage', 'bad_value', 'unknown_value', 'blocked_path', 'device_busy', 'busy', 'timeout', 'upstream', 'too_large', 'bad_data'], ['denied', 'error']),
 });
 
 const isPrimitive = v => v === null || typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean';

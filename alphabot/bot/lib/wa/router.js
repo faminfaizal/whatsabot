@@ -41,7 +41,8 @@ function createRouter({ pipeline, lookups, groupHandler = async () => {}, direct
 
 // Direct messages (contracts/whatsapp.md "Who is who"):
 //   unresolved sender           → no reply; one auth_denied (actor '-') per sender per 24 h, else counted (FR-010)
-//   active user with access     → LANG EN / LANG BM, else one fixed reply per 24 h (FR-034); last seen; a newly seen
+//   active user with access     → STOP / START, LANG EN / LANG BM, MENU and catalog commands (feature 004), else one fixed
+//                                 reply per 24 h (FR-034); last seen; a newly seen
 //                                 LID is saved (FR-009)
 //   suspended user              → the stranger reply, even for JOIN (FR-021, FR-033)
 //   no user, revoked or expired → stranger handling: JOIN / DAFTAR → template; a form → registration; else the
@@ -53,7 +54,16 @@ const TEAM_CMD = /^[\s*_~]*(stop|berhenti|start|mula)(?:\s+([^\n]+?))?[\s*_~]*$/
 const TEAM_NAME_ECHO_MAX = 40;
 
 function createDirectHandler({ registrations, users, store, reader, audit, transaction, throttles, counter, send, now = Date.now, log,
-                              teams = null }) {
+                              teams = null, gateway = null }) {
+  // Feature 004: a command's answer, and the friendly text if its file can't be sent.
+  const deliverCommand = chatJid => async out => {
+    if (!out.reply) return;
+    const sent = await send(chatJid, out.reply.text, out.reply.doc ? { doc: out.reply.doc } : undefined);
+    if (out.reply.doc && out.attachmentFailed && sent && !sent.ok) {
+      const fallback = await out.attachmentFailed();
+      await send(chatJid, fallback.text);
+    }
+  };
   // STOP / START <team> (contracts/whatsapp.md "Opt-out commands"). Help, unknown-team and no-team replies share the
   // teamHelp limit (3 per user per 24 h); beyond it they are only counted. A repeated command is counted, never answered.
   async function teamCommand(user, cmd, reply, key, ref) {
@@ -115,7 +125,14 @@ function createDirectHandler({ registrations, users, store, reader, audit, trans
         if (!out.changed) { counter.count('lang_same'); return; }
         return reply(messages.staff('langSet', to));
       }
-      counter.count('active_user_other');
+      // Feature 004 (contracts/whatsapp.md "Precedence"): MENU and catalog commands before the notice. A command runs
+      // without holding up the next message.
+      const kind = gateway ? await gateway.classify(incoming.text || '') : null;
+      if (kind === 'command') {
+        gateway.dispatch(user, incoming.text || '', deliverCommand(incoming.chatJid));
+        return;
+      }
+      counter.count(kind === 'unknown' ? 'unknown_command' : 'active_user_other');
       if (throttles.notice(key)) reply(messages.staff('userNotice', user.lang, { name: user.name, role: user.roleName }));
       return;
     }

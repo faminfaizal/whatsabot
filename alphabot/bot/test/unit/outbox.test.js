@@ -98,3 +98,41 @@ test('low-lane entries count towards the cap of 500 and expire after 10 minutes'
   assert.equal(state.connected, false);
   outbox.stop();
 });
+
+// T006 (feature 004, research G11): a document goes through the same paced queue; the sender gets it as the third argument.
+test('a document is one paced send with its caption, in order with text, and is dropped after 10 minutes like text', async () => {
+  const clock = fakeClock();
+  const timers = fakeTimers(clock);
+  const seen = [];
+  const outbox = createOutbox({
+    send: async (jid, text, doc) => { seen.push([clock.now(), jid, text, doc]); return { key: { id: `K${seen.length}` } }; },
+    isConnected: () => true,
+    now: clock.now, setTimer: timers.setTimer, clearTimer: timers.clearTimer,
+  });
+  const doc = { buffer: Buffer.from('hello'), name: 'menu.txt', mime: 'text/plain' };
+  const first = outbox.send('60111@s.whatsapp.net', 'one');
+  const file = outbox.send('60111@s.whatsapp.net', 'Result is long, sent as a file.', { doc });
+  const last = outbox.send('60111@s.whatsapp.net', 'three');
+  await timers.runFor(20_000);
+  assert.deepEqual(seen.map(s => s[2]), ['one', 'Result is long, sent as a file.', 'three']);
+  assert.equal(seen[0][3], null, 'text has no document');
+  assert.deepEqual(seen[1][3], doc);
+  for (let i = 1; i < seen.length; i++) assert.ok(seen[i][0] - seen[i - 1][0] >= 2000, 'a document keeps the 2 s gap');
+  assert.deepEqual([(await first).ok, (await file).ok, (await last).ok], [true, true, true]);
+  assert.equal(outbox.size(), 0);
+});
+
+test('documents count towards the 500 cap, and one waiting more than 10 minutes while disconnected is dropped', async () => {
+  const clock = fakeClock();
+  const timers = fakeTimers(clock);
+  let connected = false;
+  const outbox = createOutbox({ send: async () => ({ key: null }), isConnected: () => connected,
+    now: clock.now, setTimer: timers.setTimer, clearTimer: timers.clearTimer });
+  const doc = { buffer: Buffer.alloc(8), name: 'x.csv', mime: 'text/csv' };
+  const waiting = outbox.send('60111@s.whatsapp.net', 'caption', { doc });
+  for (let i = 0; i < 499; i++) outbox.send('60111@s.whatsapp.net', 'x');
+  assert.deepEqual(await outbox.send('60111@s.whatsapp.net', 'one too many', { doc }), { ok: false, why: 'full' });
+  await timers.runFor(11 * 60_000);
+  assert.deepEqual(await waiting, { ok: false, why: 'expired' });
+  connected = true;
+});

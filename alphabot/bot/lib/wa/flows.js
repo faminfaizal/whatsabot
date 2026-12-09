@@ -21,18 +21,26 @@ const { createTeamService } = require('../teamService');
 const { createTeamSendService } = require('../teamSendService');
 const { createTeamSender } = require('./teamSender');
 const { newRef } = require('../requestRef');
+const { createCatalogView } = require('../gateway/catalogView');
+const { createExecutor } = require('../gateway/executor');
+const { createRateLimiter } = require('../gateway/ratelimit');
+const { createCommandService } = require('../gateway/commandService');
+const { createCatalogService } = require('../gateway/catalogService');
+const { redactText } = require('../gateway/redact');
 
 const SWEEP_MS = 60_000;
 
 function attachRegistrationFlows({ wa, store, audit, transaction, reader, now = Date.now, log,
                                    setTimer = setTimeout, clearTimer = clearTimeout, sweepMs = SWEEP_MS,
-                                   teamStore = null, redact = text => text }) {
+                                   teamStore = null, redact = redactText, catalogStore = null, fetchImpl = undefined }) {
+  // Constitution II: every text the bot sends passes redactText, whoever builds it (research G8).
+  const send = (jid, text, opts) => wa.send(jid, redact(text), opts);
   const throttles = createThrottles({ now });
   const counter = createMsgCounter({ now, setTimer, clearTimer, log });
   const registrations = createRegistrationService({ store, audit, transaction, reader, now, log,
-    send: (jid, text) => wa.send(jid, text), isConnected: () => wa.isConnected(), getAdminGroupJid: () => wa.adminGroupJid() });
+    send, isConnected: () => wa.isConnected(), getAdminGroupJid: () => wa.adminGroupJid() });
   const approvals = createApprovals({ registrations, store, reader, audit, transaction, counter, log,
-    getAdminGroupJid: () => wa.adminGroupJid(), send: (jid, text) => wa.send(jid, text) });
+    getAdminGroupJid: () => wa.adminGroupJid(), send });
   const users = createUserService({ store, audit, transaction, reader, now, log, setTimer, clearTimer });
   // Feature 003: teams, team messages and the sender that delivers them.
   let teams = null;
@@ -40,12 +48,25 @@ function attachRegistrationFlows({ wa, store, audit, transaction, reader, now = 
   let sender = null;
   if (teamStore) {
     sender = createTeamSender({ store: teamStore, userStore: store, audit, transaction, reader, now, log, redact,
-      send: (jid, text, opts) => wa.send(jid, text, opts), isConnected: () => wa.isConnected() });
+      send, isConnected: () => wa.isConnected() });
     teams = createTeamService({ store: teamStore, userStore: store, audit, transaction, reader, now, log });
     teamSends = createTeamSendService({ store: teamStore, audit, transaction, reader, now, log, onConfirmed: () => { sender.kick(); } });
   }
+  // Feature 004: the command gateway, when a catalog store is given.
+  let view = null;
+  let executor = null;
+  let limiter = null;
+  let gateway = null;
+  let catalog = null;
+  if (catalogStore) {
+    view = createCatalogView({ store: catalogStore, reader, now });
+    executor = createExecutor({ fetchImpl, now, setTimer, clearTimer });
+    limiter = createRateLimiter({ store: catalogStore, reader, now });
+    gateway = createCommandService({ view, executor, limiter, audit, transaction, counter, now, log });
+    catalog = createCatalogService({ store: catalogStore, view, audit, transaction, reader, now, log, executor });
+  }
   const direct = createDirectHandler({ registrations, users, store, reader, audit, transaction, throttles, counter, now, log, teams,
-    send: (jid, text) => wa.send(jid, text) });
+    gateway, send });
   const members = createGroupMembers({ now });
   // Admin-group messages: learn the sender's number for the approver picker (W14), then approvals.
   const group = async (sender, incoming, ref) => {
@@ -67,6 +88,7 @@ function attachRegistrationFlows({ wa, store, audit, transaction, reader, now = 
       try { await teamSends.expireDue(); } catch { log.error('team send sweep failed'); }
       sender.kick();   // not awaited: a long send must not hold the sweep
     }
+    if (gateway) { executor.sweep(); limiter.sweep(); gateway.sweep(); }
   }
   const sweep = () => {
     if (!running) running = run().finally(() => { running = null; });
@@ -87,8 +109,9 @@ function attachRegistrationFlows({ wa, store, audit, transaction, reader, now = 
 
   return {
     registrations, users, approvals, direct, members, throttles, counter, sweep, teams, teamSends, sender,
+    view, executor, limiter, gateway, catalog, send,
     // After wa.stop(): waits for the team sender's last step (which the stopped outbox lets finish).
-    idle: () => (sender ? sender.idle() : Promise.resolve()),
+    idle: () => Promise.all([sender ? sender.idle() : null, gateway ? gateway.idle() : null]),
     start() {
       if (!stopped) return;
       stopped = false;

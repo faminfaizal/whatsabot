@@ -128,6 +128,34 @@ test('verify-audit: a bad setting names it and exits 1; an unknown command print
   for (const argv of [[], ['nope'], ['verify-audit', '--extra']]) {
     r = await cli(argv, fakePool([]));
     assert.equal(r.code, 1, JSON.stringify(argv));
-    assert.deepEqual(r.lines, ['usage: node cli.js verify-audit | recover-owner --username <name> --reset 2fa|password']);
+    assert.deepEqual(r.lines, ['usage: node cli.js verify-audit | recover-owner --username <name> --reset 2fa|password | set-flag allow_iface 0|1']);
   }
+});
+
+// T043 (feature 004, FR-015a): set-flag changes only allow_iface, records it, and says nothing about the database.
+test('set-flag allow_iface 0|1 changes the setting once, with a system record; anything else is a usage error', async () => {
+  const { createFakeEnv } = require('../helpers/fakeEnv');
+  const { createFakeCatalogStore } = require('../helpers/fakeCatalogStore');
+  const { createFakeRegistrationStore } = require('../helpers/fakeRegistrationStore');
+  const env = createFakeEnv();
+  const store = createFakeCatalogStore(createFakeRegistrationStore(), env);
+  const cap = captureLog();
+  const lines = [];
+  const go = argv => run(argv, { env: ENV, out: l => lines.push(l), log: cap.log, makePool: () => ({ end: async () => {} }),
+    commandStore: store, audit: env.audit, makeTransaction: () => env.transaction });
+
+  assert.equal(await go(['set-flag', 'allow_iface', '1']), 0);
+  assert.equal((await store.getSettings()).allowIface, true);
+  assert.deepEqual(env.records.map(r => [r.actor_type, r.actor_id, r.event, r.target, r.detail]),
+    [['system', 'system', 'setting_changed', 'allow_iface', { from: '0', to: '1' }]]);
+  assert.equal(await go(['set-flag', 'allow_iface', '1']), 0);
+  assert.equal(env.records.length, 1, 'no change, no record');
+  assert.equal(await go(['set-flag', 'allow_iface', '0']), 0);
+  assert.equal(env.records.length, 2);
+  for (const argv of [['set-flag'], ['set-flag', 'allow_iface'], ['set-flag', 'allow_iface', 'yes'], ['set-flag', 'rate_per_min', '1'],
+    ['set-flag', 'allow_iface', '1', 'extra']]) {
+    assert.equal(await go(argv), 1, argv.join(' '));
+    assert.match(lines.at(-1), /^usage:/);
+  }
+  assert.deepEqual(findLeaks(`${lines.join('\n')}\n${cap.text()}`), []);
 });

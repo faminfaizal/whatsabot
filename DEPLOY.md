@@ -77,3 +77,10 @@ and `alphabot/docs/runbook-recovery.md`.
 4. [OPERATOR] A MySQL admin runs `alphabot/deploy/mysql-grant-purge.sql` (host filled in) so the bot can run the audit purge.
 5. [OPERATOR] `sudo docker compose up -d --build alphabot`, then check `:8061/healthz`, sign in as the bootstrap owner and run the quickstart §4 checks.
 Allow TCP 8061 in the host firewall. Run exactly one `alphabot` container: sessions and lockout counters live in memory.
+
+## AlphaBot command gateway (feature 004)
+
+- Build, then `sudo docker compose run --rm alphabot-migrate` (applies `007_commands`), then `sudo docker compose up -d alphabot`.
+- Optional in `.env.alphabot`: `UPSTREAM_HOST` (private IPv4 of the network APIs; default `10.49.39.144`).
+- The first start seeds 3 upstreams and 26 commands, granted to no role. Grant them on the dashboard (Roles tab).
+- Interface-name commands stay off until `sudo docker compose exec alphabot node cli.js set-flag allow_iface 1`.

@@ -1,0 +1,622 @@
+{
+ "components": {
+  "schemas": {
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "title": "Detail",
+      "type": "array"
+     }
+    },
+    "title": "HTTPValidationError",
+    "type": "object"
+   },
+   "ValidationError": {
+    "properties": {
+     "ctx": {
+      "title": "Context",
+      "type": "object"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "title": "Location",
+      "type": "array"
+     },
+     "msg": {
+      "title": "Message",
+      "type": "string"
+     },
+     "type": {
+      "title": "Error Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError",
+    "type": "object"
+   }
+  }
+ },
+ "info": {
+  "description": "Read-only Nokia and Huawei Metro network diagnostics.",
+  "title": "METRO ALPHALAB",
+  "version": "1.0.0"
+ },
+ "openapi": "3.1.0",
+ "paths": {
+  "/": {
+   "get": {
+    "operationId": "root__get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Root",
+    "tags": [
+     "System"
+    ]
+   }
+  },
+  "/api/huawei/config": {
+   "get": {
+    "operationId": "config_api_huawei_config_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "interface",
+      "required": true,
+      "schema": {
+       "maxLength": 80,
+       "pattern": "^[A-Za-z][A-Za-z0-9-]*\\d+(?:/\\d+)*(?:\\.\\d+)?$",
+       "title": "Interface",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Config",
+    "tags": [
+     "Huawei"
+    ]
+   }
+  },
+  "/api/huawei/hosts": {
+   "get": {
+    "operationId": "hosts_api_huawei_hosts_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "type": "string"
+         },
+         "title": "Response Hosts Api Huawei Hosts Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Hosts",
+    "tags": [
+     "Huawei"
+    ]
+   }
+  },
+  "/api/huawei/lldp": {
+   "get": {
+    "operationId": "lldp_api_huawei_lldp_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Lldp",
+    "tags": [
+     "Huawei"
+    ]
+   }
+  },
+  "/api/huawei/mac-interface": {
+   "get": {
+    "operationId": "mac_interface_api_huawei_mac_interface_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "interface",
+      "required": true,
+      "schema": {
+       "maxLength": 80,
+       "pattern": "^[A-Za-z][A-Za-z0-9-]*\\d+(?:/\\d+)*(?:\\.\\d+)?$",
+       "title": "Interface",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Mac Interface",
+    "tags": [
+     "Huawei"
+    ]
+   }
+  },
+  "/api/huawei/mac-vsi": {
+   "get": {
+    "operationId": "mac_vsi_api_huawei_mac_vsi_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "vsi_name",
+      "required": true,
+      "schema": {
+       "maxLength": 31,
+       "minLength": 1,
+       "pattern": "^[A-Za-z0-9_.-]+$",
+       "title": "Vsi Name",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Mac Vsi",
+    "tags": [
+     "Huawei"
+    ]
+   }
+  },
+  "/api/huawei/services": {
+   "get": {
+    "operationId": "services_api_huawei_services_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "interface",
+      "required": true,
+      "schema": {
+       "maxLength": 80,
+       "pattern": "^[A-Za-z][A-Za-z0-9-]*\\d+(?:/\\d+)*(?:\\.\\d+)?$",
+       "title": "Interface",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Services",
+    "tags": [
+     "Huawei"
+    ]
+   }
+  },
+  "/api/nokia/fdb": {
+   "get": {
+    "operationId": "fdb_api_nokia_fdb_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "service_id",
+      "required": true,
+      "schema": {
+       "maximum": 2147483647,
+       "minimum": 1,
+       "title": "Service Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Fdb",
+    "tags": [
+     "Nokia"
+    ]
+   }
+  },
+  "/api/nokia/hosts": {
+   "get": {
+    "operationId": "hosts_api_nokia_hosts_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "type": "string"
+         },
+         "title": "Response Hosts Api Nokia Hosts Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Hosts",
+    "tags": [
+     "Nokia"
+    ]
+   }
+  },
+  "/api/nokia/lldp": {
+   "get": {
+    "operationId": "lldp_api_nokia_lldp_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Lldp",
+    "tags": [
+     "Nokia"
+    ]
+   }
+  },
+  "/api/nokia/port": {
+   "get": {
+    "operationId": "port_api_nokia_port_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "interface",
+      "required": true,
+      "schema": {
+       "maxLength": 64,
+       "pattern": "^\\d+/\\d+/\\d+$",
+       "title": "Interface",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Port",
+    "tags": [
+     "Nokia"
+    ]
+   }
+  },
+  "/api/nokia/services": {
+   "get": {
+    "operationId": "services_api_nokia_services_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "description": "Interface, e.g. 1/1/1. Leave empty when using lag_id.",
+      "in": "query",
+      "name": "interface",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 64,
+         "pattern": "^(?:\\d+/\\d+/\\d+|lag-\\d+)$",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Interface, e.g. 1/1/1. Leave empty when using lag_id.",
+       "title": "Interface"
+      }
+     },
+     {
+      "description": "Numeric LAG ID, e.g. 4. Leave interface empty.",
+      "in": "query",
+      "name": "lag_id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 2147483647,
+         "minimum": 1,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Numeric LAG ID, e.g. 4. Leave interface empty.",
+       "title": "Lag Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Services",
+    "tags": [
+     "Nokia"
+    ]
+   }
+  },
+  "/health": {
+   "get": {
+    "operationId": "health_health_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Health",
+    "tags": [
+     "System"
+    ]
+   }
+  }
+ }
+}

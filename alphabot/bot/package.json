@@ -9,7 +9,7 @@
   },
   "scripts": {
     "start": "node server.js",
-    "test": "node --test 'test/unit/*.test.js'",
+    "test": "node --test --test-timeout=60000 'test/unit/*.test.js'",
     "test:db": "node --test --test-concurrency=1 'test/db/*.test.js'",
     "build:css": "tailwindcss -i admin/src/app.css -o admin/assets/app.css --minify"
   },

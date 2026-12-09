@@ -6,10 +6,10 @@ const { createMsgCounter, KINDS } = require('../../lib/wa/msgCounter');
 const { fakeClock } = require('../helpers/clock');
 const { fakeTimers } = require('../helpers/fakeTimers');
 
-test('the kinds are the seven in research W7 and the three team ones in research T6', () => {
+test('the kinds are the seven in research W7, the three team ones in research T6 and the two of feature 004', () => {
   assert.deepEqual([...KINDS].sort(),
-    ['active_user_other', 'group_ignored', 'inactive_user', 'lang_same', 'stranger', 'stranger_join',
-      'team_cmd_help', 'team_cmd_same', 'team_cmd_unknown', 'unresolved']);
+    ['active_user_other', 'group_ignored', 'inactive_user', 'lang_same', 'rate_limited_more', 'stranger', 'stranger_join',
+      'team_cmd_help', 'team_cmd_same', 'team_cmd_unknown', 'unknown_command', 'unresolved']);
   assert.throws(() => createMsgCounter().count('something_else'), TypeError);
 });
 

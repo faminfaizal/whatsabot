@@ -1,0 +1,1422 @@
+{
+ "components": {
+  "schemas": {
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "title": "Detail",
+      "type": "array"
+     }
+    },
+    "title": "HTTPValidationError",
+    "type": "object"
+   },
+   "NokiaBoard": {
+    "properties": {
+     "actual_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Actual Type"
+     },
+     "index": {
+      "title": "Index",
+      "type": "integer"
+     },
+     "offset": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Offset"
+     },
+     "planned_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Planned Type"
+     },
+     "serial_number": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Serial Number"
+     },
+     "slot": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Slot"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "index",
+     "offset",
+     "slot",
+     "planned_type",
+     "actual_type",
+     "status",
+     "serial_number"
+    ],
+    "title": "NokiaBoard",
+    "type": "object"
+   },
+   "NokiaCPU": {
+    "properties": {
+     "index": {
+      "title": "Index",
+      "type": "integer"
+     },
+     "slot": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Slot"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     },
+     "usage_percent": {
+      "title": "Usage Percent",
+      "type": "number"
+     }
+    },
+    "required": [
+     "index",
+     "slot",
+     "usage_percent",
+     "source"
+    ],
+    "title": "NokiaCPU",
+    "type": "object"
+   },
+   "NokiaHardware": {
+    "properties": {
+     "boards": {
+      "items": {
+       "$ref": "#/components/schemas/NokiaBoard"
+      },
+      "title": "Boards",
+      "type": "array"
+     },
+     "cpu": {
+      "items": {
+       "$ref": "#/components/schemas/NokiaCPU"
+      },
+      "title": "Cpu",
+      "type": "array"
+     },
+     "errors": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Errors",
+      "type": "object"
+     },
+     "hostname": {
+      "title": "Hostname",
+      "type": "string"
+     },
+     "ip": {
+      "title": "Ip",
+      "type": "string"
+     },
+     "memory": {
+      "$ref": "#/components/schemas/NokiaMemory"
+     },
+     "model": {
+      "title": "Model",
+      "type": "string"
+     },
+     "system": {
+      "$ref": "#/components/schemas/NokiaSystemInfo"
+     },
+     "vendor": {
+      "default": "Nokia",
+      "title": "Vendor",
+      "type": "string"
+     }
+    },
+    "required": [
+     "hostname",
+     "ip",
+     "model",
+     "system",
+     "cpu",
+     "memory",
+     "boards"
+    ],
+    "title": "NokiaHardware",
+    "type": "object"
+   },
+   "NokiaMemory": {
+    "properties": {
+     "data": {
+      "items": {
+       "$ref": "#/components/schemas/NokiaMemoryRow"
+      },
+      "title": "Data",
+      "type": "array"
+     },
+     "message": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Message"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source"
+     },
+     "supported": {
+      "title": "Supported",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "supported",
+     "source",
+     "data"
+    ],
+    "title": "NokiaMemory",
+    "type": "object"
+   },
+   "NokiaMemoryRow": {
+    "properties": {
+     "index": {
+      "title": "Index",
+      "type": "integer"
+     },
+     "slot": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Slot"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     },
+     "total_mb": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Total Mb"
+     },
+     "usage_percent": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Usage Percent"
+     },
+     "used_mb": {
+      "title": "Used Mb",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "index",
+     "slot",
+     "used_mb",
+     "total_mb",
+     "usage_percent",
+     "source"
+    ],
+    "title": "NokiaMemoryRow",
+    "type": "object"
+   },
+   "NokiaOLT": {
+    "properties": {
+     "hostname": {
+      "title": "Hostname",
+      "type": "string"
+     },
+     "ip": {
+      "title": "Ip",
+      "type": "string"
+     },
+     "model": {
+      "title": "Model",
+      "type": "string"
+     }
+    },
+    "required": [
+     "hostname",
+     "ip",
+     "model"
+    ],
+    "title": "NokiaOLT",
+    "type": "object"
+   },
+   "NokiaOLTList": {
+    "properties": {
+     "data": {
+      "items": {
+       "$ref": "#/components/schemas/NokiaOLT"
+      },
+      "title": "Data",
+      "type": "array"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "total",
+     "data"
+    ],
+    "title": "NokiaOLTList",
+    "type": "object"
+   },
+   "NokiaONT": {
+    "properties": {
+     "if_index": {
+      "title": "If Index",
+      "type": "integer"
+     },
+     "ont_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ont Id"
+     },
+     "pon_if_index": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pon If Index"
+     },
+     "pon_interface": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pon Interface"
+     },
+     "serial_number": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Serial Number"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     },
+     "status_code": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status Code"
+     }
+    },
+    "required": [
+     "if_index",
+     "status_code",
+     "status",
+     "pon_if_index",
+     "pon_interface",
+     "serial_number"
+    ],
+    "title": "NokiaONT",
+    "type": "object"
+   },
+   "NokiaONTList": {
+    "properties": {
+     "data": {
+      "items": {
+       "$ref": "#/components/schemas/NokiaONT"
+      },
+      "title": "Data",
+      "type": "array"
+     },
+     "hostname": {
+      "title": "Hostname",
+      "type": "string"
+     },
+     "offline": {
+      "title": "Offline",
+      "type": "integer"
+     },
+     "online": {
+      "title": "Online",
+      "type": "integer"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     },
+     "unavailable_metrics": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Unavailable Metrics",
+      "type": "array"
+     }
+    },
+    "required": [
+     "hostname",
+     "total",
+     "online",
+     "offline",
+     "data",
+     "unavailable_metrics"
+    ],
+    "title": "NokiaONTList",
+    "type": "object"
+   },
+   "NokiaONUConfig": {
+    "properties": {
+     "admin_status": {
+      "title": "Admin Status",
+      "type": "string"
+     },
+     "admin_status_code": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Admin Status Code"
+     },
+     "aes_enabled": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Aes Enabled"
+     },
+     "if_index": {
+      "title": "If Index",
+      "type": "integer"
+     },
+     "ont_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ont Id"
+     },
+     "oper_status": {
+      "title": "Oper Status",
+      "type": "string"
+     },
+     "oper_status_code": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Oper Status Code"
+     },
+     "optics_history_enabled": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Optics History Enabled"
+     },
+     "planned_software_version": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Planned Software Version"
+     },
+     "ploam_password": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ploam Password"
+     },
+     "pon_if_index": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pon If Index"
+     },
+     "pon_interface": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pon Interface"
+     },
+     "serial_number": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Serial Number"
+     },
+     "slid_configured": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Slid Configured"
+     },
+     "software_version": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Software Version"
+     },
+     "upstream_fec_enabled": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Upstream Fec Enabled"
+     },
+     "vendor_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vendor Id"
+     }
+    },
+    "required": [
+     "if_index",
+     "pon_if_index",
+     "pon_interface",
+     "serial_number",
+     "vendor_id",
+     "admin_status_code",
+     "admin_status",
+     "oper_status_code",
+     "oper_status",
+     "software_version",
+     "planned_software_version",
+     "upstream_fec_enabled",
+     "optics_history_enabled",
+     "aes_enabled"
+    ],
+    "title": "NokiaONUConfig",
+    "type": "object"
+   },
+   "NokiaONUConfigList": {
+    "properties": {
+     "data": {
+      "items": {
+       "$ref": "#/components/schemas/NokiaONUConfig"
+      },
+      "title": "Data",
+      "type": "array"
+     },
+     "hostname": {
+      "title": "Hostname",
+      "type": "string"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     },
+     "unavailable_fields": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Unavailable Fields",
+      "type": "array"
+     }
+    },
+    "required": [
+     "hostname",
+     "total",
+     "data",
+     "unavailable_fields"
+    ],
+    "title": "NokiaONUConfigList",
+    "type": "object"
+   },
+   "NokiaONUMacAddress": {
+    "properties": {
+     "age_seconds": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Age Seconds"
+     },
+     "bridge_port": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Bridge Port"
+     },
+     "entry_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Entry Type"
+     },
+     "last_change": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Change"
+     },
+     "mac_address": {
+      "title": "Mac Address",
+      "type": "string"
+     },
+     "ont_if_index": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ont If Index"
+     },
+     "pon_interface": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pon Interface"
+     },
+     "port_if_index": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Port If Index"
+     },
+     "protected": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Protected"
+     },
+     "sap_encap": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sap Encap"
+     },
+     "service_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Service Id"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     },
+     "source_identifier": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Identifier"
+     },
+     "type_code": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Type Code"
+     },
+     "vlan_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vlan Id"
+     }
+    },
+    "required": [
+     "mac_address",
+     "source"
+    ],
+    "title": "NokiaONUMacAddress",
+    "type": "object"
+   },
+   "NokiaONUMacAddressList": {
+    "properties": {
+     "data": {
+      "items": {
+       "$ref": "#/components/schemas/NokiaONUMacAddress"
+      },
+      "title": "Data",
+      "type": "array"
+     },
+     "hostname": {
+      "title": "Hostname",
+      "type": "string"
+     },
+     "message": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Message"
+     },
+     "supported": {
+      "title": "Supported",
+      "type": "boolean"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "hostname",
+     "supported",
+     "total",
+     "data",
+     "message"
+    ],
+    "title": "NokiaONUMacAddressList",
+    "type": "object"
+   },
+   "NokiaSystemInfo": {
+    "properties": {
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "uptime_human": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Uptime Human"
+     },
+     "uptime_seconds": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Uptime Seconds"
+     }
+    },
+    "required": [
+     "name",
+     "uptime_seconds",
+     "uptime_human"
+    ],
+    "title": "NokiaSystemInfo",
+    "type": "object"
+   },
+   "ValidationError": {
+    "properties": {
+     "ctx": {
+      "title": "Context",
+      "type": "object"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "title": "Location",
+      "type": "array"
+     },
+     "msg": {
+      "title": "Message",
+      "type": "string"
+     },
+     "type": {
+      "title": "Error Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError",
+    "type": "object"
+   }
+  }
+ },
+ "info": {
+  "title": "Nokia ISAM SNMP OLT",
+  "version": "1.0.0"
+ },
+ "openapi": "3.1.0",
+ "paths": {
+  "/api/nokia/boards": {
+   "get": {
+    "operationId": "boards_api_nokia_boards_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "installed_only",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Installed Only",
+       "type": "boolean"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/NokiaBoard"
+         },
+         "title": "Response Boards Api Nokia Boards Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Boards",
+    "tags": [
+     "Hardware"
+    ]
+   }
+  },
+  "/api/nokia/cpu": {
+   "get": {
+    "operationId": "cpu_api_nokia_cpu_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/NokiaCPU"
+         },
+         "title": "Response Cpu Api Nokia Cpu Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Cpu",
+    "tags": [
+     "Hardware"
+    ]
+   }
+  },
+  "/api/nokia/fdb-mac": {
+   "get": {
+    "operationId": "fdb_mac_api_nokia_fdb_mac_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/NokiaONUMacAddressList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Fdb Mac",
+    "tags": [
+     "ONU"
+    ]
+   }
+  },
+  "/api/nokia/hardware": {
+   "get": {
+    "operationId": "hardware_api_nokia_hardware_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "installed_only",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Installed Only",
+       "type": "boolean"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/NokiaHardware"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Hardware",
+    "tags": [
+     "Hardware"
+    ]
+   }
+  },
+  "/api/nokia/memory": {
+   "get": {
+    "operationId": "memory_api_nokia_memory_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/NokiaMemory"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Memory",
+    "tags": [
+     "Hardware"
+    ]
+   }
+  },
+  "/api/nokia/olts": {
+   "get": {
+    "operationId": "olts_api_nokia_olts_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/NokiaOLTList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Olts",
+    "tags": [
+     "Hardware"
+    ]
+   }
+  },
+  "/api/nokia/onts": {
+   "get": {
+    "operationId": "onts_api_nokia_onts_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/NokiaONTList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Onts",
+    "tags": [
+     "ONU"
+    ]
+   }
+  },
+  "/api/nokia/onu/config": {
+   "get": {
+    "operationId": "onu_config_api_nokia_onu_config_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/NokiaONUConfigList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Onu Config",
+    "tags": [
+     "ONU"
+    ]
+   }
+  },
+  "/api/nokia/onu/mac-addresses": {
+   "get": {
+    "operationId": "onu_mac_addresses_api_nokia_onu_mac_addresses_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/NokiaONUMacAddressList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Onu Mac Addresses",
+    "tags": [
+     "ONU"
+    ]
+   }
+  },
+  "/api/nokia/system": {
+   "get": {
+    "operationId": "system_api_nokia_system_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/NokiaSystemInfo"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "System",
+    "tags": [
+     "Hardware"
+    ]
+   }
+  },
+  "/health": {
+   "get": {
+    "operationId": "health_health_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Health",
+    "tags": [
+     "Health"
+    ]
+   }
+  }
+ }
+}

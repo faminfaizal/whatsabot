@@ -67,6 +67,8 @@ function createApp({ config, log, adminDir = DEFAULT_ADMIN_DIR, ping = null, hea
     return fail(res, 403, 'Request refused.');
   });
 
+  // Feature 004: a value list can hold 500 names of 64 characters; every other body stays within 16 kB.
+  app.use('/api/value-lists', express.json({ limit: '64kb', strict: true }));
   app.use('/api', express.json({ limit: '16kb', strict: true }));
 
   registerRoutes(app);
@@ -815,6 +817,131 @@ function registerTeamSendRoutes(app, { sends, mw, log }) {
   }));
 }
 
+// ---- Commands, upstreams, value lists, role access and limits (feature 004 T040, T046, T053; contracts/admin-api.md) ----
+// Reads: any signed-in admin (auditors get grant counts, not which roles). Changes and test runs: writer, so an auditor's
+// attempt is audited as denied. Value-list items and reading an upstream's description are writer-only.
+
+const CATALOG_ERRORS = Object.freeze({
+  invalid: [400, 'Invalid request.'],
+  blocked_path: [400, 'That path is not allowed.'],
+  forbidden_port: [400, 'That port is not allowed.'],
+  iface_off: [409, 'Interface commands are switched off.'],
+  taken: [409, 'Name already used.'],
+  not_found: [404, 'Not found.'],
+  in_use: [409, 'In use.'],
+  upstream_off: [409, 'The upstream is switched off.'],
+  unavailable: [503, 'Service unavailable.'],
+});
+
+function registerCommandRoutes(app, { catalog, gateway = null, mw, log }) {
+  const actor = (req, res) => ({ username: req.admin.username, ref: res.locals.ref });
+  const targetOf = prefix => req => (ID_RE.test(req.params.id || '') ? `${prefix}-${req.params.id}` : null);
+  const body = req => (req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {});
+  const isWriter = req => req.admin.role === 'owner' || req.admin.role === 'admin';
+  const failed = (res, out) => {
+    const [status, message] = CATALOG_ERRORS[out.code] || CATALOG_ERRORS.unavailable;
+    return fail(res, status, message);
+  };
+  const answer = (res, out, okStatus = 200) => {
+    if (!out.ok) return failed(res, out);
+    if (okStatus === 201) return res.status(201).json({ id: out.id });
+    const { ok, ...rest } = out;
+    return res.json(Object.keys(rest).length ? rest : { ok: true });
+  };
+  const withId = fn => wrap(async (req, res) => {
+    if (!ID_RE.test(req.params.id)) return fail(res, 404, 'Not found.');
+    return fn(req, res, Number(req.params.id));
+  });
+  const reading = (what, fn) => wrap(async (req, res) => {
+    try {
+      return await fn(req, res);
+    } catch (err) {
+      log.error(`${what} failed (${(err && (err.code || err.name)) || 'unknown'})`, res.locals.ref);
+      return fail(res, 503, 'Couldn\'t load. Try again.');
+    }
+  });
+  const readId = (what, fn) => reading(what, async (req, res) => {
+    if (!ID_RE.test(req.params.id)) return fail(res, 404, 'Not found.');
+    return fn(req, res, Number(req.params.id));
+  });
+
+  app.get('/api/commands', mw.session, reading('command list', async (req, res) =>
+    res.json({ items: await catalog.listCommands({ writer: isWriter(req) }) })));
+  app.get('/api/commands/:id', mw.session, readId('command read', async (req, res, id) => {
+    const command = await catalog.getCommand(id);
+    return command ? res.json(command) : fail(res, 404, 'Not found.');
+  }));
+  app.post('/api/commands', mw.session, mw.writer('command_changed'), wrap(async (req, res) =>
+    answer(res, await catalog.createCommand(actor(req, res), body(req)), 201)));
+  app.post('/api/commands/:id', mw.session, mw.writer('command_changed', targetOf('C')), withId(async (req, res, id) =>
+    answer(res, await catalog.updateCommand(actor(req, res), id, body(req)))));
+  app.post('/api/commands/:id/enabled', mw.session, mw.writer('command_changed', targetOf('C')), withId(async (req, res, id) =>
+    answer(res, await catalog.setEnabled(actor(req, res), id, body(req).enabled))));
+  app.delete('/api/commands/:id', mw.session, mw.writer('command_changed', targetOf('C')), withId(async (req, res, id) =>
+    answer(res, await catalog.deleteCommand(actor(req, res), id))));
+
+  // The test run (US5): what WhatsApp would show, or the reason it failed with a Q- ref. Never the upstream's text.
+  app.post('/api/commands/:id/test', mw.session, mw.writer('command_test_run', targetOf('C')), withId(async (req, res, id) => {
+    if (!gateway) return fail(res, 503, 'Service unavailable.');
+    const out = await gateway.testRun(actor(req, res), id, body(req).values);
+    if (out.ok) return res.json({ ok: true, text: out.text, attachment: out.attachment, bytes: out.bytes, ms: out.ms, ref: out.ref });
+    if (out.code === 'failed') return res.json({ ok: false, why: out.why, ref: out.ref });
+    return failed(res, out);
+  }));
+
+  app.get('/api/upstreams', mw.session, reading('upstream list', async (req, res) => res.json({ items: await catalog.listUpstreams() })));
+  app.post('/api/upstreams', mw.session, mw.writer('upstream_changed'), wrap(async (req, res) =>
+    answer(res, await catalog.createUpstream(actor(req, res), body(req)), 201)));
+  app.post('/api/upstreams/:id', mw.session, mw.writer('upstream_changed', targetOf('UP')), withId(async (req, res, id) =>
+    answer(res, await catalog.updateUpstream(actor(req, res), id, body(req)))));
+  app.delete('/api/upstreams/:id', mw.session, mw.writer('upstream_changed', targetOf('UP')), withId(async (req, res, id) =>
+    answer(res, await catalog.deleteUpstream(actor(req, res), id))));
+  app.post('/api/upstreams/:id/spec', mw.session, mw.writer('upstream_spec_read', targetOf('UP')), withId(async (req, res, id) => {
+    const out = await catalog.readSpec(actor(req, res), id);
+    if (out.ok) return res.json({ endpoints: out.endpoints, hidden: out.hidden });
+    if (out.code === 'not_found') return failed(res, out);
+    return fail(res, 502, 'Could not read the API description.');
+  }));
+
+  app.get('/api/value-lists', mw.session, reading('value lists', async (req, res) => res.json({ items: await catalog.listValueLists() })));
+  app.get('/api/value-lists/:id', mw.session, mw.writerRead, readId('value list', async (req, res, id) => {
+    const items = await catalog.valueListItems(id);
+    return items ? res.json({ items }) : fail(res, 404, 'Not found.');
+  }));
+  app.post('/api/value-lists', mw.session, mw.writer('command_changed'), wrap(async (req, res) =>
+    answer(res, await catalog.createList(actor(req, res), body(req)), 201)));
+  app.post('/api/value-lists/:id', mw.session, mw.writer('command_changed', targetOf('VL')), withId(async (req, res, id) =>
+    answer(res, await catalog.updateList(actor(req, res), id, body(req)))));
+  app.delete('/api/value-lists/:id', mw.session, mw.writer('command_changed', targetOf('VL')), withId(async (req, res, id) =>
+    answer(res, await catalog.deleteList(actor(req, res), id))));
+
+  // Role access: which commands each role may run, and its limit overrides.
+  app.get('/api/roles/access', mw.session, reading('role access', async (req, res) => {
+    const limits = await catalog.roleLimits();
+    const items = await Promise.all(limits.map(async l => {
+      const ids = (await catalog.roleCommands(l.roleId)) || [];
+      return { roleId: l.roleId, ratePerMin: l.ratePerMin, ratePerDay: l.ratePerDay, commandCount: ids.length,
+        ...(isWriter(req) ? { commandIds: ids } : {}) };
+    }));
+    return res.json({ items });
+  }));
+  app.get('/api/roles/:id/commands', mw.session, readId('role commands', async (req, res, id) => {
+    const ids = await catalog.roleCommands(id);
+    if (!ids) return fail(res, 404, 'Not found.');
+    return res.json(isWriter(req) ? { commandIds: ids } : { commandCount: ids.length });
+  }));
+  app.put('/api/roles/:id/commands', mw.session, mw.writer('role_changed', targetOf('R')), withId(async (req, res, id) =>
+    answer(res, await catalog.setRoleCommands(actor(req, res), id, body(req).commandIds))));
+  app.post('/api/roles/:id/grant-upstream', mw.session, mw.writer('role_changed', targetOf('R')), withId(async (req, res, id) =>
+    answer(res, await catalog.grantUpstream(actor(req, res), id, body(req).upstreamId, body(req).grant))));
+  app.post('/api/roles/:id/limits', mw.session, mw.writer('role_changed', targetOf('R')), withId(async (req, res, id) =>
+    answer(res, await catalog.setRoleLimits(actor(req, res), id, body(req)))));
+
+  app.get('/api/settings/limits', mw.session, reading('limits', async (req, res) => res.json(await catalog.limits())));
+  app.post('/api/settings/limits', mw.session, mw.writer('setting_changed', () => 'rate_limits'), wrap(async (req, res) =>
+    answer(res, await catalog.setLimits(actor(req, res), body(req)))));
+}
+
 module.exports = { createApp, wrap, CSP, authMiddleware, registerAuthRoutes, registerAdminRoutes, registerWaRoutes,
   registerRegistrationRoutes, registerRoleRoutes, registerUserRoutes, registerSettingsRoutes, registerTeamRoutes,
-  registerTeamSendRoutes, readCookie };
+  registerTeamSendRoutes, registerCommandRoutes, readCookie };

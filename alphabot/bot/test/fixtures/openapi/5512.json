@@ -1,0 +1,2661 @@
+{
+ "components": {
+  "schemas": {
+   "Alarms": {
+    "properties": {
+     "dying_gasp": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dying Gasp"
+     },
+     "los": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Los"
+     }
+    },
+    "title": "Alarms",
+    "type": "object"
+   },
+   "Authentication": {
+    "properties": {
+     "configured": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Configured"
+     },
+     "password_readable": {
+      "default": false,
+      "title": "Password Readable",
+      "type": "boolean"
+     },
+     "ploam_password": {
+      "title": "Ploam Password",
+      "type": "null"
+     },
+     "type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Type"
+     }
+    },
+    "title": "Authentication",
+    "type": "object"
+   },
+   "Board": {
+    "properties": {
+     "active_ports": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Active Ports"
+     },
+     "card_name": {
+      "default": "UNKNOWN",
+      "title": "Card Name",
+      "type": "string"
+     },
+     "card_type_code": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Card Type Code"
+     },
+     "cpu_percent": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cpu Percent"
+     },
+     "hardware_version": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Hardware Version"
+     },
+     "memory_percent": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Memory Percent"
+     },
+     "serial_number": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Serial Number"
+     },
+     "slot": {
+      "title": "Slot",
+      "type": "integer"
+     },
+     "software_version": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Software Version"
+     },
+     "status": {
+      "default": "UNKNOWN",
+      "title": "Status",
+      "type": "string"
+     },
+     "status_code": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status Code"
+     },
+     "temperature_c": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Temperature C"
+     },
+     "total_ports": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Total Ports"
+     }
+    },
+    "required": [
+     "slot"
+    ],
+    "title": "Board",
+    "type": "object"
+   },
+   "BoardList": {
+    "properties": {
+     "data": {
+      "items": {
+       "$ref": "#/components/schemas/Board"
+      },
+      "title": "Data",
+      "type": "array"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "hostname": {
+      "title": "Hostname",
+      "type": "string"
+     },
+     "interrupted": {
+      "default": 0,
+      "title": "Interrupted",
+      "type": "integer"
+     },
+     "normal": {
+      "default": 0,
+      "title": "Normal",
+      "type": "integer"
+     },
+     "reachable": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": true,
+      "title": "Reachable"
+     },
+     "supported": {
+      "default": true,
+      "title": "Supported",
+      "type": "boolean"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "hostname",
+     "total"
+    ],
+    "title": "BoardList",
+    "type": "object"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "title": "Detail",
+      "type": "array"
+     }
+    },
+    "title": "HTTPValidationError",
+    "type": "object"
+   },
+   "LastEvent": {
+    "properties": {
+     "last_down_cause": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Down Cause"
+     },
+     "last_down_cause_code": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Down Cause Code"
+     },
+     "last_down_time": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Down Time"
+     },
+     "last_dying_gasp_time": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Dying Gasp Time"
+     },
+     "last_up_time": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Up Time"
+     }
+    },
+    "title": "LastEvent",
+    "type": "object"
+   },
+   "OLT": {
+    "properties": {
+     "hostname": {
+      "title": "Hostname",
+      "type": "string"
+     },
+     "ip": {
+      "title": "Ip",
+      "type": "string"
+     },
+     "platform": {
+      "title": "Platform",
+      "type": "string"
+     },
+     "snmp_version": {
+      "title": "Snmp Version",
+      "type": "string"
+     }
+    },
+    "required": [
+     "hostname",
+     "ip",
+     "platform",
+     "snmp_version"
+    ],
+    "title": "OLT",
+    "type": "object"
+   },
+   "OLTStatus": {
+    "properties": {
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "hostname": {
+      "title": "Hostname",
+      "type": "string"
+     },
+     "platform": {
+      "title": "Platform",
+      "type": "string"
+     },
+     "reachable": {
+      "title": "Reachable",
+      "type": "boolean"
+     },
+     "snmp": {
+      "title": "Snmp",
+      "type": "boolean"
+     },
+     "sys_object_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sys Object Id"
+     }
+    },
+    "required": [
+     "hostname",
+     "reachable",
+     "snmp",
+     "platform"
+    ],
+    "title": "OLTStatus",
+    "type": "object"
+   },
+   "ONT": {
+    "properties": {
+     "admin_state": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Admin State"
+     },
+     "alarms": {
+      "$ref": "#/components/schemas/Alarms"
+     },
+     "authentication": {
+      "$ref": "#/components/schemas/Authentication"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "distance_m": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Distance M"
+     },
+     "equipment_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Equipment Id"
+     },
+     "frame": {
+      "default": 1,
+      "title": "Frame",
+      "type": "integer"
+     },
+     "hardware_version": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Hardware Version"
+     },
+     "interface": {
+      "title": "Interface",
+      "type": "string"
+     },
+     "ipv4_address": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ipv4 Address"
+     },
+     "last_event": {
+      "$ref": "#/components/schemas/LastEvent"
+     },
+     "mac_address": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mac Address"
+     },
+     "olt": {
+      "title": "Olt",
+      "type": "string"
+     },
+     "ont_id": {
+      "title": "Ont Id",
+      "type": "integer"
+     },
+     "ont_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ont Type"
+     },
+     "optical": {
+      "$ref": "#/components/schemas/Optical"
+     },
+     "pon": {
+      "title": "Pon",
+      "type": "integer"
+     },
+     "serial_number": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Serial Number"
+     },
+     "slot": {
+      "title": "Slot",
+      "type": "integer"
+     },
+     "software_version": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Software Version"
+     },
+     "status": {
+      "default": "UNKNOWN",
+      "title": "Status",
+      "type": "string"
+     },
+     "status_code": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status Code"
+     },
+     "supported": {
+      "default": false,
+      "title": "Supported",
+      "type": "boolean"
+     },
+     "vendor_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vendor Id"
+     }
+    },
+    "required": [
+     "olt",
+     "interface",
+     "slot",
+     "pon",
+     "ont_id"
+    ],
+    "title": "ONT",
+    "type": "object"
+   },
+   "ONTEvents": {
+    "properties": {
+     "dying_gasp": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dying Gasp"
+     },
+     "last_down_cause": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Down Cause"
+     },
+     "last_down_cause_code": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Down Cause Code"
+     },
+     "last_down_time": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Down Time"
+     },
+     "last_dying_gasp_time": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Dying Gasp Time"
+     },
+     "last_up_time": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Up Time"
+     },
+     "los": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Los"
+     },
+     "supported": {
+      "default": false,
+      "title": "Supported",
+      "type": "boolean"
+     }
+    },
+    "title": "ONTEvents",
+    "type": "object"
+   },
+   "ONTList": {
+    "properties": {
+     "data": {
+      "items": {
+       "$ref": "#/components/schemas/ONT"
+      },
+      "title": "Data",
+      "type": "array"
+     },
+     "hostname": {
+      "title": "Hostname",
+      "type": "string"
+     },
+     "limit": {
+      "title": "Limit",
+      "type": "integer"
+     },
+     "offset": {
+      "title": "Offset",
+      "type": "integer"
+     },
+     "supported": {
+      "default": false,
+      "title": "Supported",
+      "type": "boolean"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "hostname",
+     "total",
+     "limit",
+     "offset"
+    ],
+    "title": "ONTList",
+    "type": "object"
+   },
+   "ONTSearchResult": {
+    "properties": {
+     "found": {
+      "title": "Found",
+      "type": "boolean"
+     },
+     "hostname": {
+      "title": "Hostname",
+      "type": "string"
+     },
+     "interface": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Interface"
+     },
+     "ont_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ont Id"
+     },
+     "pon": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pon"
+     },
+     "slot": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Slot"
+     },
+     "supported": {
+      "default": false,
+      "title": "Supported",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "hostname",
+     "found"
+    ],
+    "title": "ONTSearchResult",
+    "type": "object"
+   },
+   "ONTStatusDetail": {
+    "properties": {
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "distance_m": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Distance M"
+     },
+     "dying_gasp": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dying Gasp"
+     },
+     "hostname": {
+      "title": "Hostname",
+      "type": "string"
+     },
+     "interface": {
+      "title": "Interface",
+      "type": "string"
+     },
+     "last_down_cause": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Down Cause"
+     },
+     "last_down_cause_code": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Down Cause Code"
+     },
+     "last_down_time": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Down Time"
+     },
+     "last_up_time": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Up Time"
+     },
+     "los": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Los"
+     },
+     "ont_id": {
+      "title": "Ont Id",
+      "type": "integer"
+     },
+     "ont_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ont Type"
+     },
+     "ploam": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ploam"
+     },
+     "pon": {
+      "title": "Pon",
+      "type": "integer"
+     },
+     "serial_number": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Serial Number"
+     },
+     "slot": {
+      "title": "Slot",
+      "type": "integer"
+     },
+     "status": {
+      "default": "UNKNOWN",
+      "enum": [
+       "ONLINE",
+       "OFFLINE",
+       "LOS",
+       "DYING_GASP",
+       "DEACTIVATED",
+       "UNKNOWN"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "status_code": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status Code"
+     }
+    },
+    "required": [
+     "interface",
+     "slot",
+     "pon",
+     "ont_id",
+     "hostname"
+    ],
+    "title": "ONTStatusDetail",
+    "type": "object"
+   },
+   "ONTStatusItem": {
+    "properties": {
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "distance_m": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Distance M"
+     },
+     "dying_gasp": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dying Gasp"
+     },
+     "interface": {
+      "title": "Interface",
+      "type": "string"
+     },
+     "last_down_cause": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Down Cause"
+     },
+     "last_down_cause_code": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Down Cause Code"
+     },
+     "last_down_time": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Down Time"
+     },
+     "last_up_time": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Up Time"
+     },
+     "los": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Los"
+     },
+     "ont_id": {
+      "title": "Ont Id",
+      "type": "integer"
+     },
+     "ont_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ont Type"
+     },
+     "ploam": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ploam"
+     },
+     "pon": {
+      "title": "Pon",
+      "type": "integer"
+     },
+     "serial_number": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Serial Number"
+     },
+     "slot": {
+      "title": "Slot",
+      "type": "integer"
+     },
+     "status": {
+      "default": "UNKNOWN",
+      "enum": [
+       "ONLINE",
+       "OFFLINE",
+       "LOS",
+       "DYING_GASP",
+       "DEACTIVATED",
+       "UNKNOWN"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "status_code": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status Code"
+     }
+    },
+    "required": [
+     "interface",
+     "slot",
+     "pon",
+     "ont_id"
+    ],
+    "title": "ONTStatusItem",
+    "type": "object"
+   },
+   "ONTStatusList": {
+    "properties": {
+     "data": {
+      "items": {
+       "$ref": "#/components/schemas/ONTStatusItem"
+      },
+      "title": "Data",
+      "type": "array"
+     },
+     "hostname": {
+      "title": "Hostname",
+      "type": "string"
+     },
+     "offline": {
+      "title": "Offline",
+      "type": "integer"
+     },
+     "online": {
+      "title": "Online",
+      "type": "integer"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "hostname",
+     "total",
+     "online",
+     "offline"
+    ],
+    "title": "ONTStatusList",
+    "type": "object"
+   },
+   "ONTStatusSummary": {
+    "properties": {
+     "dying_gasp": {
+      "title": "Dying Gasp",
+      "type": "integer"
+     },
+     "hostname": {
+      "title": "Hostname",
+      "type": "string"
+     },
+     "los": {
+      "title": "Los",
+      "type": "integer"
+     },
+     "offline": {
+      "title": "Offline",
+      "type": "integer"
+     },
+     "online": {
+      "title": "Online",
+      "type": "integer"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     },
+     "unknown": {
+      "title": "Unknown",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "hostname",
+     "total",
+     "online",
+     "offline",
+     "los",
+     "dying_gasp",
+     "unknown"
+    ],
+    "title": "ONTStatusSummary",
+    "type": "object"
+   },
+   "Optical": {
+    "properties": {
+     "olt_rx_dbm": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Olt Rx Dbm"
+     },
+     "olt_tx_dbm": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Olt Tx Dbm"
+     },
+     "ont_rx_dbm": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ont Rx Dbm"
+     },
+     "ont_tx_dbm": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ont Tx Dbm"
+     },
+     "supported": {
+      "default": false,
+      "title": "Supported",
+      "type": "boolean"
+     },
+     "temperature_c": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Temperature C"
+     },
+     "voltage_v": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Voltage V"
+     }
+    },
+    "title": "Optical",
+    "type": "object"
+   },
+   "PONStatusItem": {
+    "properties": {
+     "dying_gasp": {
+      "title": "Dying Gasp",
+      "type": "integer"
+     },
+     "interface": {
+      "title": "Interface",
+      "type": "string"
+     },
+     "los": {
+      "title": "Los",
+      "type": "integer"
+     },
+     "offline": {
+      "title": "Offline",
+      "type": "integer"
+     },
+     "online": {
+      "title": "Online",
+      "type": "integer"
+     },
+     "pon": {
+      "title": "Pon",
+      "type": "integer"
+     },
+     "slot": {
+      "title": "Slot",
+      "type": "integer"
+     },
+     "total_ont": {
+      "title": "Total Ont",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "interface",
+     "slot",
+     "pon",
+     "total_ont",
+     "online",
+     "offline",
+     "los",
+     "dying_gasp"
+    ],
+    "title": "PONStatusItem",
+    "type": "object"
+   },
+   "PONStatusList": {
+    "properties": {
+     "data": {
+      "items": {
+       "$ref": "#/components/schemas/PONStatusItem"
+      },
+      "title": "Data",
+      "type": "array"
+     },
+     "hostname": {
+      "title": "Hostname",
+      "type": "string"
+     }
+    },
+    "required": [
+     "hostname"
+    ],
+    "title": "PONStatusList",
+    "type": "object"
+   },
+   "SystemInfo": {
+    "properties": {
+     "hardware_version": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Hardware Version"
+     },
+     "hostname": {
+      "title": "Hostname",
+      "type": "string"
+     },
+     "mac_address": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mac Address"
+     },
+     "management_ip": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Management Ip"
+     },
+     "model": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Model"
+     },
+     "software_version": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Software Version"
+     },
+     "sys_description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sys Description"
+     },
+     "sys_location": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sys Location"
+     },
+     "sys_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sys Name"
+     },
+     "temperature_c": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Temperature C"
+     },
+     "uptime": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Uptime"
+     }
+    },
+    "required": [
+     "hostname"
+    ],
+    "title": "SystemInfo",
+    "type": "object"
+   },
+   "ValidationError": {
+    "properties": {
+     "ctx": {
+      "title": "Context",
+      "type": "object"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "title": "Location",
+      "type": "array"
+     },
+     "msg": {
+      "title": "Message",
+      "type": "string"
+     },
+     "type": {
+      "title": "Error Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError",
+    "type": "object"
+   }
+  }
+ },
+ "info": {
+  "title": "FiberHome OLT SNMP API",
+  "version": "1.0.0"
+ },
+ "openapi": "3.1.0",
+ "paths": {
+  "/": {
+   "get": {
+    "operationId": "root__get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": {
+          "type": "string"
+         },
+         "title": "Response Root  Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Root",
+    "tags": [
+     "Service"
+    ]
+   }
+  },
+  "/api/fiberhome/olts": {
+   "get": {
+    "operationId": "list_olts_api_fiberhome_olts_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/OLT"
+         },
+         "title": "Response List Olts Api Fiberhome Olts Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Olts",
+    "tags": [
+     "FiberHome OLT"
+    ]
+   }
+  },
+  "/api/fiberhome/status/all": {
+   "get": {
+    "operationId": "all_statuses_api_fiberhome_status_all_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/OLTStatus"
+         },
+         "title": "Response All Statuses Api Fiberhome Status All Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "All Statuses",
+    "tags": [
+     "FiberHome OLT"
+    ]
+   }
+  },
+  "/api/fiberhome/{hostname}/boards": {
+   "get": {
+    "operationId": "boards_api_fiberhome__hostname__boards_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "refresh",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Refresh",
+       "type": "boolean"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BoardList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Boards",
+    "tags": [
+     "FiberHome Boards"
+    ]
+   }
+  },
+  "/api/fiberhome/{hostname}/discover": {
+   "get": {
+    "operationId": "discover_api_fiberhome__hostname__discover_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "oid",
+      "required": true,
+      "schema": {
+       "maxLength": 256,
+       "minLength": 3,
+       "title": "Oid",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "max_rows",
+      "required": false,
+      "schema": {
+       "default": 100,
+       "minimum": 1,
+       "title": "Max Rows",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Discover Api Fiberhome  Hostname  Discover Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Discover",
+    "tags": [
+     "FiberHome Discovery"
+    ]
+   }
+  },
+  "/api/fiberhome/{hostname}/ont-status": {
+   "get": {
+    "operationId": "ont_status_api_fiberhome__hostname__ont_status_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "slot",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 255,
+         "minimum": 0,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Slot"
+      }
+     },
+     {
+      "in": "query",
+      "name": "pon",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 255,
+         "minimum": 0,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Pon"
+      }
+     },
+     {
+      "in": "query",
+      "name": "status",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "online",
+          "offline",
+          "los",
+          "dying_gasp",
+          "deactivated",
+          "unknown"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     },
+     {
+      "in": "query",
+      "name": "search",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 128,
+         "minLength": 1,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Search"
+      }
+     },
+     {
+      "in": "query",
+      "name": "refresh",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Refresh",
+       "type": "boolean"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ONTStatusList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ont Status",
+    "tags": [
+     "FiberHome ONTs"
+    ]
+   }
+  },
+  "/api/fiberhome/{hostname}/ont-status/summary": {
+   "get": {
+    "operationId": "ont_status_summary_api_fiberhome__hostname__ont_status_summary_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "refresh",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Refresh",
+       "type": "boolean"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ONTStatusSummary"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ont Status Summary",
+    "tags": [
+     "FiberHome ONTs"
+    ]
+   }
+  },
+  "/api/fiberhome/{hostname}/ont-status/{slot}/{pon}/{ont_id}": {
+   "get": {
+    "operationId": "single_ont_status_api_fiberhome__hostname__ont_status__slot___pon___ont_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "slot",
+      "required": true,
+      "schema": {
+       "maximum": 255,
+       "minimum": 0,
+       "title": "Slot",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "pon",
+      "required": true,
+      "schema": {
+       "maximum": 255,
+       "minimum": 0,
+       "title": "Pon",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "ont_id",
+      "required": true,
+      "schema": {
+       "maximum": 65535,
+       "minimum": 0,
+       "title": "Ont Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "refresh",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Refresh",
+       "type": "boolean"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ONTStatusDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Single Ont Status",
+    "tags": [
+     "FiberHome ONTs"
+    ]
+   }
+  },
+  "/api/fiberhome/{hostname}/ont/search": {
+   "get": {
+    "operationId": "search_ont_api_fiberhome__hostname__ont_search_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "serial",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 64,
+         "minLength": 1,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Serial"
+      }
+     },
+     {
+      "in": "query",
+      "name": "mac",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 32,
+         "minLength": 1,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Mac"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ONTSearchResult"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Search Ont",
+    "tags": [
+     "FiberHome ONTs"
+    ]
+   }
+  },
+  "/api/fiberhome/{hostname}/ont/{slot}/{pon}/{ont_id}": {
+   "get": {
+    "operationId": "ont_detail_api_fiberhome__hostname__ont__slot___pon___ont_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "slot",
+      "required": true,
+      "schema": {
+       "maximum": 255,
+       "minimum": 0,
+       "title": "Slot",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "pon",
+      "required": true,
+      "schema": {
+       "maximum": 255,
+       "minimum": 0,
+       "title": "Pon",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "ont_id",
+      "required": true,
+      "schema": {
+       "maximum": 65535,
+       "minimum": 0,
+       "title": "Ont Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "refresh",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Refresh",
+       "type": "boolean"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ONT"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ont Detail",
+    "tags": [
+     "FiberHome ONTs"
+    ]
+   }
+  },
+  "/api/fiberhome/{hostname}/ont/{slot}/{pon}/{ont_id}/events": {
+   "get": {
+    "operationId": "ont_events_api_fiberhome__hostname__ont__slot___pon___ont_id__events_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "slot",
+      "required": true,
+      "schema": {
+       "maximum": 255,
+       "minimum": 0,
+       "title": "Slot",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "pon",
+      "required": true,
+      "schema": {
+       "maximum": 255,
+       "minimum": 0,
+       "title": "Pon",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "ont_id",
+      "required": true,
+      "schema": {
+       "maximum": 65535,
+       "minimum": 0,
+       "title": "Ont Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "refresh",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Refresh",
+       "type": "boolean"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ONTEvents"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ont Events",
+    "tags": [
+     "FiberHome ONTs"
+    ]
+   }
+  },
+  "/api/fiberhome/{hostname}/ont/{slot}/{pon}/{ont_id}/optical": {
+   "get": {
+    "operationId": "ont_optical_api_fiberhome__hostname__ont__slot___pon___ont_id__optical_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "slot",
+      "required": true,
+      "schema": {
+       "maximum": 255,
+       "minimum": 0,
+       "title": "Slot",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "pon",
+      "required": true,
+      "schema": {
+       "maximum": 255,
+       "minimum": 0,
+       "title": "Pon",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "ont_id",
+      "required": true,
+      "schema": {
+       "maximum": 65535,
+       "minimum": 0,
+       "title": "Ont Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "refresh",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Refresh",
+       "type": "boolean"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Optical"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ont Optical",
+    "tags": [
+     "FiberHome ONTs"
+    ]
+   }
+  },
+  "/api/fiberhome/{hostname}/onts": {
+   "get": {
+    "operationId": "onts_api_fiberhome__hostname__onts_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "slot",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "minimum": 0,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Slot"
+      }
+     },
+     {
+      "in": "query",
+      "name": "pon",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "minimum": 0,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Pon"
+      }
+     },
+     {
+      "in": "query",
+      "name": "status",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "online",
+          "offline"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     },
+     {
+      "in": "query",
+      "name": "search",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 128,
+         "minLength": 1,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Search"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 100,
+       "maximum": 1000,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "offset",
+      "required": false,
+      "schema": {
+       "default": 0,
+       "minimum": 0,
+       "title": "Offset",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "refresh",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Refresh",
+       "type": "boolean"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ONTList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Onts",
+    "tags": [
+     "FiberHome ONTs"
+    ]
+   }
+  },
+  "/api/fiberhome/{hostname}/pon-status": {
+   "get": {
+    "operationId": "pon_status_api_fiberhome__hostname__pon_status_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "refresh",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Refresh",
+       "type": "boolean"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PONStatusList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Pon Status",
+    "tags": [
+     "FiberHome ONTs"
+    ]
+   }
+  },
+  "/api/fiberhome/{hostname}/status": {
+   "get": {
+    "operationId": "status_api_fiberhome__hostname__status_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OLTStatus"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Status",
+    "tags": [
+     "FiberHome OLT"
+    ]
+   }
+  },
+  "/api/fiberhome/{hostname}/system": {
+   "get": {
+    "operationId": "system_api_fiberhome__hostname__system_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "refresh",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Refresh",
+       "type": "boolean"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SystemInfo"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "System",
+    "tags": [
+     "FiberHome OLT"
+    ]
+   }
+  },
+  "/health": {
+   "get": {
+    "operationId": "health_health_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": {
+          "type": "string"
+         },
+         "title": "Response Health Health Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Health",
+    "tags": [
+     "Service"
+    ]
+   }
+  }
+ }
+}

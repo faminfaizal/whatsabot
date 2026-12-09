@@ -1,0 +1,5966 @@
+{
+ "components": {
+  "schemas": {
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "title": "Detail",
+      "type": "array"
+     }
+    },
+    "title": "HTTPValidationError",
+    "type": "object"
+   },
+   "ValidationError": {
+    "properties": {
+     "ctx": {
+      "title": "Context",
+      "type": "object"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "title": "Location",
+      "type": "array"
+     },
+     "msg": {
+      "title": "Message",
+      "type": "string"
+     },
+     "type": {
+      "title": "Error Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError",
+    "type": "object"
+   }
+  }
+ },
+ "info": {
+  "title": "AMCC API",
+  "version": "0.1.0"
+ },
+ "openapi": "3.1.0",
+ "paths": {
+  "/api/delete-ont/fiberhome-hsca/{hostname}/delete": {
+   "post": {
+    "operationId": "delete_hsca_ont_api_delete_ont_fiberhome_hsca__hostname__delete_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "interface",
+      "required": true,
+      "schema": {
+       "title": "Interface",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "ont_password",
+      "required": true,
+      "schema": {
+       "title": "Ont Password",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Hsca Ont",
+    "tags": [
+     "FIBERHOME HSCA ONT DELETE"
+    ]
+   }
+  },
+  "/api/delete-ont/fiberhome-hsca/{hostname}/raw": {
+   "get": {
+    "operationId": "raw_delete_hsca_ont_api_delete_ont_fiberhome_hsca__hostname__raw_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "interface",
+      "required": true,
+      "schema": {
+       "title": "Interface",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "ont_password",
+      "required": true,
+      "schema": {
+       "title": "Ont Password",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Raw Delete Hsca Ont",
+    "tags": [
+     "FIBERHOME HSCA ONT DELETE"
+    ]
+   }
+  },
+  "/api/delete-ont/fiberhome/{hostname}/delete": {
+   "post": {
+    "operationId": "delete_fh_ont_api_delete_ont_fiberhome__hostname__delete_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "slot",
+      "required": true,
+      "schema": {
+       "title": "Slot",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "pon",
+      "required": true,
+      "schema": {
+       "title": "Pon",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "onu_pw",
+      "required": true,
+      "schema": {
+       "title": "Onu Pw",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Fh Ont",
+    "tags": [
+     "FIBERHOME ONT DELETE"
+    ]
+   }
+  },
+  "/api/delete-ont/fiberhome/{hostname}/raw": {
+   "get": {
+    "operationId": "raw_delete_fh_ont_api_delete_ont_fiberhome__hostname__raw_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "slot",
+      "required": true,
+      "schema": {
+       "title": "Slot",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "pon",
+      "required": true,
+      "schema": {
+       "title": "Pon",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "onu_pw",
+      "required": true,
+      "schema": {
+       "title": "Onu Pw",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Raw Delete Fh Ont",
+    "tags": [
+     "FIBERHOME ONT DELETE"
+    ]
+   }
+  },
+  "/api/delete-ont/huawei/{hostname}/delete": {
+   "post": {
+    "operationId": "delete_ont_api_delete_ont_huawei__hostname__delete_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "fsp",
+      "required": true,
+      "schema": {
+       "title": "Fsp",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "ont_id",
+      "required": true,
+      "schema": {
+       "title": "Ont Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Ont",
+    "tags": [
+     "HUAWEI DELETE ONT"
+    ]
+   }
+  },
+  "/api/delete-ont/huawei/{hostname}/preview": {
+   "get": {
+    "operationId": "preview_delete_ont_api_delete_ont_huawei__hostname__preview_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "fsp",
+      "required": true,
+      "schema": {
+       "title": "Fsp",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "ont_id",
+      "required": true,
+      "schema": {
+       "title": "Ont Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Preview Delete Ont",
+    "tags": [
+     "HUAWEI DELETE ONT"
+    ]
+   }
+  },
+  "/api/delete-ont/huawei/{hostname}/raw": {
+   "get": {
+    "operationId": "raw_current_config_api_delete_ont_huawei__hostname__raw_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "fsp",
+      "required": true,
+      "schema": {
+       "title": "Fsp",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "ont_id",
+      "required": true,
+      "schema": {
+       "title": "Ont Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Raw Current Config",
+    "tags": [
+     "HUAWEI DELETE ONT"
+    ]
+   }
+  },
+  "/api/delete-ont/zte/{hostname}/delete": {
+   "post": {
+    "operationId": "delete_zte_ont_api_delete_ont_zte__hostname__delete_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "interface",
+      "required": true,
+      "schema": {
+       "title": "Interface",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "ont_id",
+      "required": true,
+      "schema": {
+       "title": "Ont Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Zte Ont",
+    "tags": [
+     "ZTE ONT DELETE"
+    ]
+   }
+  },
+  "/api/delete-ont/zte/{hostname}/raw": {
+   "get": {
+    "operationId": "raw_delete_zte_api_delete_ont_zte__hostname__raw_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "interface",
+      "required": true,
+      "schema": {
+       "title": "Interface",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "ont_id",
+      "required": true,
+      "schema": {
+       "title": "Ont Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Raw Delete Zte",
+    "tags": [
+     "ZTE ONT DELETE"
+    ]
+   }
+  },
+  "/api/interface/fiberhome-hsca/list": {
+   "get": {
+    "operationId": "list_hsca_olt_api_interface_fiberhome_hsca_list_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Hsca Olt",
+    "tags": [
+     "FIBERHOME INTERFACE"
+    ]
+   }
+  },
+  "/api/interface/fiberhome-hsca/{hostname}/mac/{interface}/{onu}": {
+   "get": {
+    "operationId": "get_mac_api_interface_fiberhome_hsca__hostname__mac__interface___onu__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "interface",
+      "required": true,
+      "schema": {
+       "title": "Interface",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "onu",
+      "required": true,
+      "schema": {
+       "title": "Onu",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Mac",
+    "tags": [
+     "FIBERHOME INTERFACE"
+    ]
+   }
+  },
+  "/api/interface/fiberhome-hsca/{hostname}/raw/summary/{interface}": {
+   "get": {
+    "operationId": "raw_summary_api_interface_fiberhome_hsca__hostname__raw_summary__interface__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "interface",
+      "required": true,
+      "schema": {
+       "title": "Interface",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Raw Summary",
+    "tags": [
+     "FIBERHOME INTERFACE"
+    ]
+   }
+  },
+  "/api/interface/fiberhome-hsca/{hostname}/service-info/{interface}/{onu}": {
+   "get": {
+    "operationId": "get_service_info_api_interface_fiberhome_hsca__hostname__service_info__interface___onu__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "interface",
+      "required": true,
+      "schema": {
+       "title": "Interface",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "onu",
+      "required": true,
+      "schema": {
+       "title": "Onu",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Service Info",
+    "tags": [
+     "FIBERHOME INTERFACE"
+    ]
+   }
+  },
+  "/api/interface/fiberhome-hsca/{hostname}/summary/{interface}": {
+   "get": {
+    "operationId": "get_interface_summary_api_interface_fiberhome_hsca__hostname__summary__interface__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "interface",
+      "required": true,
+      "schema": {
+       "title": "Interface",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Interface Summary",
+    "tags": [
+     "FIBERHOME INTERFACE"
+    ]
+   }
+  },
+  "/api/interface/fiberhome/list": {
+   "get": {
+    "operationId": "list_fiberhome_olt_api_interface_fiberhome_list_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Fiberhome Olt",
+    "tags": [
+     "FIBERHOME INTERFACE"
+    ]
+   }
+  },
+  "/api/interface/fiberhome/{hostname}/mac/{slot}/{pon}/{onu}": {
+   "get": {
+    "operationId": "get_onu_mac_api_interface_fiberhome__hostname__mac__slot___pon___onu__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "slot",
+      "required": true,
+      "schema": {
+       "title": "Slot",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "pon",
+      "required": true,
+      "schema": {
+       "title": "Pon",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "onu",
+      "required": true,
+      "schema": {
+       "title": "Onu",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Onu Mac",
+    "tags": [
+     "FIBERHOME INTERFACE"
+    ]
+   }
+  },
+  "/api/interface/fiberhome/{hostname}/raw/mac/{slot}/{pon}/{onu}": {
+   "get": {
+    "operationId": "raw_mac_api_interface_fiberhome__hostname__raw_mac__slot___pon___onu__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "slot",
+      "required": true,
+      "schema": {
+       "title": "Slot",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "pon",
+      "required": true,
+      "schema": {
+       "title": "Pon",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "onu",
+      "required": true,
+      "schema": {
+       "title": "Onu",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Raw Mac",
+    "tags": [
+     "FIBERHOME INTERFACE"
+    ]
+   }
+  },
+  "/api/interface/fiberhome/{hostname}/raw/service-info/{slot}/{pon}/{onu}": {
+   "get": {
+    "operationId": "raw_service_info_api_interface_fiberhome__hostname__raw_service_info__slot___pon___onu__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "slot",
+      "required": true,
+      "schema": {
+       "title": "Slot",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "pon",
+      "required": true,
+      "schema": {
+       "title": "Pon",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "onu",
+      "required": true,
+      "schema": {
+       "title": "Onu",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Raw Service Info",
+    "tags": [
+     "FIBERHOME INTERFACE"
+    ]
+   }
+  },
+  "/api/interface/fiberhome/{hostname}/raw/summary/{slot}/{pon}": {
+   "get": {
+    "operationId": "raw_summary_api_interface_fiberhome__hostname__raw_summary__slot___pon__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "slot",
+      "required": true,
+      "schema": {
+       "title": "Slot",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "pon",
+      "required": true,
+      "schema": {
+       "title": "Pon",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Raw Summary",
+    "tags": [
+     "FIBERHOME INTERFACE"
+    ]
+   }
+  },
+  "/api/interface/fiberhome/{hostname}/service-info/{slot}/{pon}/{onu}": {
+   "get": {
+    "operationId": "get_onu_service_info_api_interface_fiberhome__hostname__service_info__slot___pon___onu__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "slot",
+      "required": true,
+      "schema": {
+       "title": "Slot",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "pon",
+      "required": true,
+      "schema": {
+       "title": "Pon",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "onu",
+      "required": true,
+      "schema": {
+       "title": "Onu",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Onu Service Info",
+    "tags": [
+     "FIBERHOME INTERFACE"
+    ]
+   }
+  },
+  "/api/interface/fiberhome/{hostname}/summary/{slot}/{pon}": {
+   "get": {
+    "operationId": "get_interface_summary_api_interface_fiberhome__hostname__summary__slot___pon__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "slot",
+      "required": true,
+      "schema": {
+       "title": "Slot",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "pon",
+      "required": true,
+      "schema": {
+       "title": "Pon",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Interface Summary",
+    "tags": [
+     "FIBERHOME INTERFACE"
+    ]
+   }
+  },
+  "/api/interface/huawei/list": {
+   "get": {
+    "operationId": "list_huawei_olt_api_interface_huawei_list_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Huawei Olt",
+    "tags": [
+     "HUAWEI INTERFACE"
+    ]
+   }
+  },
+  "/api/interface/huawei/{hostname}/display-ont-version-raw/{frame}/{slot}/{port}/{ont_id}": {
+   "get": {
+    "operationId": "get_ont_version_raw_api_interface_huawei__hostname__display_ont_version_raw__frame___slot___port___ont_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "frame",
+      "required": true,
+      "schema": {
+       "title": "Frame",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "slot",
+      "required": true,
+      "schema": {
+       "title": "Slot",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "port",
+      "required": true,
+      "schema": {
+       "title": "Port",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "ont_id",
+      "required": true,
+      "schema": {
+       "title": "Ont Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Ont Version Raw",
+    "tags": [
+     "HUAWEI INTERFACE"
+    ]
+   }
+  },
+  "/api/interface/huawei/{hostname}/ont-password/{frame}/{slot}/{port}/{ont_id}": {
+   "get": {
+    "operationId": "get_ont_password_api_interface_huawei__hostname__ont_password__frame___slot___port___ont_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "frame",
+      "required": true,
+      "schema": {
+       "title": "Frame",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "slot",
+      "required": true,
+      "schema": {
+       "title": "Slot",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "port",
+      "required": true,
+      "schema": {
+       "title": "Port",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "ont_id",
+      "required": true,
+      "schema": {
+       "title": "Ont Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Ont Password",
+    "tags": [
+     "HUAWEI INTERFACE"
+    ]
+   }
+  },
+  "/api/interface/huawei/{hostname}/summary-with-password/{frame}/{slot}/{port}": {
+   "get": {
+    "operationId": "get_summary_with_password_api_interface_huawei__hostname__summary_with_password__frame___slot___port__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "frame",
+      "required": true,
+      "schema": {
+       "title": "Frame",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "slot",
+      "required": true,
+      "schema": {
+       "title": "Slot",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "port",
+      "required": true,
+      "schema": {
+       "title": "Port",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Summary With Password",
+    "tags": [
+     "HUAWEI INTERFACE"
+    ]
+   }
+  },
+  "/api/interface/huawei/{hostname}/summary/{frame}/{slot}/{port}": {
+   "get": {
+    "operationId": "get_interface_summary_api_interface_huawei__hostname__summary__frame___slot___port__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "frame",
+      "required": true,
+      "schema": {
+       "title": "Frame",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "slot",
+      "required": true,
+      "schema": {
+       "title": "Slot",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "port",
+      "required": true,
+      "schema": {
+       "title": "Port",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Interface Summary",
+    "tags": [
+     "HUAWEI INTERFACE"
+    ]
+   }
+  },
+  "/api/interface/nokia/list": {
+   "get": {
+    "operationId": "list_nokia_olt_api_interface_nokia_list_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Nokia Olt",
+    "tags": [
+     "NOKIA INTERFACE"
+    ]
+   }
+  },
+  "/api/interface/nokia/{hostname}/bridge-config/{ont_interface}/{eth_id}/{port_id}": {
+   "get": {
+    "operationId": "get_bridge_config_api_interface_nokia__hostname__bridge_config__ont_interface___eth_id___port_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "ont_interface",
+      "required": true,
+      "schema": {
+       "title": "Ont Interface",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "eth_id",
+      "required": true,
+      "schema": {
+       "title": "Eth Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "port_id",
+      "required": true,
+      "schema": {
+       "title": "Port Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Bridge Config",
+    "tags": [
+     "NOKIA INTERFACE"
+    ]
+   }
+  },
+  "/api/interface/nokia/{hostname}/flush-sn/{ont_interface}": {
+   "get": {
+    "operationId": "flush_sn_api_interface_nokia__hostname__flush_sn__ont_interface__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "ont_interface",
+      "required": true,
+      "schema": {
+       "title": "Ont Interface",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Flush Sn",
+    "tags": [
+     "NOKIA INTERFACE"
+    ]
+   }
+  },
+  "/api/interface/nokia/{hostname}/mac/{ont_interface}/{eth_id}/{port_id}": {
+   "get": {
+    "operationId": "get_mac_api_interface_nokia__hostname__mac__ont_interface___eth_id___port_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "ont_interface",
+      "required": true,
+      "schema": {
+       "title": "Ont Interface",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "eth_id",
+      "required": true,
+      "schema": {
+       "title": "Eth Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "port_id",
+      "required": true,
+      "schema": {
+       "title": "Port Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Mac",
+    "tags": [
+     "NOKIA INTERFACE"
+    ]
+   }
+  },
+  "/api/interface/nokia/{hostname}/ont-detail/{ont_interface}": {
+   "get": {
+    "operationId": "get_ont_detail_api_interface_nokia__hostname__ont_detail__ont_interface__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "ont_interface",
+      "required": true,
+      "schema": {
+       "title": "Ont Interface",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Ont Detail",
+    "tags": [
+     "NOKIA INTERFACE"
+    ]
+   }
+  },
+  "/api/interface/nokia/{hostname}/ont-optics/{interface}/{ont_id}": {
+   "get": {
+    "operationId": "get_ont_optics_api_interface_nokia__hostname__ont_optics__interface___ont_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "interface",
+      "required": true,
+      "schema": {
+       "title": "Interface",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "ont_id",
+      "required": true,
+      "schema": {
+       "title": "Ont Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Ont Optics",
+    "tags": [
+     "NOKIA INTERFACE"
+    ]
+   }
+  },
+  "/api/interface/nokia/{hostname}/qos/{ont_interface}/{eth_id}/{port_id}": {
+   "get": {
+    "operationId": "get_qos_api_interface_nokia__hostname__qos__ont_interface___eth_id___port_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "ont_interface",
+      "required": true,
+      "schema": {
+       "title": "Ont Interface",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "eth_id",
+      "required": true,
+      "schema": {
+       "title": "Eth Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "port_id",
+      "required": true,
+      "schema": {
+       "title": "Port Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Qos",
+    "tags": [
+     "NOKIA INTERFACE"
+    ]
+   }
+  },
+  "/api/interface/nokia/{hostname}/raw/bridge-config-flat/{ont_interface}": {
+   "get": {
+    "operationId": "raw_bridge_config_flat_api_interface_nokia__hostname__raw_bridge_config_flat__ont_interface__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "ont_interface",
+      "required": true,
+      "schema": {
+       "title": "Ont Interface",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Raw Bridge Config Flat",
+    "tags": [
+     "NOKIA INTERFACE"
+    ]
+   }
+  },
+  "/api/interface/nokia/{hostname}/raw/bridge-config/{ont_interface}/{eth_id}/{port_id}": {
+   "get": {
+    "operationId": "raw_bridge_config_api_interface_nokia__hostname__raw_bridge_config__ont_interface___eth_id___port_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "ont_interface",
+      "required": true,
+      "schema": {
+       "title": "Ont Interface",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "eth_id",
+      "required": true,
+      "schema": {
+       "title": "Eth Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "port_id",
+      "required": true,
+      "schema": {
+       "title": "Port Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Raw Bridge Config",
+    "tags": [
+     "NOKIA INTERFACE"
+    ]
+   }
+  },
+  "/api/interface/nokia/{hostname}/raw/ont-detail/{ont_interface}": {
+   "get": {
+    "operationId": "raw_ont_detail_api_interface_nokia__hostname__raw_ont_detail__ont_interface__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "ont_interface",
+      "required": true,
+      "schema": {
+       "title": "Ont Interface",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Raw Ont Detail",
+    "tags": [
+     "NOKIA INTERFACE"
+    ]
+   }
+  },
+  "/api/interface/nokia/{hostname}/raw/summary/{interface}": {
+   "get": {
+    "operationId": "raw_summary_api_interface_nokia__hostname__raw_summary__interface__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "interface",
+      "required": true,
+      "schema": {
+       "title": "Interface",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Raw Summary",
+    "tags": [
+     "NOKIA INTERFACE"
+    ]
+   }
+  },
+  "/api/interface/nokia/{hostname}/summary/{interface}": {
+   "get": {
+    "operationId": "get_interface_summary_api_interface_nokia__hostname__summary__interface__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "interface",
+      "required": true,
+      "schema": {
+       "title": "Interface",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Interface Summary",
+    "tags": [
+     "NOKIA INTERFACE"
+    ]
+   }
+  },
+  "/api/interface/nokia7342/list": {
+   "get": {
+    "operationId": "list_nk7342_api_interface_nokia7342_list_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Nk7342",
+    "tags": [
+     "NOKIA 7342 INTERFACE"
+    ]
+   }
+  },
+  "/api/interface/nokia7342/{hostname}/cards/{interface}/{ont_id}": {
+   "get": {
+    "operationId": "get_ont_cards_api_interface_nokia7342__hostname__cards__interface___ont_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "interface",
+      "required": true,
+      "schema": {
+       "title": "Interface",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "ont_id",
+      "required": true,
+      "schema": {
+       "title": "Ont Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Ont Cards",
+    "tags": [
+     "NOKIA 7342 INTERFACE"
+    ]
+   }
+  },
+  "/api/interface/nokia7342/{hostname}/mac/{interface}/{ont_id}/{eth_id}/{port_id}": {
+   "get": {
+    "operationId": "get_mac_by_eth_port_api_interface_nokia7342__hostname__mac__interface___ont_id___eth_id___port_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "interface",
+      "required": true,
+      "schema": {
+       "title": "Interface",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "ont_id",
+      "required": true,
+      "schema": {
+       "title": "Ont Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "eth_id",
+      "required": true,
+      "schema": {
+       "title": "Eth Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "port_id",
+      "required": true,
+      "schema": {
+       "title": "Port Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Mac By Eth Port",
+    "tags": [
+     "NOKIA 7342 INTERFACE"
+    ]
+   }
+  },
+  "/api/interface/nokia7342/{hostname}/mac/{interface}/{ont_id}/{port_id}": {
+   "get": {
+    "operationId": "get_mac_api_interface_nokia7342__hostname__mac__interface___ont_id___port_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "interface",
+      "required": true,
+      "schema": {
+       "title": "Interface",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "ont_id",
+      "required": true,
+      "schema": {
+       "title": "Ont Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "port_id",
+      "required": true,
+      "schema": {
+       "title": "Port Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Mac",
+    "tags": [
+     "NOKIA 7342 INTERFACE"
+    ]
+   }
+  },
+  "/api/interface/nokia7342/{hostname}/raw/cards/{interface}/{ont_id}": {
+   "get": {
+    "operationId": "raw_ont_cards_api_interface_nokia7342__hostname__raw_cards__interface___ont_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "interface",
+      "required": true,
+      "schema": {
+       "title": "Interface",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "ont_id",
+      "required": true,
+      "schema": {
+       "title": "Ont Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Raw Ont Cards",
+    "tags": [
+     "NOKIA 7342 INTERFACE"
+    ]
+   }
+  },
+  "/api/interface/nokia7342/{hostname}/raw/mac/{interface}/{ont_id}/{eth_id}/{port_id}": {
+   "get": {
+    "operationId": "raw_mac_by_eth_port_api_interface_nokia7342__hostname__raw_mac__interface___ont_id___eth_id___port_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "interface",
+      "required": true,
+      "schema": {
+       "title": "Interface",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "ont_id",
+      "required": true,
+      "schema": {
+       "title": "Ont Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "eth_id",
+      "required": true,
+      "schema": {
+       "title": "Eth Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "port_id",
+      "required": true,
+      "schema": {
+       "title": "Port Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Raw Mac By Eth Port",
+    "tags": [
+     "NOKIA 7342 INTERFACE"
+    ]
+   }
+  },
+  "/api/interface/nokia7342/{hostname}/raw/mac/{interface}/{ont_id}/{port_id}": {
+   "get": {
+    "operationId": "raw_mac_api_interface_nokia7342__hostname__raw_mac__interface___ont_id___port_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "interface",
+      "required": true,
+      "schema": {
+       "title": "Interface",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "ont_id",
+      "required": true,
+      "schema": {
+       "title": "Ont Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "port_id",
+      "required": true,
+      "schema": {
+       "title": "Port Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Raw Mac",
+    "tags": [
+     "NOKIA 7342 INTERFACE"
+    ]
+   }
+  },
+  "/api/interface/nokia7342/{hostname}/raw/service-flow/{interface}/{ont_id}/{port_id}": {
+   "get": {
+    "operationId": "raw_service_flow_api_interface_nokia7342__hostname__raw_service_flow__interface___ont_id___port_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "interface",
+      "required": true,
+      "schema": {
+       "title": "Interface",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "ont_id",
+      "required": true,
+      "schema": {
+       "title": "Ont Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "port_id",
+      "required": true,
+      "schema": {
+       "title": "Port Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Raw Service Flow",
+    "tags": [
+     "NOKIA 7342 INTERFACE"
+    ]
+   }
+  },
+  "/api/interface/nokia7342/{hostname}/raw/summary/{interface}": {
+   "get": {
+    "operationId": "raw_summary_api_interface_nokia7342__hostname__raw_summary__interface__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "interface",
+      "required": true,
+      "schema": {
+       "title": "Interface",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Raw Summary",
+    "tags": [
+     "NOKIA 7342 INTERFACE"
+    ]
+   }
+  },
+  "/api/interface/nokia7342/{hostname}/release-sn/{interface}/{ont_id}": {
+   "post": {
+    "operationId": "release_sn_api_interface_nokia7342__hostname__release_sn__interface___ont_id__post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "interface",
+      "required": true,
+      "schema": {
+       "title": "Interface",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "ont_id",
+      "required": true,
+      "schema": {
+       "title": "Ont Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Release Sn",
+    "tags": [
+     "NOKIA 7342 INTERFACE"
+    ]
+   }
+  },
+  "/api/interface/nokia7342/{hostname}/service-flow/{interface}/{ont_id}/{port_id}": {
+   "get": {
+    "operationId": "get_service_flow_api_interface_nokia7342__hostname__service_flow__interface___ont_id___port_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "interface",
+      "required": true,
+      "schema": {
+       "title": "Interface",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "ont_id",
+      "required": true,
+      "schema": {
+       "title": "Ont Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "port_id",
+      "required": true,
+      "schema": {
+       "title": "Port Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Service Flow",
+    "tags": [
+     "NOKIA 7342 INTERFACE"
+    ]
+   }
+  },
+  "/api/interface/nokia7342/{hostname}/summary/{interface}": {
+   "get": {
+    "operationId": "get_ont_summary_api_interface_nokia7342__hostname__summary__interface__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "interface",
+      "required": true,
+      "schema": {
+       "title": "Interface",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Ont Summary",
+    "tags": [
+     "NOKIA 7342 INTERFACE"
+    ]
+   }
+  },
+  "/api/interface/zte/list": {
+   "get": {
+    "operationId": "list_zte_olt_api_interface_zte_list_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Zte Olt",
+    "tags": [
+     "ZTE Interface"
+    ]
+   }
+  },
+  "/api/interface/zte/{hostname}/raw/{interface}": {
+   "get": {
+    "operationId": "raw_interface_summary_api_interface_zte__hostname__raw__interface__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "interface",
+      "required": true,
+      "schema": {
+       "title": "Interface",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Raw Interface Summary",
+    "tags": [
+     "ZTE Interface"
+    ]
+   }
+  },
+  "/api/interface/zte/{hostname}/summary/{interface}": {
+   "get": {
+    "operationId": "get_interface_summary_api_interface_zte__hostname__summary__interface__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "interface",
+      "required": true,
+      "schema": {
+       "title": "Interface",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Interface Summary",
+    "tags": [
+     "ZTE Interface"
+    ]
+   }
+  },
+  "/api/nokia/{hostname}/7360/card": {
+   "get": {
+    "operationId": "get_7360_card_api_nokia__hostname__7360_card_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get 7360 Card",
+    "tags": [
+     "OLT NOKIA STATUS"
+    ]
+   }
+  },
+  "/api/nokia/{hostname}/7360/lldp/{side}/{port}": {
+   "get": {
+    "operationId": "get_7360_lldp_api_nokia__hostname__7360_lldp__side___port__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "side",
+      "required": true,
+      "schema": {
+       "title": "Side",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "port",
+      "required": true,
+      "schema": {
+       "title": "Port",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get 7360 Lldp",
+    "tags": [
+     "OLT NOKIA STATUS"
+    ]
+   }
+  },
+  "/api/nokia/{hostname}/7360/mac": {
+   "get": {
+    "operationId": "get_7360_mac_api_nokia__hostname__7360_mac_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get 7360 Mac",
+    "tags": [
+     "OLT NOKIA STATUS"
+    ]
+   }
+  },
+  "/api/nokia/{hostname}/7360/version": {
+   "get": {
+    "operationId": "get_7360_version_api_nokia__hostname__7360_version_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get 7360 Version",
+    "tags": [
+     "OLT NOKIA STATUS"
+    ]
+   }
+  },
+  "/api/nokia/{hostname}/db/{status_type}": {
+   "get": {
+    "operationId": "get_db_status_api_nokia__hostname__db__status_type__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "status_type",
+      "required": true,
+      "schema": {
+       "title": "Status Type",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Db Status",
+    "tags": [
+     "OLT NOKIA STATUS"
+    ]
+   }
+  },
+  "/api/nokia/{hostname}/mac": {
+   "get": {
+    "operationId": "get_mac_api_nokia__hostname__mac_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Mac",
+    "tags": [
+     "OLT NOKIA STATUS"
+    ]
+   }
+  },
+  "/api/nokia/{hostname}/raw/mac": {
+   "get": {
+    "operationId": "raw_mac_api_nokia__hostname__raw_mac_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Raw Mac",
+    "tags": [
+     "OLT NOKIA STATUS"
+    ]
+   }
+  },
+  "/api/nokia/{hostname}/refresh/{status_type}": {
+   "post": {
+    "operationId": "refresh_status_api_nokia__hostname__refresh__status_type__post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "status_type",
+      "required": true,
+      "schema": {
+       "title": "Status Type",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Refresh Status",
+    "tags": [
+     "OLT NOKIA STATUS"
+    ]
+   }
+  },
+  "/api/nokia/{hostname}/version": {
+   "get": {
+    "operationId": "get_version_api_nokia__hostname__version_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Version",
+    "tags": [
+     "OLT NOKIA STATUS"
+    ]
+   }
+  },
+  "/api/olt/fiberhome-hsca/list": {
+   "get": {
+    "operationId": "list_hsca_api_olt_fiberhome_hsca_list_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Hsca",
+    "tags": [
+     "OLT FIBERHOME STATUS"
+    ]
+   }
+  },
+  "/api/olt/fiberhome-hsca/{hostname}/db/{status_type}": {
+   "get": {
+    "operationId": "get_db_status_api_olt_fiberhome_hsca__hostname__db__status_type__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "status_type",
+      "required": true,
+      "schema": {
+       "title": "Status Type",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Db Status",
+    "tags": [
+     "OLT FIBERHOME STATUS"
+    ]
+   }
+  },
+  "/api/olt/fiberhome-hsca/{hostname}/live/card": {
+   "get": {
+    "operationId": "live_card_api_olt_fiberhome_hsca__hostname__live_card_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Live Card",
+    "tags": [
+     "OLT FIBERHOME STATUS"
+    ]
+   }
+  },
+  "/api/olt/fiberhome-hsca/{hostname}/live/lacp": {
+   "get": {
+    "operationId": "live_lacp_api_olt_fiberhome_hsca__hostname__live_lacp_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Live Lacp",
+    "tags": [
+     "OLT FIBERHOME STATUS"
+    ]
+   }
+  },
+  "/api/olt/fiberhome-hsca/{hostname}/live/lldp": {
+   "get": {
+    "operationId": "live_lldp_api_olt_fiberhome_hsca__hostname__live_lldp_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Live Lldp",
+    "tags": [
+     "OLT FIBERHOME STATUS"
+    ]
+   }
+  },
+  "/api/olt/fiberhome-hsca/{hostname}/live/mac-address": {
+   "get": {
+    "operationId": "live_mac_api_olt_fiberhome_hsca__hostname__live_mac_address_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Live Mac",
+    "tags": [
+     "OLT FIBERHOME STATUS"
+    ]
+   }
+  },
+  "/api/olt/fiberhome-hsca/{hostname}/live/manage-vlan": {
+   "get": {
+    "operationId": "live_manage_vlan_api_olt_fiberhome_hsca__hostname__live_manage_vlan_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Live Manage Vlan",
+    "tags": [
+     "OLT FIBERHOME STATUS"
+    ]
+   }
+  },
+  "/api/olt/fiberhome-hsca/{hostname}/live/version": {
+   "get": {
+    "operationId": "live_version_api_olt_fiberhome_hsca__hostname__live_version_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Live Version",
+    "tags": [
+     "OLT FIBERHOME STATUS"
+    ]
+   }
+  },
+  "/api/olt/fiberhome-hsca/{hostname}/refresh/{status_type}": {
+   "post": {
+    "operationId": "refresh_status_api_olt_fiberhome_hsca__hostname__refresh__status_type__post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "status_type",
+      "required": true,
+      "schema": {
+       "title": "Status Type",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Refresh Status",
+    "tags": [
+     "OLT FIBERHOME STATUS"
+    ]
+   }
+  },
+  "/api/olt/fiberhome/list": {
+   "get": {
+    "operationId": "list_fiberhome_api_olt_fiberhome_list_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Fiberhome",
+    "tags": [
+     "OLT FIBERHOME STATUS"
+    ]
+   }
+  },
+  "/api/olt/fiberhome/{hostname}/db/{status_type}": {
+   "get": {
+    "operationId": "get_db_status_api_olt_fiberhome__hostname__db__status_type__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "status_type",
+      "required": true,
+      "schema": {
+       "title": "Status Type",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Db Status",
+    "tags": [
+     "OLT FIBERHOME STATUS"
+    ]
+   }
+  },
+  "/api/olt/fiberhome/{hostname}/live/lacp": {
+   "get": {
+    "operationId": "live_lacp_api_olt_fiberhome__hostname__live_lacp_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Live Lacp",
+    "tags": [
+     "OLT FIBERHOME STATUS"
+    ]
+   }
+  },
+  "/api/olt/fiberhome/{hostname}/live/lldp": {
+   "get": {
+    "operationId": "live_lldp_api_olt_fiberhome__hostname__live_lldp_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Live Lldp",
+    "tags": [
+     "OLT FIBERHOME STATUS"
+    ]
+   }
+  },
+  "/api/olt/fiberhome/{hostname}/live/mac-address": {
+   "get": {
+    "operationId": "live_mac_api_olt_fiberhome__hostname__live_mac_address_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Live Mac",
+    "tags": [
+     "OLT FIBERHOME STATUS"
+    ]
+   }
+  },
+  "/api/olt/fiberhome/{hostname}/live/manage-vlan": {
+   "get": {
+    "operationId": "live_manage_vlan_api_olt_fiberhome__hostname__live_manage_vlan_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Live Manage Vlan",
+    "tags": [
+     "OLT FIBERHOME STATUS"
+    ]
+   }
+  },
+  "/api/olt/fiberhome/{hostname}/live/version": {
+   "get": {
+    "operationId": "live_version_api_olt_fiberhome__hostname__live_version_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Live Version",
+    "tags": [
+     "OLT FIBERHOME STATUS"
+    ]
+   }
+  },
+  "/api/olt/fiberhome/{hostname}/refresh/{status_type}": {
+   "post": {
+    "operationId": "refresh_status_api_olt_fiberhome__hostname__refresh__status_type__post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "status_type",
+      "required": true,
+      "schema": {
+       "title": "Status Type",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Refresh Status",
+    "tags": [
+     "OLT FIBERHOME STATUS"
+    ]
+   }
+  },
+  "/api/olt/huawei/list": {
+   "get": {
+    "operationId": "get_olt_list_api_olt_huawei_list_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Olt List",
+    "tags": [
+     "OLT HUAWEI STATUS "
+    ]
+   }
+  },
+  "/api/olt/huawei/{hostname}/board": {
+   "get": {
+    "operationId": "get_board_api_olt_huawei__hostname__board_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Board",
+    "tags": [
+     "OLT HUAWEI STATUS "
+    ]
+   }
+  },
+  "/api/olt/huawei/{hostname}/db/{status_type}": {
+   "get": {
+    "operationId": "get_status_from_db_api_olt_huawei__hostname__db__status_type__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "status_type",
+      "required": true,
+      "schema": {
+       "title": "Status Type",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Status From Db",
+    "tags": [
+     "OLT HUAWEI STATUS "
+    ]
+   }
+  },
+  "/api/olt/huawei/{hostname}/display-config-uplink/{frame}/{slot}/{port}": {
+   "get": {
+    "operationId": "get_config_uplink_api_olt_huawei__hostname__display_config_uplink__frame___slot___port__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "frame",
+      "required": true,
+      "schema": {
+       "title": "Frame",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "slot",
+      "required": true,
+      "schema": {
+       "title": "Slot",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "port",
+      "required": true,
+      "schema": {
+       "title": "Port",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Config Uplink",
+    "tags": [
+     "OLT HUAWEI STATUS "
+    ]
+   }
+  },
+  "/api/olt/huawei/{hostname}/display-dba-profile/{profile_id}": {
+   "get": {
+    "operationId": "get_dba_profile_api_olt_huawei__hostname__display_dba_profile__profile_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "profile_id",
+      "required": true,
+      "schema": {
+       "title": "Profile Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Dba Profile",
+    "tags": [
+     "OLT HUAWEI STATUS "
+    ]
+   }
+  },
+  "/api/olt/huawei/{hostname}/display-mac-by-vlan/{vlan_id}": {
+   "get": {
+    "operationId": "get_mac_by_vlan_api_olt_huawei__hostname__display_mac_by_vlan__vlan_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "vlan_id",
+      "required": true,
+      "schema": {
+       "title": "Vlan Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Mac By Vlan",
+    "tags": [
+     "OLT HUAWEI STATUS "
+    ]
+   }
+  },
+  "/api/olt/huawei/{hostname}/lineprofile/{profile_id}": {
+   "get": {
+    "operationId": "get_lineprofile_detail_api_olt_huawei__hostname__lineprofile__profile_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "profile_id",
+      "required": true,
+      "schema": {
+       "title": "Profile Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Lineprofile Detail",
+    "tags": [
+     "OLT HUAWEI STATUS "
+    ]
+   }
+  },
+  "/api/olt/huawei/{hostname}/lineprofiles": {
+   "get": {
+    "operationId": "get_lineprofiles_api_olt_huawei__hostname__lineprofiles_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Lineprofiles",
+    "tags": [
+     "OLT HUAWEI STATUS "
+    ]
+   }
+  },
+  "/api/olt/huawei/{hostname}/lldp": {
+   "get": {
+    "operationId": "get_lldp_api_olt_huawei__hostname__lldp_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Lldp",
+    "tags": [
+     "OLT HUAWEI STATUS "
+    ]
+   }
+  },
+  "/api/olt/huawei/{hostname}/mac-address": {
+   "get": {
+    "operationId": "get_mac_address_api_olt_huawei__hostname__mac_address_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Mac Address",
+    "tags": [
+     "OLT HUAWEI STATUS "
+    ]
+   }
+  },
+  "/api/olt/huawei/{hostname}/raw/lineprofile/{profile_id}": {
+   "get": {
+    "operationId": "raw_lineprofile_detail_api_olt_huawei__hostname__raw_lineprofile__profile_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "profile_id",
+      "required": true,
+      "schema": {
+       "title": "Profile Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Raw Lineprofile Detail",
+    "tags": [
+     "OLT HUAWEI STATUS "
+    ]
+   }
+  },
+  "/api/olt/huawei/{hostname}/raw/srvprofile/{profile_id}": {
+   "get": {
+    "operationId": "raw_srvprofile_detail_api_olt_huawei__hostname__raw_srvprofile__profile_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "profile_id",
+      "required": true,
+      "schema": {
+       "title": "Profile Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Raw Srvprofile Detail",
+    "tags": [
+     "OLT HUAWEI STATUS "
+    ]
+   }
+  },
+  "/api/olt/huawei/{hostname}/refresh/{status_type}": {
+   "post": {
+    "operationId": "refresh_status_api_olt_huawei__hostname__refresh__status_type__post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "status_type",
+      "required": true,
+      "schema": {
+       "title": "Status Type",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Refresh Status",
+    "tags": [
+     "OLT HUAWEI STATUS "
+    ]
+   }
+  },
+  "/api/olt/huawei/{hostname}/srvprofile/{profile_id}": {
+   "get": {
+    "operationId": "get_srvprofile_detail_api_olt_huawei__hostname__srvprofile__profile_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "profile_id",
+      "required": true,
+      "schema": {
+       "title": "Profile Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Srvprofile Detail",
+    "tags": [
+     "OLT HUAWEI STATUS "
+    ]
+   }
+  },
+  "/api/olt/huawei/{hostname}/srvprofiles": {
+   "get": {
+    "operationId": "get_srvprofiles_api_olt_huawei__hostname__srvprofiles_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Srvprofiles",
+    "tags": [
+     "OLT HUAWEI STATUS "
+    ]
+   }
+  },
+  "/api/olt/huawei/{hostname}/version": {
+   "get": {
+    "operationId": "get_version_api_olt_huawei__hostname__version_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Version",
+    "tags": [
+     "OLT HUAWEI STATUS "
+    ]
+   }
+  },
+  "/api/olt/zte-c300-ssh/list": {
+   "get": {
+    "operationId": "list_c300_ssh_api_olt_zte_c300_ssh_list_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List C300 Ssh",
+    "tags": [
+     "OLT ZTE STATUS"
+    ]
+   }
+  },
+  "/api/olt/zte-c300-ssh/{hostname}/live/card": {
+   "get": {
+    "operationId": "live_card_api_olt_zte_c300_ssh__hostname__live_card_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Live Card",
+    "tags": [
+     "OLT ZTE STATUS"
+    ]
+   }
+  },
+  "/api/olt/zte-c300-ssh/{hostname}/live/lldp": {
+   "get": {
+    "operationId": "live_lldp_api_olt_zte_c300_ssh__hostname__live_lldp_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Live Lldp",
+    "tags": [
+     "OLT ZTE STATUS"
+    ]
+   }
+  },
+  "/api/olt/zte-c300-ssh/{hostname}/live/mac-address": {
+   "get": {
+    "operationId": "live_mac_api_olt_zte_c300_ssh__hostname__live_mac_address_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Live Mac",
+    "tags": [
+     "OLT ZTE STATUS"
+    ]
+   }
+  },
+  "/api/olt/zte-c300-ssh/{hostname}/live/version": {
+   "get": {
+    "operationId": "live_version_api_olt_zte_c300_ssh__hostname__live_version_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Live Version",
+    "tags": [
+     "OLT ZTE STATUS"
+    ]
+   }
+  },
+  "/api/olt/zte-telnet/list": {
+   "get": {
+    "operationId": "get_zte_telnet_olt_list_api_olt_zte_telnet_list_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Zte Telnet Olt List",
+    "tags": [
+     "OLT ZTE STATUS"
+    ]
+   }
+  },
+  "/api/olt/zte-telnet/{hostname}/db/{status_type}": {
+   "get": {
+    "operationId": "get_db_status_api_olt_zte_telnet__hostname__db__status_type__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "status_type",
+      "required": true,
+      "schema": {
+       "title": "Status Type",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Db Status",
+    "tags": [
+     "OLT ZTE STATUS"
+    ]
+   }
+  },
+  "/api/olt/zte-telnet/{hostname}/live/card": {
+   "get": {
+    "operationId": "live_card_api_olt_zte_telnet__hostname__live_card_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Live Card",
+    "tags": [
+     "OLT ZTE STATUS"
+    ]
+   }
+  },
+  "/api/olt/zte-telnet/{hostname}/live/lldp": {
+   "get": {
+    "operationId": "live_lldp_api_olt_zte_telnet__hostname__live_lldp_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Live Lldp",
+    "tags": [
+     "OLT ZTE STATUS"
+    ]
+   }
+  },
+  "/api/olt/zte-telnet/{hostname}/live/mac-address": {
+   "get": {
+    "operationId": "live_mac_address_api_olt_zte_telnet__hostname__live_mac_address_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Live Mac Address",
+    "tags": [
+     "OLT ZTE STATUS"
+    ]
+   }
+  },
+  "/api/olt/zte-telnet/{hostname}/live/version": {
+   "get": {
+    "operationId": "live_version_api_olt_zte_telnet__hostname__live_version_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Live Version",
+    "tags": [
+     "OLT ZTE STATUS"
+    ]
+   }
+  },
+  "/api/olt/zte-telnet/{hostname}/refresh/{status_type}": {
+   "post": {
+    "operationId": "refresh_status_api_olt_zte_telnet__hostname__refresh__status_type__post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "status_type",
+      "required": true,
+      "schema": {
+       "title": "Status Type",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Refresh Status",
+    "tags": [
+     "OLT ZTE STATUS"
+    ]
+   }
+  },
+  "/api/ont/huawei/list": {
+   "get": {
+    "operationId": "list_huawei_olt_api_ont_huawei_list_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Huawei Olt",
+    "tags": [
+     "HUAWEI ONT PLOAM"
+    ]
+   }
+  },
+  "/api/ont/huawei/{hostname}/by-password/{ont_password}": {
+   "get": {
+    "description": "Example:\n/api/ont/huawei/OLTHW5800_03/by-password/combowifi7",
+    "operationId": "get_ont_by_password_api_ont_huawei__hostname__by_password__ont_password__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "ont_password",
+      "required": true,
+      "schema": {
+       "title": "Ont Password",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Ont By Password",
+    "tags": [
+     "HUAWEI ONT PLOAM"
+    ]
+   }
+  },
+  "/api/ont/huawei/{hostname}/current-config/{frame}/{slot}/{port}/{ont_id}": {
+   "get": {
+    "operationId": "get_current_config_api_ont_huawei__hostname__current_config__frame___slot___port___ont_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "frame",
+      "required": true,
+      "schema": {
+       "title": "Frame",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "slot",
+      "required": true,
+      "schema": {
+       "title": "Slot",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "port",
+      "required": true,
+      "schema": {
+       "title": "Port",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "ont_id",
+      "required": true,
+      "schema": {
+       "title": "Ont Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Current Config",
+    "tags": [
+     "HUAWEI ONT PLOAM"
+    ]
+   }
+  },
+  "/api/ont/huawei/{hostname}/find-by-password/{ont_password}": {
+   "get": {
+    "operationId": "find_by_password_api_ont_huawei__hostname__find_by_password__ont_password__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "ont_password",
+      "required": true,
+      "schema": {
+       "title": "Ont Password",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Find By Password",
+    "tags": [
+     "HUAWEI ONT PLOAM"
+    ]
+   }
+  },
+  "/api/ont/huawei/{hostname}/mac-address/{frame}/{slot}/{port}/{ont_id}": {
+   "get": {
+    "operationId": "get_mac_address_by_ont_api_ont_huawei__hostname__mac_address__frame___slot___port___ont_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "frame",
+      "required": true,
+      "schema": {
+       "title": "Frame",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "slot",
+      "required": true,
+      "schema": {
+       "title": "Slot",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "port",
+      "required": true,
+      "schema": {
+       "title": "Port",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "ont_id",
+      "required": true,
+      "schema": {
+       "title": "Ont Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Mac Address By Ont",
+    "tags": [
+     "HUAWEI ONT PLOAM"
+    ]
+   }
+  },
+  "/api/ont/huawei/{hostname}/ont-info/{frame}/{slot}/{port}/{ont_id}": {
+   "get": {
+    "operationId": "get_ont_info_api_ont_huawei__hostname__ont_info__frame___slot___port___ont_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "frame",
+      "required": true,
+      "schema": {
+       "title": "Frame",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "slot",
+      "required": true,
+      "schema": {
+       "title": "Slot",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "port",
+      "required": true,
+      "schema": {
+       "title": "Port",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "ont_id",
+      "required": true,
+      "schema": {
+       "title": "Ont Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Ont Info",
+    "tags": [
+     "HUAWEI ONT PLOAM"
+    ]
+   }
+  },
+  "/api/ont/zte/list": {
+   "get": {
+    "operationId": "list_zte_olt_api_ont_zte_list_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Zte Olt",
+    "tags": [
+     "ZTE ONT PLOAM"
+    ]
+   }
+  },
+  "/api/ont/zte/{hostname}/1-find-onu/{ploam}": {
+   "get": {
+    "operationId": "find_onu_by_ploam_api_ont_zte__hostname__1_find_onu__ploam__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "ploam",
+      "required": true,
+      "schema": {
+       "title": "Ploam",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Find Onu By Ploam",
+    "tags": [
+     "ZTE ONT PLOAM"
+    ]
+   }
+  },
+  "/api/ont/zte/{hostname}/2-onu-info/{onu_interface}": {
+   "get": {
+    "operationId": "get_onu_info_api_ont_zte__hostname__2_onu_info__onu_interface__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "onu_interface",
+      "required": true,
+      "schema": {
+       "title": "Onu Interface",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Onu Info",
+    "tags": [
+     "ZTE ONT PLOAM"
+    ]
+   }
+  },
+  "/api/ont/zte/{hostname}/3-power/{onu_interface}": {
+   "get": {
+    "operationId": "get_onu_power_api_ont_zte__hostname__3_power__onu_interface__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "onu_interface",
+      "required": true,
+      "schema": {
+       "title": "Onu Interface",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Onu Power",
+    "tags": [
+     "ZTE ONT PLOAM"
+    ]
+   }
+  },
+  "/api/ont/zte/{hostname}/4-mac/{onu_interface}": {
+   "get": {
+    "operationId": "get_onu_mac_api_ont_zte__hostname__4_mac__onu_interface__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "onu_interface",
+      "required": true,
+      "schema": {
+       "title": "Onu Interface",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Onu Mac",
+    "tags": [
+     "ZTE ONT PLOAM"
+    ]
+   }
+  },
+  "/api/ont/zte/{hostname}/5-running-config/{onu_interface}": {
+   "get": {
+    "operationId": "get_running_config_api_ont_zte__hostname__5_running_config__onu_interface__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "onu_interface",
+      "required": true,
+      "schema": {
+       "title": "Onu Interface",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Running Config",
+    "tags": [
+     "ZTE ONT PLOAM"
+    ]
+   }
+  },
+  "/api/ont/zte/{hostname}/6-onu-running-config/{onu_interface}": {
+   "get": {
+    "operationId": "get_onu_running_config_api_ont_zte__hostname__6_onu_running_config__onu_interface__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "onu_interface",
+      "required": true,
+      "schema": {
+       "title": "Onu Interface",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Onu Running Config",
+    "tags": [
+     "ZTE ONT PLOAM"
+    ]
+   }
+  },
+  "/api/ont/zte/{hostname}/7-mac-delete/{mac_address}": {
+   "get": {
+    "operationId": "delete_mac_address_api_ont_zte__hostname__7_mac_delete__mac_address__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "mac_address",
+      "required": true,
+      "schema": {
+       "title": "Mac Address",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Mac Address",
+    "tags": [
+     "ZTE ONT PLOAM"
+    ]
+   }
+  }
+ }
+}

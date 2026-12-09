@@ -95,11 +95,11 @@ test('every page has an alert region, and every control shows a focus-visible ri
   }
 });
 
-test('the app shell has a tablist with the Admins tab, then the feature 002 tabs and feature 003\'s Teams', () => {
+test('the app shell has a tablist with the Admins tab, then the feature 002 tabs, feature 003\'s Teams and 004\'s Commands', () => {
   const html = read('app.html');
   assert.match(html, /role="tablist"/);
   const tabs = [...html.matchAll(/role="tab"[^>]*>([^<]*)</g)].map(m => m[1]);
-  assert.deepEqual(tabs, ['Admins', 'WhatsApp', 'Registrations', 'Users', 'Teams', 'Roles', 'Settings']);
+  assert.deepEqual(tabs, ['Admins', 'WhatsApp', 'Registrations', 'Users', 'Teams', 'Commands', 'Roles', 'Settings']);
 });
 
 // ---- T057 (feature 002; FR-045a, FR-046, SC-009): the five new tabs are in the scanned files above, and the auditor
@@ -141,4 +141,19 @@ test('feature 003: Teams is shown to every role, its controls start hidden, and 
   const files = jsFiles();
   for (const f of ['js/teams.js', 'js/teampicker.js']) assert.ok(files.includes(f), `${f} is covered by the CSP, sink and class-name checks above`);
   assert.match(read('js/users.js'), /if \(me\.role !== 'owner' && me\.role !== 'admin'\) return;/, 'the Users tab (with its Teams column) is still owners and admins only');
+});
+
+// ---- T041 (feature 004; FR-024, constitution VI): Commands is shown to every role, its controls start hidden for
+// auditors, and the new scripts are scanned by the checks above. ----
+test('feature 004: Commands is shown to every role, its controls start hidden, and its scripts are scanned', () => {
+  const html = read('app.html');
+  assert.doesNotMatch(html, /<button id="tab-commands"[^>]*\shidden[\s>]/, '#tab-commands is shown to every role');
+  assert.match(html, /<section id="panel-commands" role="tabpanel"[^>]*tabindex="0"/);
+  for (const id of ['command-new', 'command-form', 'upstream-form', 'list-form', 'limits-save', 'access-form']) {
+    assert.match(html, new RegExp(`<(button|form) id="${id}"[^>]*\\shidden[\\s>]`), `#${id} starts hidden`);
+  }
+  assert.match(read('js/commands.js'), /canWrite = me\.role === 'owner' \|\| me\.role === 'admin'/);
+  assert.match(read('js/roleaccess.js'), /canWrite = me\.role === 'owner' \|\| me\.role === 'admin'/);
+  const files = jsFiles();
+  for (const f of ['js/commands.js', 'js/roleaccess.js']) assert.ok(files.includes(f), `${f} is covered by the checks above`);
 });

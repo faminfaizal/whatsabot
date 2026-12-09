@@ -40,8 +40,8 @@ const STAFF = Object.freeze({
     ms: ({ ref }) => `Maaf, berlaku ralat. Sila cuba sebentar lagi. Ruj. ${ref}.`,
   },
   approved: {
-    en: ({ ref, role }) => `Your access request ${ref} is approved. Role: ${role}. Commands are coming soon.`,
-    ms: ({ ref, role }) => `Permohonan akses ${ref} anda telah diluluskan. Peranan: ${role}. Arahan akan tersedia tidak lama lagi.`,
+    en: ({ ref, role }) => `Your access request ${ref} is approved. Role: ${role}. Send MENU to see your commands.`,
+    ms: ({ ref, role }) => `Permohonan akses ${ref} anda telah diluluskan. Peranan: ${role}. Hantar BANTUAN untuk melihat arahan anda.`,
   },
   rejected: {
     en: ({ ref }) => `Your access request ${ref} was not approved. Please contact your admin.`,
@@ -56,8 +56,8 @@ const STAFF = Object.freeze({
     ms: () => 'Bahasa ditukar kepada Bahasa Melayu.',
   },
   userNotice: {
-    en: ({ name, role }) => `Hi ${name}, you're registered (${role}). Commands are not available yet.`,
-    ms: ({ name, role }) => `Hai ${name}, anda telah berdaftar (${role}). Arahan belum tersedia.`,
+    en: ({ name, role }) => `Hi ${name}, you're registered (${role}). Send MENU for the commands you can use.`,
+    ms: ({ name, role }) => `Hai ${name}, anda telah berdaftar (${role}). Hantar BANTUAN untuk arahan yang boleh anda gunakan.`,
   },
   // Feature 003 (specs/003-teams-messaging/contracts/whatsapp.md). `team` is the team's stored spelling.
   teamStopped: {
@@ -80,6 +80,65 @@ const STAFF = Object.freeze({
   teamNone: {
     en: () => 'You\'re not in any team.',
     ms: () => 'Anda tidak berada dalam mana-mana pasukan.',
+  },
+  // Feature 004 (specs/004-command-gateway/contracts/whatsapp.md "Replies"). Nothing from an upstream's errors is ever
+  // placed in these; `value` is the first 20 characters of what the user typed.
+  cmdUsage: {
+    en: ({ usage, example }) => `Usage: ${usage}${example ? `\ne.g. ${example}` : ''}`,
+    ms: ({ usage, example }) => `Cara guna: ${usage}${example ? `\ncth. ${example}` : ''}`,
+  },
+  cmdBadValue: {
+    en: ({ value, label }) => `"${value}" is not valid for ${label}.`,
+    ms: ({ value, label }) => `"${value}" tidak sah untuk ${label}.`,
+  },
+  cmdUnknownValue: {
+    en: ({ value, suggestions }) => `"${value}" is not known.${suggestions.length ? ` Did you mean: ${suggestions.join(', ')}?` : ''}`,
+    ms: ({ value, suggestions }) => `"${value}" tidak diketahui.${suggestions.length ? ` Maksud anda: ${suggestions.join(', ')}?` : ''}`,
+  },
+  cmdNotAllowed: same(() => 'You are not allowed to use this command.'),
+  cmdDeviceBusy: {
+    en: ({ waitS }) => `This device is busy. Try again in ${waitS} seconds.`,
+    ms: ({ waitS }) => `Peranti ini sedang sibuk. Cuba lagi dalam ${waitS} saat.`,
+  },
+  cmdBusy: {
+    en: ({ ref }) => `The bot is busy. Please try again in a moment. Ref ${ref}.`,
+    ms: ({ ref }) => `Bot sedang sibuk. Sila cuba sebentar lagi. Ruj. ${ref}.`,
+  },
+  cmdRateMinute: {
+    en: ({ waitS }) => `Too many requests. Try again in ${waitS} seconds.`,
+    ms: ({ waitS }) => `Terlalu banyak permintaan. Cuba lagi dalam ${waitS} saat.`,
+  },
+  cmdRateDay: {
+    en: () => 'You have reached today\'s limit. Try again tomorrow.',
+    ms: () => 'Anda telah mencapai had hari ini. Cuba lagi esok.',
+  },
+  cmdError: {
+    en: ({ ref }) => `Sorry, could not get this now. Ref ${ref}.`,
+    ms: ({ ref }) => `Maaf, tidak dapat diperoleh sekarang. Ruj. ${ref}.`,
+  },
+  cmdNoData: {
+    en: () => 'No data found.',
+    ms: () => 'Tiada data ditemui.',
+  },
+  cmdFile: {
+    en: () => 'Result is long, sent as a file.',
+    ms: () => 'Keputusan panjang, dihantar sebagai fail.',
+  },
+  menuHeader: {
+    en: () => 'AlphaBot commands for your role:',
+    ms: () => 'Arahan AlphaBot untuk peranan anda:',
+  },
+  menuLine: {
+    en: ({ usage, description, example }) => `• ${usage}: ${description}${example ? ` e.g. ${example}` : ''}`,
+    ms: ({ usage, description, example }) => `• ${usage}: ${description}${example ? ` cth. ${example}` : ''}`,
+  },
+  menuEmpty: {
+    en: () => 'No commands are available to your role yet. Please ask an admin.',
+    ms: () => 'Belum ada arahan untuk peranan anda. Sila minta pentadbir.',
+  },
+  menuFile: {
+    en: () => 'Your command list is long, sent as a file.',
+    ms: () => 'Senarai arahan anda panjang, dihantar sebagai fail.',
   },
 });
 

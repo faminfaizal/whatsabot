@@ -168,3 +168,25 @@ test('feature 003: audit records carry ids and counts only, never a team name, a
   const delivered = h.events('team_message_delivered');
   assert.ok(delivered.some(r => r.result === 'ok') && delivered.some(r => r.result === 'denied') && delivered.some(r => r.result === 'error'));
 });
+
+// T057 (feature 004, FR-033): no record holds a reply, an upstream body, a redacted value, a description, a name, a number
+// or the message text; a staff command's params hold only the checked values; every detail key is an allowed one.
+test('feature 004: gateway records hold ids, checked values, sizes and hashes only', async t => {
+  const { runGatewayFlows } = require('../helpers/gatewayFlow');
+  const { h, phone, planted, records } = await runGatewayFlows(t);
+  assert.deepEqual(h.env.dropped, []);
+  const events = new Set(records.map(r => r.event));
+  for (const e of ['command_ok', 'command_denied', 'command_error', 'rate_limited', 'command_changed', 'upstream_changed', 'upstream_spec_read', 'command_test_run']) {
+    assert.ok(events.has(e), `${e} was written`);
+  }
+  const all = JSON.stringify(records);
+  for (const value of [planted.name, planted.secret, planted.upstreamText, planted.answer, planted.message, planted.description, phone, 'nope-nope', '10.49.39.144']) {
+    assert.ok(!all.includes(value), `a record holds ${value}`);
+  }
+  for (const r of records.filter(x => x.params)) {
+    for (const [k, v] of Object.entries(r.params)) {
+      assert.equal(k, 'hostname');
+      assert.equal(v, planted.device, 'only the checked, listed spelling');
+    }
+  }
+});

@@ -1,0 +1,406 @@
+{
+ "components": {
+  "schemas": {
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "title": "Detail",
+      "type": "array"
+     }
+    },
+    "title": "HTTPValidationError",
+    "type": "object"
+   },
+   "ValidationError": {
+    "properties": {
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "title": "Location",
+      "type": "array"
+     },
+     "msg": {
+      "title": "Message",
+      "type": "string"
+     },
+     "type": {
+      "title": "Error Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError",
+    "type": "object"
+   }
+  }
+ },
+ "info": {
+  "description": "FastAPI for AGG Huawei and ZTE  network elements",
+  "title": "AGG API",
+  "version": "1.0.0"
+ },
+ "openapi": "3.1.0",
+ "paths": {
+  "/api/agghw/cc-interface": {
+   "get": {
+    "description": "Return the current configuration for a Huawei AGG interface.",
+    "operationId": "display_current_configuration_interface_api_agghw_cc_interface_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "examples": [
+        "agghw21.lab"
+       ],
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "interface",
+      "required": true,
+      "schema": {
+       "examples": [
+        "GigabitEthernet0/0/1"
+       ],
+       "minLength": 1,
+       "title": "Interface",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Display Current Configuration Interface",
+    "tags": [
+     "AGG HUAWEI"
+    ]
+   }
+  },
+  "/api/agghw/ip-interface": {
+   "get": {
+    "description": "Find IP-interface details for an interface or its configured Eth-Trunk.",
+    "operationId": "display_ip_interface_api_agghw_ip_interface_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "examples": [
+        "agghw21.lab"
+       ],
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "interface",
+      "required": true,
+      "schema": {
+       "examples": [
+        "25GE1/2/0/12"
+       ],
+       "minLength": 1,
+       "title": "Interface",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Display Ip Interface",
+    "tags": [
+     "AGG HUAWEI"
+    ]
+   }
+  },
+  "/api/agghw/lldp": {
+   "get": {
+    "operationId": "display_lldp_api_agghw_lldp_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "examples": [
+        "agghw21.lab"
+       ],
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Display Lldp",
+    "tags": [
+     "AGG HUAWEI"
+    ]
+   }
+  },
+  "/api/agghw/software": {
+   "get": {
+    "operationId": "display_software_api_agghw_software_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "examples": [
+        "agghw21.lab"
+       ],
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Display Software",
+    "tags": [
+     "AGG HUAWEI"
+    ]
+   }
+  },
+  "/api/aggzte/ip-interface": {
+   "get": {
+    "description": "Return IP interfaces attached to the requested physical interface's SmartGroup.",
+    "operationId": "show_ip_interface_api_aggzte_ip_interface_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "examples": [
+        "aggzt41.lab"
+       ],
+       "title": "Hostname",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "interface",
+      "required": true,
+      "schema": {
+       "examples": [
+        "xgei-0/0/0/10"
+       ],
+       "minLength": 1,
+       "title": "Interface",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Show Ip Interface",
+    "tags": [
+     "AGG ZTE",
+     "AGG ZTE"
+    ]
+   }
+  },
+  "/api/aggzte/lldp": {
+   "get": {
+    "operationId": "show_lldp_api_aggzte_lldp_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "examples": [
+        "aggzt21.lab"
+       ],
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Show Lldp",
+    "tags": [
+     "AGG ZTE",
+     "AGG ZTE"
+    ]
+   }
+  },
+  "/api/aggzte/software": {
+   "get": {
+    "operationId": "show_software_api_aggzte_software_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "hostname",
+      "required": true,
+      "schema": {
+       "examples": [
+        "aggzt21.lab"
+       ],
+       "title": "Hostname",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Show Software",
+    "tags": [
+     "AGG ZTE",
+     "AGG ZTE"
+    ]
+   }
+  }
+ }
+}

@@ -5,10 +5,12 @@
 const { createFakeStore } = require('./fakeStore');
 const { AuditUnavailableError, applyPolicy, buildRow } = require('../../lib/audit');
 
-function createFakeEnv() {
+// `now` stamps each committed record (`timeOf.get(record)`), so a fake store can count a day's records as MySQL would.
+function createFakeEnv({ now = Date.now } = {}) {
   const store = createFakeStore();
   const records = [];            // committed audit records
   const dropped = [];            // { event, key } for every detail key the policy dropped (tests expect none)
+  const timeOf = new WeakMap();
   let failNext = null;           // event name (or '*') whose next append throws, as a DB outage would
 
   const audit = {
@@ -32,6 +34,7 @@ function createFakeEnv() {
     let committed = false;
     try {
       const out = await fn(tx);
+      for (const r of tx.state.audit) timeOf.set(r, now());
       records.push(...tx.state.audit);
       committed = true;
       return out;
@@ -45,7 +48,7 @@ function createFakeEnv() {
   }
 
   return {
-    store, audit, transaction, records, dropped,
+    store, audit, transaction, records, dropped, timeOf,
     failAuditOnce(event = '*') { failNext = event; },
     events: () => records.map(r => r.event),
   };
