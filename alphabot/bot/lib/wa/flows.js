@@ -27,6 +27,7 @@ const { createRateLimiter } = require('../gateway/ratelimit');
 const { createCommandService } = require('../gateway/commandService');
 const { createCatalogService } = require('../gateway/catalogService');
 const { redactText } = require('../gateway/redact');
+const { createUpstreamHealth } = require('../monitor/upstreamHealth');
 
 const SWEEP_MS = 60_000;
 
@@ -58,12 +59,15 @@ function attachRegistrationFlows({ wa, store, audit, transaction, reader, now = 
   let limiter = null;
   let gateway = null;
   let catalog = null;
+  let health = null;
   if (catalogStore) {
     view = createCatalogView({ store: catalogStore, reader, now });
     executor = createExecutor({ fetchImpl, now, setTimer, clearTimer });
     limiter = createRateLimiter({ store: catalogStore, reader, now });
     gateway = createCommandService({ view, executor, limiter, audit, transaction, counter, now, log });
     catalog = createCatalogService({ store: catalogStore, view, audit, transaction, reader, now, log, executor });
+    // Feature 005: upstream health checks, driven only by Overview requests; their daily summary is written with the others.
+    health = createUpstreamHealth({ view, executor, audit, transaction, newRef, now, log, setTimer, clearTimer });
   }
   const direct = createDirectHandler({ registrations, users, store, reader, audit, transaction, throttles, counter, now, log, teams,
     gateway, send });
@@ -109,7 +113,7 @@ function attachRegistrationFlows({ wa, store, audit, transaction, reader, now = 
 
   return {
     registrations, users, approvals, direct, members, throttles, counter, sweep, teams, teamSends, sender,
-    view, executor, limiter, gateway, catalog, send,
+    view, executor, limiter, gateway, catalog, send, health,
     // After wa.stop(): waits for the team sender's last step (which the stopped outbox lets finish).
     idle: () => Promise.all([sender ? sender.idle() : null, gateway ? gateway.idle() : null]),
     start() {
@@ -117,6 +121,7 @@ function attachRegistrationFlows({ wa, store, audit, transaction, reader, now = 
       stopped = false;
       users.start();
       counter.start(writeSummary);
+      if (health) health.start(health.writeSummary);   // the same 00:00 UTC run as the message summaries (constitution v1.3.0)
       if (sender) sender.start().catch(() => { log.error('team sender did not start'); });
       tick();
     },
@@ -129,6 +134,10 @@ function attachRegistrationFlows({ wa, store, audit, transaction, reader, now = 
       await users.stop();
       counter.stop();
       await counter.flush(writeSummary);   // SIGTERM: the day's counts so far are written, not lost
+      if (health) {
+        health.stop();
+        await health.flush(health.writeSummary);
+      }
     },
   };
 }

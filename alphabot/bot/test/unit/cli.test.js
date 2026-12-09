@@ -159,3 +159,45 @@ test('set-flag allow_iface 0|1 changes the setting once, with a system record; a
   }
   assert.deepEqual(findLeaks(`${lines.join('\n')}\n${cap.text()}`), []);
 });
+
+// ---- Feature 005 (T047): db-tls ----
+
+function statusPool(rows, { fail = null } = {}) {
+  const pool = { sql: [], ended: 0 };
+  pool.execute = async sql => { pool.sql.push(sql); if (fail) throw fail; return [rows]; };
+  pool.end = async () => { pool.ended++; };
+  return pool;
+}
+
+test('db-tls: an encrypted connection prints the cipher and exits 0, and only reads one status value', async () => {
+  const pool = statusPool([{ Variable_name: 'Ssl_cipher', Value: 'TLS_AES_256_GCM_SHA384' }]);
+  const r = await cli(['db-tls'], pool);
+  assert.equal(r.code, 0);
+  assert.deepEqual(r.lines, ['encrypted (TLS_AES_256_GCM_SHA384)']);
+  assert.deepEqual(pool.sql, ["SHOW STATUS LIKE 'Ssl_cipher'"]);
+  assert.equal(pool.ended, 1);
+});
+
+test('db-tls: no cipher means "not encrypted" and exit 1', async () => {
+  for (const rows of [[{ Variable_name: 'Ssl_cipher', Value: '' }], []]) {
+    const r = await cli(['db-tls'], statusPool(rows));
+    assert.equal(r.code, 1);
+    assert.deepEqual(r.lines, ['not encrypted']);
+  }
+});
+
+test('db-tls: a failure prints a generic line with a ref and leaks no host, credential or path', async () => {
+  const pool = statusPool([], { fail: Object.assign(new Error(`${PLANTED.password}@10.49.39.144 /data/mysql-ca.pem`), { code: 'ECONNREFUSED' }) });
+  const r = await cli(['db-tls'], pool);
+  assert.equal(r.code, 1);
+  assert.match(r.lines[0], /^error: could not read the connection status \(ref A-[0-9A-Z]{6}\)$/);
+  assert.deepEqual(findLeaks([...r.lines, ...r.logged].join('\n')), []);
+  assert.ok(![...r.lines, ...r.logged].join('\n').includes('10.49.39.144'));
+  assert.equal(pool.ended, 1);
+});
+
+test('db-tls: extra arguments print the usage, which names the command', async () => {
+  const r = await cli(['db-tls', 'now'], statusPool([]));
+  assert.equal(r.code, 1);
+  assert.match(r.lines[0], /db-tls/);
+});

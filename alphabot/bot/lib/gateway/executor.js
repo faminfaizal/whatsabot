@@ -12,6 +12,7 @@
 //                                       | { ok: false, why: 'timeout' | 'upstream' | 'too_large', status, ms }
 //   acquireDevice(key, live)           → { ok: true, release(called = true) } | { ok: false, waitS }
 //   withSlot(fn)                       → { ok: true, value } | { ok: false, why: 'busy' }
+//   trySlot(fn)                        → the same, but never waits: busy at once when 4 calls are in flight
 //
 // All state is in memory and bounded (constitution IV): a restart frees every lock.
 
@@ -141,8 +142,20 @@ function createExecutor({ fetchImpl = (url, init) => fetch(url, init), now = Dat
     }
   }
 
+  // Takes a call slot only if one is free right now; never waits and never queues (feature 005, research M10: an upstream
+  // health check must not delay a staff command). Shares the 4-call count with withSlot.
+  async function trySlot(fn) {
+    if (running >= maxConcurrent) return { ok: false, why: 'busy' };
+    running += 1;
+    try {
+      return { ok: true, value: await fn() };
+    } finally {
+      freeSlot();
+    }
+  }
+
   return {
-    get, acquireDevice, withSlot,
+    get, acquireDevice, withSlot, trySlot,
     sizes: () => ({ devices: devices.size, waiting: waiting.length, running }),
     sweep: () => devices.sweep(),
   };

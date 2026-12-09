@@ -44,7 +44,7 @@ A query that hits its time limit → 422 `{ error: "This search is too broad. Ad
 `GET /api/audit/:id` (`session`) → `200 Record` | `404`
 
 `POST /api/audit/export` body `{ from?, to?, actor?, event?, result?, target?, ref? }` (`session`, all three roles)
-- `200 text/csv; charset=utf-8`, `Content-Disposition: attachment; filename="alphabot-audit-YYYYMMDD-HHmm.csv"`. Format in research M6.
+- `200 text/csv; charset=utf-8`, `Content-Disposition: attachment; filename="alphabot-audit-YYYYMMDD-HHmm.csv"`. Format in research M6. Rows are oldest first (the search pages are newest first); the file name's time is Malaysia time.
 - `409` another export is running (recorded `denied`, why `busy`)
 - `422` more than 50,000 matches (recorded `denied`, why `too_many`)
 - `503` the export could not be recorded; no file

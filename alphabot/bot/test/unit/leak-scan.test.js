@@ -337,3 +337,34 @@ test('feature 004: every gateway flow with planted values leaves nothing planted
   for (const value of [phone, '10.49.39.144:5505', 'OLT THING', 'refresh', '/api/olt']) assert.ok(!logs.includes(value), `log holds ${value}`);
   assert.deepEqual(findLeaks(logs), []);
 });
+
+// ---- Feature 005 (T043): the monitor's log lines ----
+
+test('feature 005: failures of every monitor read, export, check, health probe and retention save log no planted value', async t => {
+  const { monitorSetup } = require('../helpers/monitorApp');
+  const m = await monitorSetup(t);
+  {
+    const phone = await m.addUser({ name: 'Ali Bakar' });
+    await m.plant({ actor_id: await m.refOf(phone), event: 'command_ok', result: 'ok', command: 'OLT LIST' });
+    m.h.fetch.on('/openapi.json', { fail: true });
+
+    // Every reader function fails with an error that carries planted values in its message.
+    const boom = async () => { throw new Error(`${PLANTED.password} ${PLANTED.sessionToken} ${PLANTED.phone} /data/auth/creds.json`); };
+    for (const key of Object.keys(m.reader)) if (typeof m.reader[key] === 'function' && !['duringVerify', 'slow', 'timeout', 'down', 'tamper', 'rows'].includes(key)) m.reader[key] = boom;
+
+    for (const path of ['/api/activity', '/api/audit', '/api/audit/1', '/api/audit/retention', '/api/overview']) await m.get('owner', path);
+    await m.post('owner', '/api/audit/export', {});
+    await m.post('owner', '/api/audit/verify');
+    await m.monitor.audits.idle();
+    await m.post('owner', '/api/settings/retention/preview', { days: 200 });
+    await m.post('owner', '/api/settings/retention', { days: 200, confirm: true });
+    await m.post('owner', '/api/settings/retention', { days: 500 });
+    await m.h.drain(7000);
+    await m.h.flows.health.idle();
+    await m.get('owner', '/api/overview');
+  }
+  const text = m.h.cap.text();
+  assert.ok(text.length > 0, 'the failure paths did log');
+  assert.deepEqual(findLeaks(text), []);
+  for (const secret of [PLANTED.password, PLANTED.sessionToken, PLANTED.phone, '10.49.39.144', 'Ali Bakar']) assert.ok(!text.includes(secret), `${secret} must not be logged`);
+});

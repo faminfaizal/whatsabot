@@ -215,7 +215,7 @@ async function poll() {
     pollTimer = setTimeout(poll, POLL_MS);
     return;
   }
-  const result = await get(`/api/team-sends/${watching}`);
+  const result = await get(`/api/team-sends/${watching}`, { background: true });
   if (!result.ok) {
     failed(result);
     watching = null;

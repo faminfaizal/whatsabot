@@ -162,7 +162,9 @@ function authMiddleware({ auth, sessions, log, audit = null, transaction = null 
     let found = null;
     if (token) {
       try {
-        found = await auth.authenticate(token);
+        // X-Alphabot-Background: 1 marks a timer-driven refresh: it must not renew the 30 min idle timer (FR-031).
+        // The header can only make a session end sooner, so a forged one gains nothing.
+        found = await auth.authenticate(token, { touch: req.get('x-alphabot-background') !== '1' });
       } catch (err) {
         log.error(`session check failed (${err.code || err.name})`, res.locals.ref);
         return fail(res, 503, 'Service unavailable. Try again.');
@@ -942,6 +944,125 @@ function registerCommandRoutes(app, { catalog, gateway = null, mw, log }) {
     answer(res, await catalog.setLimits(actor(req, res), body(req)))));
 }
 
+// ---- Feature 005: Activity, Audit, Overview and retention (specs/005-monitoring-retention/contracts/admin-api.md) ----
+
+const TOO_BROAD = 'This search is too broad. Add a filter or a shorter period.';
+const RECORD_ID_RE = /^[1-9][0-9]{0,18}$/;
+const MYT_MS = 8 * 60 * 60_000;
+const pad2 = n => String(n).padStart(2, '0');
+
+// A response writer with backpressure that fails when the client has gone, so a cut-off download stops the export.
+function responseWriter(res) {
+  return chunk => new Promise((resolve, reject) => {
+    if (res.destroyed) return reject(new Error('closed'));
+    if (res.write(chunk, 'utf8')) return resolve();
+    const done = err => {
+      res.off('drain', onDrain);
+      res.off('close', onClose);
+      return err ? reject(err) : resolve();
+    };
+    const onDrain = () => done();
+    const onClose = () => done(new Error('closed'));
+    res.once('drain', onDrain);
+    res.once('close', onClose);
+    return undefined;
+  });
+}
+
+// monitor: lib/monitor/index.js createMonitor(). Every route needs a signed-in admin (owner, admin or auditor); the two
+// retention writes are for owners and admins.
+function registerMonitorRoutes(app, { monitor, mw, log, now = Date.now }) {
+  const { parseFilters } = require('./monitor/filters');
+  const actor = (req, res) => ({ username: req.admin.username, ref: res.locals.ref });
+  const body = req => (req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {});
+  const guarded = (what, fn) => wrap(async (req, res) => {
+    try {
+      return await fn(req, res);
+    } catch (err) {
+      if (err && err.code === 'too_broad') return fail(res, 422, TOO_BROAD);
+      log.error(`${what} failed (${(err && (err.code || err.name)) || 'unknown'})`, res.locals.ref);
+      return fail(res, 503, 'Couldn\'t load. Try again.');
+    }
+  });
+  const filtersOf = (source, allow, res) => {
+    const out = parseFilters(source, { allow });
+    if (!out.ok) { fail(res, 400, 'Invalid request.'); return null; }
+    return out.filters;
+  };
+
+  app.get('/api/activity', mw.session, guarded('activity', async (req, res) => {
+    const filters = filtersOf(req.query, ['user', 'command', 'result', 'ref'], res);
+    if (!filters) return undefined;
+    return res.json(await monitor.audits.activity(filters));
+  }));
+
+  app.get('/api/audit/events', mw.session, (req, res) => res.json({ items: monitor.audits.events() }));
+
+  app.get('/api/audit', mw.session, guarded('audit search', async (req, res) => {
+    const filters = filtersOf(req.query, ['from', 'to', 'actor', 'event', 'result', 'target', 'ref', 'before'], res);
+    if (!filters) return undefined;
+    return res.json(await monitor.audits.search(filters));
+  }));
+
+  app.post('/api/audit/export', mw.session, wrap(async (req, res) => {
+    const filters = filtersOf(body(req), ['from', 'to', 'actor', 'event', 'result', 'target', 'ref'], res);
+    if (!filters) return undefined;
+    const out = await monitor.exporter.prepare(actor(req, res), filters, res.locals.ref);
+    if (!out.ok) return fail(res, out.status, out.error);
+    const t = new Date(now() + MYT_MS);   // Malaysia time of the export, in the file name
+    const stamp = `${t.getUTCFullYear()}${pad2(t.getUTCMonth() + 1)}${pad2(t.getUTCDate())}-${pad2(t.getUTCHours())}${pad2(t.getUTCMinutes())}`;
+    res.status(200);
+    res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="alphabot-audit-${stamp}.csv"` });
+    try {
+      await out.stream(responseWriter(res));
+      return res.end();
+    } catch {
+      // After the first byte: end the connection abnormally, so the browser's download fails and saves nothing.
+      return res.destroy();
+    }
+  }));
+
+  app.post('/api/audit/verify', mw.session, wrap(async (req, res) => {
+    const out = monitor.audits.startVerify(req.admin, res.locals.ref);
+    if (!out.ok) return fail(res, 409, 'A check is already running.');
+    return res.status(202).json({ state: 'running', startedAt: out.startedAt });
+  }));
+  app.get('/api/audit/verify', mw.session, (req, res) => res.json(monitor.audits.verifyStatus()));
+
+  app.get('/api/audit/retention', mw.session, guarded('retention read', async (req, res) => res.json(await monitor.retention.view())));
+
+  app.get('/api/audit/:id', mw.session, guarded('audit record', async (req, res) => {
+    if (!RECORD_ID_RE.test(req.params.id)) return fail(res, 404, 'Not found.');
+    const record = await monitor.audits.record(req.params.id);
+    return record ? res.json(record) : fail(res, 404, 'Not found.');
+  }));
+
+  app.get('/api/overview', mw.session, guarded('overview', async (req, res) => res.json(await monitor.overview.get())));
+
+  app.post('/api/settings/retention/preview', mw.session, mw.writerRead, guarded('retention preview', async (req, res) => {
+    const out = await monitor.retention.preview(body(req).days);
+    if (!out.ok) return fail(res, 400, 'Enter a whole number of days from 90 to 3650.');
+    return res.json({ days: out.days, wouldRemove: out.wouldRemove, nextPurgeAt: out.nextPurgeAt });
+  }));
+
+  app.post('/api/settings/retention', mw.session, mw.writer('setting_changed', () => 'audit_retention_days'), wrap(async (req, res) => {
+    let out;
+    try {
+      out = await monitor.retention.set(actor(req, res), body(req).days, body(req).confirm);
+    } catch (err) {
+      if (err && err.code === 'too_broad') return fail(res, 422, TOO_BROAD);
+      log.error(`retention change failed (${(err && (err.code || err.name)) || 'unknown'})`, res.locals.ref);
+      return fail(res, 503, 'Couldn\'t save. Try again.');
+    }
+    if (out.ok) return res.json({ ok: true });
+    if (out.why === 'confirm') {
+      return res.status(409).json({ error: 'This removes records. Confirm to save.', ref: res.locals.ref,
+        wouldRemove: out.wouldRemove, nextPurgeAt: out.nextPurgeAt });
+    }
+    return fail(res, 400, 'Enter a whole number of days from 90 to 3650.');
+  }));
+}
+
 module.exports = { createApp, wrap, CSP, authMiddleware, registerAuthRoutes, registerAdminRoutes, registerWaRoutes,
   registerRegistrationRoutes, registerRoleRoutes, registerUserRoutes, registerSettingsRoutes, registerTeamRoutes,
-  registerTeamSendRoutes, registerCommandRoutes, readCookie };
+  registerTeamSendRoutes, registerCommandRoutes, registerMonitorRoutes, readCookie };

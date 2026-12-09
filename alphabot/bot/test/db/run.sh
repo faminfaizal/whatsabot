@@ -96,6 +96,7 @@ sudo docker run --rm --network "$NET" \
   -v "$ALPHABOT/bot":/app -v alphabot_test_modules:/app/node_modules -w /app \
   -e TEST_DB_HOST="$DBC" -e TEST_DB_ROOT_PASSWORD="$ROOT_PW" \
   -e TEST_DB_APP_PASSWORD="$APP_PW" -e TEST_DB_MIGRATE_PASSWORD="$MIG_PW" \
+  -e AUDIT_PERF_ROWS="${AUDIT_PERF_ROWS:-}" \
   "$IMG_NODE" sh -c "$NPM_CI && npm run --silent test:db"
 rc=$?
 set -e

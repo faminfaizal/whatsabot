@@ -54,6 +54,10 @@ function createFakeStore({ settings = { audit_retention_days: '365' } } = {}) {
       return true;
     },
     async getSetting(_x, name) { return Object.prototype.hasOwnProperty.call(settings, name) ? settings[name] : null; },
+    async setSetting(_x, name, value) {
+      if (name !== 'audit_retention_days') throw new TypeError('adminStore: unknown setting');
+      settings[name] = String(value);
+    },
   };
 }
 

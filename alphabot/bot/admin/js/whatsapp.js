@@ -62,8 +62,8 @@ function render(s) {
   }
 }
 
-async function refresh() {
-  const result = await get('/api/wa/status');
+async function refresh(background = false) {
+  const result = await get('/api/wa/status', { background });
   if (!result.ok) {
     failed(result);
     return;
@@ -78,7 +78,7 @@ function visible() {
 function schedule() {
   clearTimeout(timer);
   timer = setTimeout(async () => {
-    if (visible()) await refresh();
+    if (visible()) await refresh(true);
     schedule();
   }, POLL_MS);
 }

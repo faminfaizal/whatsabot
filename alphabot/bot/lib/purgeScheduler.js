@@ -14,7 +14,9 @@ const MAX_DAYS = 3650;
 const DEFAULT_DAYS = 365;
 
 function createPurgeScheduler({ store, reader, purge, log, firstMs = 5 * MIN, everyMs = DAY,
-  timers = { setTimeout, clearTimeout }, jobs = [] } = {}) {
+  timers = { setTimeout, clearTimeout }, jobs = [], now = Date.now } = {}) {
+  // Feature 005 (research M11): status() is memory only; the durable part, the last purge, is read from the audit.
+  const status = { nextRunAt: null, lastRunAt: null, lastFailedAt: null };
   let handle = null;
   let running = false;
   let stopped = true;
@@ -55,18 +57,23 @@ function createPurgeScheduler({ store, reader, purge, log, firstMs = 5 * MIN, ev
       const days = await retentionDays();
       if (days === null) {
         log.error(`audit purge skipped: audit_retention_days must be a whole number from ${MIN_DAYS} to ${MAX_DAYS}`);
+        status.lastFailedAt = now();
         return { ran: false };
       }
       const deleted = await purge(reader, days);
       log.info(`audit purge done: ${deleted} records removed (retention ${days} days)`);
+      status.lastRunAt = now();
+      status.lastFailedAt = null;
       return { ran: true, deleted };
     } catch (err) {
       log.error(`audit purge failed (${(err && (err.code || err.name)) || 'unknown'})`);
+      status.lastFailedAt = now();
       return { ran: false };
     }
   }
 
   function schedule(ms) {
+    status.nextRunAt = now() + ms;
     handle = timers.setTimeout(async () => {
       handle = null;
       await runOnce();
@@ -78,7 +85,8 @@ function createPurgeScheduler({ store, reader, purge, log, firstMs = 5 * MIN, ev
   return {
     runOnce,
     start() { if (!stopped) return; stopped = false; schedule(firstMs); },
-    stop() { stopped = true; if (handle) timers.clearTimeout(handle); handle = null; },
+    stop() { stopped = true; if (handle) timers.clearTimeout(handle); handle = null; status.nextRunAt = null; },
+    status: () => ({ ...status }),
   };
 }
 

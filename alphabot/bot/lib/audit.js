@@ -98,6 +98,14 @@ const EVENTS = Object.freeze({
   upstream_spec_read: rule(['admin'], ['ok', 'error', 'denied'], true, ['endpoints', 'hidden'], NOT_ALLOWED),
   command_test_run: rule(['admin'], ['ok', 'error', 'denied'], true, ['bytes', 'ms', 'status', 'sha256'],
     ['not_allowed', 'usage', 'bad_value', 'unknown_value', 'blocked_path', 'device_busy', 'busy', 'timeout', 'upstream', 'too_large', 'bad_data'], ['denied', 'error']),
+
+  // Feature 005 (specs/005-monitoring-retention/data-model.md "Audit events added by this feature"). No name, phone, staff ID,
+  // file content or free-text filter goes in any of them: audit_exported keeps only filters in their safe forms (research M6).
+  audit_exported: rule(['admin'], ['ok', 'denied', 'error'], false,
+    ['rows', 'from', 'to', 'actor', 'event', 'result', 'target', 'ref'], ['too_many', 'busy', 'unavailable'], ['denied', 'error']),
+  audit_verified: rule(['admin'], ['ok', 'error'], false, ['rows', 'status', 'first_bad_id', 'reason'], ['unavailable'], ['error']),
+  upstream_health_changed: rule(['system'], ['ok'], true, ['from', 'to']),
+  health_checks: rule(['system'], ['ok'], true, ['count', 'failed', 'since']),   // constitution v1.3.0: one per upstream per day
 });
 
 const isPrimitive = v => v === null || typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean';

@@ -134,3 +134,25 @@ alphabot/CLAUDE.md, alphabot/docs/PLAN.md, DEPLOY.md (repo root)    FR-032
 | Streamed export with record-first and abort-on-failure | FR-014, FR-015: never cut short, recorded first | Building the file in memory costs up to ~50 MB per export |
 | `X-Alphabot-Background` header | FR-031: polling must not keep a session alive | Stopping polls in the browser alone leaves the server trusting them |
 | Health checks with `trySlot` and single-flight | FR-021a, FR-021b, constitution II's 4-call limit | Waiting for a slot would delay staff; a background timer would check when nobody looks |
+
+## As built (2026-12-09, agent tasks T001-T050 done; Min's test runs and the [OPERATOR] steps are open)
+
+Constitution recheck (T053) against the code, row by row: no violation found.
+
+| Principle | Result against the code |
+|---|---|
+| I | The agent ran nothing on the server and called no upstream; every test uses the fake `fetch`. Host Node 12 was used only for syntax checks (51 files, 0 failed). |
+| II | `upstreamHealth.js` calls `executor.trySlot(() => executor.get(<base>/openapi.json))`: GET only, `redirect: 'error'`, 1 MB, 5 s. It never waits for a slot. `mon-health` checks the URL, the redirect mode and the skipped round. |
+| III | Every route in `registerMonitorRoutes` sits behind `mw.session`; the preview is `writerRead`; the save is `writer('setting_changed', ...)`; the server enforces the shortening confirmation. |
+| IV | Every structure is in `mon-bounds`: one 30 s figures entry (single flight), at most 50 health entries and counts, one check job, one export flag (10 min TTL, cleared in `finally`). Timer-driven requests carry `X-Alphabot-Background: 1` and never renew a session (`mon-session-idle`). |
+| V | Only `auditQuery.js` holds SQL and it only reads (`no-raw-query` checks it); `audit_exported` is committed before the first byte; `audit_verified` and `health_checks` are written as the data model says. |
+| VI | Tabs are static modules with literal classes; the chart is built with `createElementNS`; the export is a POST saved as a Blob. `static.test.js` covers the new files. |
+| VII | New log lines hold refs, counts and upstream ids; `leak-scan` plants values in every failure path. `names` reads `id` and `name` only. |
+| VIII | The tests are in step with the code; the existing audit privilege, chain and purge-floor suites are unchanged. |
+| IX | No new dependency. |
+
+Deviations from the plan, none touching a constitution rule:
+- The 00:00 UTC health summary is tested by calling `flush` directly plus a wiring check in `static.test.js`; the fake clock is not run 16 hours through every other timer.
+- `ping()` also carries a `MAX_EXECUTION_TIME` hint, so every statement in `auditQuery.js` has one (`no-raw-query` checks this).
+- The export is oldest first (stated in `contracts/admin-api.md`); a bigger file than one chunk is checked with 1,250 records, since the chunk size is fixed at 1,000.
+- `fakeAuditReader` stands in for MySQL in the functional tests; the real SQL is covered by the DB tests (`monitor`, `monitor-verify`, and the opt-in `monitor-perf`).

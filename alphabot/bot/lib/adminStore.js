@@ -90,6 +90,13 @@ const adminStore = {
     const [rows] = await x.execute('SELECT value FROM alphabot.settings WHERE name = ?', [name]);
     return rows.length ? rows[0].value : null;
   },
+
+  // Feature 005 (research M11): the audit retention period is the one setting this store may write.
+  async setSetting(x, name, value, now) {
+    if (name !== 'audit_retention_days') throw new TypeError('adminStore: unknown setting');
+    await x.execute(`INSERT INTO alphabot.settings (name, value, updated_at) VALUES (?, ?, ?) AS new
+      ON DUPLICATE KEY UPDATE value = new.value, updated_at = new.updated_at`, [name, String(value), now]);
+  },
 };
 
 module.exports = { adminStore, UPDATABLE };

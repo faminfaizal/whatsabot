@@ -190,3 +190,45 @@ test('feature 004: gateway records hold ids, checked values, sizes and hashes on
     }
   }
 });
+
+// ---- Feature 005 (T044): what the monitor's own records hold ----
+
+test('feature 005: audit_exported, audit_verified, health and retention records hold no planted value, only allowed keys', async t => {
+  const { monitorSetup } = require('../helpers/monitorApp');
+  const m = await monitorSetup(t);
+  const phone = await m.addUser({ name: 'Ali Bakar' });
+  await m.plant({ actor_id: await m.refOf(phone), event: 'command_ok', result: 'ok', command: 'OLT LIST' });
+  m.h.fetch.on('/openapi.json', { json: { openapi: '3.1.0' } });
+
+  const digits = PLANTED.phone.replace(/\D/g, '');
+  await m.download('owner', { target: digits, actor: 'siti', event: 'command_ok', result: 'ok', from: '2026-11-01', to: '2026-11-30' });
+  await m.download('owner', { target: `${digits}@s.whatsapp.net` });
+  await m.download('carol', { ref: 'PURGE' });
+  m.reader.count = async () => 50_001;
+  await m.download('owner', {});                                   // too many: denied
+  await m.post('owner', '/api/audit/verify');
+  await m.monitor.audits.idle();
+  await m.post('siti', '/api/settings/retention', { days: 200, confirm: true });
+  await m.post('carol', '/api/settings/retention', { days: 100, confirm: true });   // refused for an auditor
+  await m.get('owner', '/api/overview');
+  await m.h.drain(100);
+  await m.h.flows.health.idle();
+  await m.h.flows.health.flush(m.h.flows.health.writeSummary);
+
+  const events = ['audit_exported', 'audit_verified', 'upstream_health_changed', 'health_checks', 'setting_changed'];
+  const records = m.h.env.records.filter(r => events.includes(r.event));
+  assert.ok(records.length >= 8, `${records.length} records`);
+  assert.ok(events.every(e => records.some(r => r.event === e)), 'every event was written at least once');
+  for (const r of records) {
+    const rule = EVENTS[r.event];
+    const detail = r.detail || {};
+    for (const key of Object.keys(detail)) assert.ok(key === 'why' ? Boolean(rule.why) : rule.detail.includes(key), `${r.event} holds an unlisted key ${key}`);
+    const text = JSON.stringify(r);
+    assert.deepEqual(findLeaks(text), [], r.event);
+    for (const v of [digits, PLANTED.phone, 'Ali Bakar', '@s.whatsapp.net']) assert.ok(!text.includes(v), `${r.event} holds ${v}`);
+  }
+  const exported = records.filter(r => r.event === 'audit_exported');
+  assert.deepEqual(exported.map(r => r.detail.target), ['other', 'other', undefined, undefined]);
+  assert.deepEqual(m.h.env.dropped, [], 'no detail key was dropped by the policy');
+  assert.ok(records.filter(r => r.event === 'audit_verified').every(r => r.actor_type === 'admin' && r.actor_id === 'owner'));
+});

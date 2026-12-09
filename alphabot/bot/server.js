@@ -9,7 +9,7 @@ const { createPool, withTransaction, DbConfigError } = require('./lib/db');
 const QRCode = require('qrcode');
 const { createApp, authMiddleware, registerAuthRoutes, registerAdminRoutes, registerWaRoutes, registerRegistrationRoutes,
   registerRoleRoutes, registerUserRoutes, registerSettingsRoutes, registerTeamRoutes, registerTeamSendRoutes,
-  registerCommandRoutes } = require('./lib/http');
+  registerCommandRoutes, registerMonitorRoutes } = require('./lib/http');
 const { createLogger } = require('./lib/log');
 const { adminStore } = require('./lib/adminStore');
 const { createAudit, purge } = require('./lib/audit');
@@ -28,6 +28,7 @@ const { attachRegistrationFlows } = require('./lib/wa/flows');
 const { createRoleService } = require('./lib/roleService');
 const { createSettingsService } = require('./lib/settingsService');
 const { createRetention } = require('./lib/retention');
+const { createMonitor } = require('./lib/monitor');
 const seedCommands = require('./seed/commands.json');
 
 // Loaded only when not injected, so unit tests can run on the fake Baileys module.
@@ -84,6 +85,10 @@ async function main({ env = process.env, log = createLogger(), makePool = create
   const settings = createSettingsService({ store: regStore, audit, transaction, reader: pool, log, wa,
     members: flows.members, registrations: flows.registrations });
 
+  // Feature 005: Activity, Audit, Overview and retention. Reads only the audit, through the monitor's one query module.
+  const monitor = flows.health ? createMonitor({ reader: pool, view: flows.view, audit, transaction, wa, health: flows.health,
+    scheduler, store, log }) : null;
+
   const app = createApp({ config, log, ping: () => pool.execute('SELECT 1') }, a => {
     const mw = authMiddleware({ auth, sessions, log, audit, transaction });
     registerAuthRoutes(a, { auth, mw });
@@ -96,6 +101,7 @@ async function main({ env = process.env, log = createLogger(), makePool = create
     registerTeamSendRoutes(a, { sends: flows.teamSends, mw, log });
     registerSettingsRoutes(a, { settings, mw, log });
     if (flows.catalog) registerCommandRoutes(a, { catalog: flows.catalog, gateway: flows.gateway, mw, log });
+    if (monitor) registerMonitorRoutes(a, { monitor, mw, log });
   });
   if (!listen) return { code: 0, app, pool, config, auth, sessions, lockout, scheduler, wa, flows };
 

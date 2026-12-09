@@ -175,3 +175,40 @@ test('an entry a crashed path never released frees itself after its TTL', () => 
   clock.advance(2);
   assert.equal(executor.acquireDevice('1:x').ok, true);
 });
+
+// T030 (feature 005; research M10): trySlot never waits and never queues, shares the 4-call count with withSlot, and
+// releases its slot on every path.
+test('trySlot runs at once with a free slot, and is refused at once when 4 calls are in flight', async () => {
+  const { executor } = setup();
+  assert.deepEqual(await executor.trySlot(async () => 'ran'), { ok: true, value: 'ran' });
+  assert.equal(executor.sizes().running, 0);
+
+  const g = gate();
+  const held = Array.from({ length: 4 }, () => executor.withSlot(() => g.promise));
+  await settle();
+  assert.equal(executor.sizes().running, 4);
+  let called = false;
+  assert.deepEqual(await executor.trySlot(async () => { called = true; }), { ok: false, why: 'busy' });
+  assert.equal(called, false, 'the work did not start');
+  assert.deepEqual(executor.sizes(), { devices: 0, waiting: 0, running: 4 }, 'it did not queue behind the four');
+  g.open();
+  await Promise.all(held);
+  assert.deepEqual(await executor.trySlot(async () => 'again'), { ok: true, value: 'again' });
+});
+
+test('trySlot counts against the same 4 calls as withSlot, and frees its slot when the work throws', async () => {
+  const { executor } = setup();
+  const g = gate();
+  const tries = Array.from({ length: 4 }, () => executor.trySlot(() => g.promise));
+  await settle();
+  assert.equal(executor.sizes().running, 4);
+  assert.deepEqual(await executor.trySlot(async () => 1), { ok: false, why: 'busy' });
+  const queued = executor.withSlot(async () => 'waited');   // a staff call still waits for a slot as before
+  await settle();
+  assert.equal(executor.sizes().waiting, 1);
+  g.open();
+  await Promise.all(tries);
+  assert.deepEqual(await queued, { ok: true, value: 'waited' });
+  await assert.rejects(executor.trySlot(async () => { throw new Error('x'); }), /x/);
+  assert.equal(executor.sizes().running, 0);
+});

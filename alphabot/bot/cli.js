@@ -4,6 +4,7 @@
 //   sudo docker compose exec alphabot node cli.js verify-audit                                   [OPERATOR]
 //   sudo docker compose exec alphabot node cli.js recover-owner --username <u> --reset 2fa|password   [OPERATOR]
 //   sudo docker compose exec alphabot node cli.js set-flag allow_iface 0|1                       [OPERATOR]
+//   sudo docker compose exec alphabot node cli.js db-tls                                         [OPERATOR]
 //
 // verify-audit walks the whole audit chain (FR-036). recover-owner is the way back in when the only owner loses
 // their authenticator or password (FR-040). set-flag turns the interface-name commands on or off (feature 004, FR-015a,
@@ -20,7 +21,7 @@ const { OTP_TTL_MS } = require('./lib/adminService');
 const { newRef } = require('./lib/requestRef');
 const { createLogger } = require('./lib/log');
 
-const USAGE = 'usage: node cli.js verify-audit | recover-owner --username <name> --reset 2fa|password | set-flag allow_iface 0|1';
+const USAGE = 'usage: node cli.js verify-audit | recover-owner --username <name> --reset 2fa|password | set-flag allow_iface 0|1 | db-tls';
 
 async function verifyAudit({ env, out, log, makePool }) {
   let pool;
@@ -178,12 +179,39 @@ async function setFlag({ args, env, out, log, makePool, commandStore, audit, mak
   }
 }
 
+// Feature 005 (research M15): whether the app account's own connection to MySQL is encrypted. Reads one status value and
+// writes nothing. Prints only the cipher name, or "not encrypted" (exit 1): never a host, user or address.
+async function dbTls({ env, out, log, makePool }) {
+  let pool;
+  try {
+    pool = makePool(loadConfig(env).db);
+  } catch (err) {
+    if (err instanceof ConfigError || err instanceof DbConfigError) { out(`error: ${err.message}`); return 1; }
+    throw err;
+  }
+  try {
+    const [rows] = await pool.execute("SHOW STATUS LIKE 'Ssl_cipher'");
+    const cipher = rows && rows[0] ? String(rows[0].Value || rows[0].value || '') : '';
+    if (/^[A-Za-z0-9_-]{1,64}$/.test(cipher)) { out(`encrypted (${cipher})`); return 0; }
+    out('not encrypted');
+    return 1;
+  } catch (err) {
+    const ref = newRef();
+    log.error(`db-tls failed (${(err && (err.code || err.name)) || 'unknown'})`, ref);
+    out(`error: could not read the connection status (ref ${ref})`);
+    return 1;
+  } finally {
+    await Promise.resolve(pool.end()).catch(() => {});
+  }
+}
+
 async function run(argv, { env = process.env, out = line => console.log(line), log = createLogger(), makePool = createPool,
   store = adminStore, audit = createAudit({ log }), makeTransaction = pool => fn => withTransaction(pool, fn),
   prompt = readHidden, now = Date.now, commandStore = catalogStore } = {}) {
   const [command, ...rest] = argv;
   if (command === 'verify-audit' && rest.length === 0) return verifyAudit({ env, out, log, makePool });
   if (command === 'recover-owner') return recoverOwner({ args: rest, env, out, log, makePool, store, audit, makeTransaction, prompt, now });
+  if (command === 'db-tls' && rest.length === 0) return dbTls({ env, out, log, makePool });
   if (command === 'set-flag') return setFlag({ args: rest, env, out, log, makePool, commandStore, audit, makeTransaction, now });
   out(USAGE);
   return 1;

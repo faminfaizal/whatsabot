@@ -81,3 +81,55 @@ test('feature 002: the retention jobs run after the audit purge; a failing job i
   ]);
   assert.deepEqual(findLeaks(c.cap.text()), []);
 });
+
+// ---- Feature 005 (T038): status() ----
+
+function withClock(settings) {
+  let clock = 1_000_000;
+  const timers = { pending: [], setTimeout(fn, ms) { const t = { fn, ms, unref() {}, cleared: false }; timers.pending.push(t); return t; },
+    clearTimeout(t) { t.cleared = true; } };
+  const store = createFakeStore({ settings });
+  let fail = false;
+  const purge = async () => { if (fail) throw new Error('db down'); return 0; };
+  const scheduler = createPurgeScheduler({ store, reader: null, purge, log: captureLog().log, timers, now: () => clock });
+  return { timers, scheduler, advance: ms => { clock += ms; }, now: () => clock, setFail: v => { fail = v; } };
+}
+
+test('feature 005: status() gives the next run (5 min after start, then every 24 h) and the last run', async () => {
+  const c = withClock({});
+  assert.deepEqual(c.scheduler.status(), { nextRunAt: null, lastRunAt: null, lastFailedAt: null });
+  const start = c.now();
+  c.scheduler.start();
+  assert.equal(c.scheduler.status().nextRunAt, start + 5 * MIN);
+  c.advance(5 * MIN);
+  await fire(c.timers.pending[0]);
+  const after = c.scheduler.status();
+  assert.equal(after.lastRunAt, start + 5 * MIN);
+  assert.equal(after.lastFailedAt, null);
+  assert.equal(after.nextRunAt, start + 5 * MIN + 24 * 60 * MIN);
+  c.scheduler.stop();
+  assert.equal(c.scheduler.status().nextRunAt, null);
+});
+
+test('feature 005: a failed run sets lastFailedAt, and the next good run clears it', async () => {
+  const c = withClock({});
+  c.setFail(true);
+  c.advance(10);
+  assert.deepEqual(await c.scheduler.runOnce(), { ran: false });
+  assert.equal(c.scheduler.status().lastFailedAt, c.now());
+  assert.equal(c.scheduler.status().lastRunAt, null);
+  c.setFail(false);
+  c.advance(1000);
+  assert.equal((await c.scheduler.runOnce()).ran, true);
+  assert.equal(c.scheduler.status().lastFailedAt, null);
+  assert.equal(c.scheduler.status().lastRunAt, c.now());
+});
+
+test('feature 005: a refused setting counts as a failed run, and the returned status is a copy', async () => {
+  const c = withClock({ audit_retention_days: '30' });
+  await c.scheduler.runOnce();
+  assert.notEqual(c.scheduler.status().lastFailedAt, null);
+  const copy = c.scheduler.status();
+  copy.lastFailedAt = null;
+  assert.notEqual(c.scheduler.status().lastFailedAt, null);
+});

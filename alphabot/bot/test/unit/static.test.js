@@ -95,11 +95,12 @@ test('every page has an alert region, and every control shows a focus-visible ri
   }
 });
 
-test('the app shell has a tablist with the Admins tab, then the feature 002 tabs, feature 003\'s Teams and 004\'s Commands', () => {
+test('the app shell has a tablist: the feature 005 tabs first (Overview, Activity, Audit), then Admins, feature 002\'s tabs, 003\'s Teams and 004\'s Commands', () => {
   const html = read('app.html');
   assert.match(html, /role="tablist"/);
   const tabs = [...html.matchAll(/role="tab"[^>]*>([^<]*)</g)].map(m => m[1]);
-  assert.deepEqual(tabs, ['Admins', 'WhatsApp', 'Registrations', 'Users', 'Teams', 'Commands', 'Roles', 'Settings']);
+  assert.deepEqual(tabs, ['Overview', 'Activity', 'Audit', 'Admins', 'WhatsApp', 'Registrations', 'Users', 'Teams', 'Commands', 'Roles', 'Settings']);
+  assert.match(html, /<button id="tab-overview"[^>]*aria-selected="true"/, 'Overview opens first');
 });
 
 // ---- T057 (feature 002; FR-045a, FR-046, SC-009): the five new tabs are in the scanned files above, and the auditor
@@ -156,4 +157,57 @@ test('feature 004: Commands is shown to every role, its controls start hidden, a
   assert.match(read('js/roleaccess.js'), /canWrite = me\.role === 'owner' \|\| me\.role === 'admin'/);
   const files = jsFiles();
   for (const f of ['js/commands.js', 'js/roleaccess.js']) assert.ok(files.includes(f), `${f} is covered by the checks above`);
+});
+
+// ---- T045 (feature 005; FR-017, FR-022, FR-031, constitution VI): the Overview, Activity and Audit tabs ----
+test('feature 005: the three tabs are shown to every role, keyboard reachable, and their scripts are scanned', () => {
+  const html = read('app.html');
+  for (const name of ['overview', 'activity', 'audit']) {
+    assert.doesNotMatch(html, new RegExp(`<button id="tab-${name}"[^>]*\\shidden[\\s>]`), `#tab-${name} is shown to every role`);
+    assert.match(html, new RegExp(`<section id="panel-${name}" role="tabpanel"[^>]*tabindex="0"`), `#panel-${name} is keyboard reachable`);
+    assert.match(html, new RegExp(`<div id="${name}-body"`), `#${name}-body exists`);
+  }
+  assert.match(html, /<div id="retention-box"/, 'the retention block is in Settings');
+  const files = jsFiles();
+  for (const f of ['js/overview.js', 'js/activity.js', 'js/auditlog.js', 'js/chart.js', 'js/ui.js']) {
+    assert.ok(files.includes(f), `${f} is covered by the CSP, sink and class-name checks above`);
+  }
+});
+
+test('feature 005: no script holds an external address (the SVG namespace is the one allowed string) and charts are built as elements', () => {
+  for (const f of jsFiles()) {
+    const js = read(f).replace('http://www.w3.org/2000/svg', '');
+    assert.doesNotMatch(js, /https?:\/\//, `${f}: no external address`);
+  }
+  const chart = read('js/chart.js');
+  assert.match(chart, /createElementNS\(/, 'the chart is built with createElementNS');
+  assert.doesNotMatch(chart, /DOMParser|\.src\s*=|<svg/, 'no markup strings, no image source');
+  assert.match(chart, /sr-only/, 'the chart has a table for screen readers');
+});
+
+test('feature 005: timer-driven refreshes are marked as background so they never renew the idle timer (FR-031)', () => {
+  const ui = read('js/ui.js');
+  assert.match(ui, /refresh\(true\)/, 'the timer and visibility refresh pass background');
+  assert.match(ui, /refresh\(false\)/, 'a tab click is an ordinary request');
+  assert.match(read('js/api.js'), /X-Alphabot-Background/);
+  for (const f of ['js/overview.js', 'js/activity.js']) assert.match(read(f), /autoRefresh\(/, `${f} refreshes through autoRefresh`);
+  assert.match(read('js/auditlog.js'), /get\('\/api\/audit\/verify', \{ background: true \}\)/, 'the check poll is background');
+});
+
+test('feature 005: the export is a POST that saves a Blob, and the retention save sends the confirmation only after the server asks', () => {
+  assert.match(read('js/api.js'), /export async function download\(/);
+  assert.match(read('js/api.js'), /method: 'POST'/);
+  const audit = read('js/auditlog.js');
+  assert.match(audit, /download\('\/api\/audit\/export'/);
+  const settings = read('js/settings.js');
+  assert.match(settings, /r\.status === 409/);
+  assert.match(settings, /\{ days: n, confirm: true \}/);
+  assert.match(settings, /\{ days: n \}/);
+});
+
+test('feature 005: the daily health summary is wired to the 00:00 UTC run and to a graceful stop', () => {
+  const flows = fs.readFileSync(path.join(__dirname, '..', '..', 'lib', 'wa', 'flows.js'), 'utf8');
+  assert.match(flows, /health\.start\(health\.writeSummary\)/);
+  assert.match(flows, /health\.stop\(\)/);
+  assert.match(flows, /await health\.flush\(health\.writeSummary\)/);
 });

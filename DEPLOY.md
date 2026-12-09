@@ -84,3 +84,11 @@ Allow TCP 8061 in the host firewall. Run exactly one `alphabot` container: sessi
 - Optional in `.env.alphabot`: `UPSTREAM_HOST` (private IPv4 of the network APIs; default `10.49.39.144`).
 - The first start seeds 3 upstreams and 26 commands, granted to no role. Grant them on the dashboard (Roles tab).
 - Interface-name commands stay off until `sudo docker compose exec alphabot node cli.js set-flag allow_iface 1`.
+
+## AlphaBot monitoring and retention (feature 005)
+
+- Build, then `sudo docker compose run --rm alphabot-migrate` (applies `008_audit_indexes`: four indexes, built online, appends continue), then `sudo docker compose up -d --build alphabot`.
+- No new environment variable and no new grant: the bot reads the audit with the account it already has.
+- The dashboard opens on **Overview**, then **Activity** and **Audit**. The audit retention period (default 365 days, 90 to 3650) is on the Settings tab; shortening it removes nothing until the next daily purge.
+- `sudo docker compose exec alphabot node cli.js db-tls` prints the cipher of the bot's MySQL connection, or `not encrypted` (exit 1).
+- Rollback: start the previous image. The 008 indexes can stay (the old code ignores them). Only if they cause trouble, a MySQL admin drops them and deletes the `008_audit_indexes` row from `alphabot.schema_migrations`; no audit row is touched. Details: `alphabot/specs/005-monitoring-retention/contracts/operator.md` §4.

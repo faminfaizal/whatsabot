@@ -205,3 +205,64 @@ test('feature 004: why is kept where the rules say, other keys and values are dr
   assert.throws(() => applyPolicy(rec('rate_limited', 'user', 'rate_limited', { scope: 'day' }, 'C-1')), /no target/);
   assert.throws(() => applyPolicy(rec('command_changed', 'user', 'ok', null)), /actor_type/);
 });
+
+// T002 (feature 005; data-model.md "Audit events added by this feature"; research M6, M7, M10; constitution v1.3.0).
+const FEATURE_005 = {
+  audit_exported: [['admin'], ['ok', 'denied', 'error'], false, ['rows', 'from', 'to', 'actor', 'event', 'result', 'target', 'ref'],
+    ['too_many', 'busy', 'unavailable']],
+  audit_verified: [['admin'], ['ok', 'error'], false, ['rows', 'status', 'first_bad_id', 'reason'], ['unavailable']],
+  upstream_health_changed: [['system'], ['ok'], true, ['from', 'to'], null],
+  health_checks: [['system'], ['ok'], true, ['count', 'failed', 'since'], null],
+};
+
+test('feature 005: the 4 new events have exactly the rules in data-model.md', () => {
+  assert.equal(Object.keys(FEATURE_005).length, 4);
+  for (const [event, [actors, results, target, detail, why]] of Object.entries(FEATURE_005)) {
+    const r = EVENTS[event];
+    assert.ok(r, `${event} is in EVENTS`);
+    assert.deepEqual([...r.actors].sort(), [...actors].sort(), `${event} actors`);
+    assert.deepEqual([...r.results].sort(), [...results].sort(), `${event} results`);
+    assert.equal(r.target, target, `${event} target rule`);
+    assert.deepEqual([...r.detail].sort(), [...detail].sort(), `${event} detail keys`);
+    assert.deepEqual(r.why ? [...r.why].sort() : null, why ? [...why].sort() : null, `${event} why values`);
+  }
+});
+
+test('feature 005: each event keeps what its rule allows and nothing else', () => {
+  const rec = (event, actor_type, result, detail, target = null) => ({ request_id: 'A-AAAAAA', actor_type, actor_id: 'owner', event, target, result, detail });
+  const drops = [];
+  const run = (...args) => applyPolicy(rec(...args), (event, key) => drops.push([event, key])).detail;
+
+  assert.deepEqual(run('audit_exported', 'admin', 'ok', { rows: 120, from: '2026-12-01', to: '2026-12-02', actor: 'U-12', event: 'command_ok', result: 'ok', target: 'other', ref: 'Q-ABCDEF' }),
+    { rows: 120, from: '2026-12-01', to: '2026-12-02', actor: 'U-12', event: 'command_ok', result: 'ok', target: 'other', ref: 'Q-ABCDEF' });
+  assert.deepEqual(run('audit_exported', 'admin', 'denied', { rows: 50001, why: 'too_many' }), { rows: 50001, why: 'too_many' });
+  assert.deepEqual(run('audit_exported', 'admin', 'denied', { why: 'busy' }), { why: 'busy' });
+  assert.deepEqual(run('audit_exported', 'admin', 'error', { why: 'unavailable' }), { why: 'unavailable' });
+  assert.deepEqual(run('audit_verified', 'admin', 'ok', { rows: 900, status: 'intact' }), { rows: 900, status: 'intact' });
+  assert.deepEqual(run('audit_verified', 'admin', 'error', { rows: 400, status: 'broken', first_bad_id: 7, reason: 'hash' }), { rows: 400, status: 'broken', first_bad_id: 7, reason: 'hash' });
+  assert.deepEqual(run('audit_verified', 'admin', 'error', { rows: 400, status: 'changed' }), { rows: 400, status: 'changed' });
+  assert.deepEqual(run('audit_verified', 'admin', 'error', { status: 'unavailable', why: 'unavailable' }), { status: 'unavailable', why: 'unavailable' });
+  assert.deepEqual(run('upstream_health_changed', 'system', 'ok', { from: 'healthy', to: 'unreachable' }, 'UP-1'), { from: 'healthy', to: 'unreachable' });
+  assert.deepEqual(run('health_checks', 'system', 'ok', { count: 1440, failed: 3, since: '2026-12-09T00:00:00.000Z' }, 'UP-1'), { count: 1440, failed: 3, since: '2026-12-09T00:00:00.000Z' });
+  assert.deepEqual(drops, [], 'nothing is dropped for a record built from each event\'s allowed detail');
+
+  assert.equal(run('audit_exported', 'admin', 'ok', { rows: 1, why: 'busy' }).why, undefined, 'why is not kept on ok');
+  assert.equal(run('audit_exported', 'admin', 'denied', { why: 'because' }), null, 'an unlisted why is dropped');
+  assert.equal(run('audit_exported', 'admin', 'ok', { rows: 1, name: 'Siti', phone: '+60111', file: 'a,b' }).name, undefined, 'no name, phone or file content');
+  assert.equal(run('upstream_health_changed', 'system', 'ok', { from: 'healthy', to: 'unreachable', url: 'http://10.0.0.1:5505' }, 'UP-1').url, undefined, 'no base URL');
+  assert.deepEqual(drops.map(d => d[1]), ['why', 'why', 'name', 'phone', 'file', 'url']);
+  assert.throws(() => applyPolicy(rec('audit_exported', 'user', 'ok', null)), /actor_type/);
+  assert.throws(() => applyPolicy(rec('audit_exported', 'admin', 'ok', null, 'U-1')), /no target/);
+  assert.throws(() => applyPolicy(rec('audit_verified', 'admin', 'denied', null)), /result/);
+  assert.throws(() => applyPolicy(rec('health_checks', 'admin', 'ok', null, 'UP-1')), /actor_type/);
+});
+
+test('feature 005: setting_changed for audit_retention_days passes unchanged', () => {
+  const drops = [];
+  const out = applyPolicy({ request_id: 'A-AAAAAA', actor_type: 'admin', actor_id: 'owner', event: 'setting_changed', target: 'audit_retention_days', result: 'ok', detail: { from: 365, to: 180 } },
+    (event, key) => drops.push([event, key]));
+  assert.deepEqual(out.detail, { from: 365, to: 180 });
+  assert.deepEqual(drops, []);
+  const denied = applyPolicy({ request_id: 'A-AAAAAA', actor_type: 'admin', actor_id: 'amy', event: 'setting_changed', target: 'audit_retention_days', result: 'denied', detail: { why: 'not_allowed' } });
+  assert.deepEqual(denied.detail, { why: 'not_allowed' });
+});

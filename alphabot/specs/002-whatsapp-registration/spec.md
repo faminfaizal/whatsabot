@@ -19,6 +19,10 @@
 
 ## Clarifications
 
+### Note 2026-12-09 (feature 005)
+
+- Auditors now see staff names, never phone numbers, staff IDs or departments, through the Activity and Audit tabs of feature 005 (and the CSV export). This is a deliberate widening of what an auditor sees of staff, agreed with Min on 2026-12-09; the Users and Registrations tabs stay closed to auditors (FR-045a, FR-046).
+
 ### Session 2026-12-08 (spec review)
 
 - Q: Should every inbound message write its own audit record, as constitution V required? → A: No. The constitution is amended (v1.1.0): messages that change nothing are counted in memory and written as one daily `msg_summary` record per kind; every registration, decision, change and refused approval attempt still writes its own record.

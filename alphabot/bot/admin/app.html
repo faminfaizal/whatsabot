@@ -23,9 +23,15 @@
   <main class="mx-auto max-w-5xl px-4 py-6">
     <div id="alert" role="alert" class="mb-4 rounded-md bg-ab-error-bg px-3 py-2 text-sm text-ab-error" hidden></div>
 
-    <!-- Feature 001: Admins. Feature 002 adds WhatsApp, Registrations, Users, Roles and Settings; feature 003 adds Teams. -->
+    <!-- Feature 001: Admins. Feature 002 adds WhatsApp, Registrations, Users, Roles and Settings; feature 003 adds Teams; 004 Commands; 005 Overview, Activity and Audit. -->
     <div role="tablist" aria-label="Sections" class="flex gap-1 border-b border-ab-border">
-      <button id="tab-admins" type="button" role="tab" aria-selected="true" aria-controls="panel-admins" tabindex="0"
+      <button id="tab-overview" type="button" role="tab" aria-selected="true" aria-controls="panel-overview" tabindex="0"
+        class="-mb-px rounded-t-md border border-ab-border border-b-ab-surface bg-ab-surface px-4 py-2 text-sm font-semibold text-ab-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">Overview</button>
+      <button id="tab-activity" type="button" role="tab" aria-selected="false" aria-controls="panel-activity" tabindex="-1"
+        class="-mb-px rounded-t-md border border-ab-border border-b-ab-surface bg-ab-surface px-4 py-2 text-sm font-semibold text-ab-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">Activity</button>
+      <button id="tab-audit" type="button" role="tab" aria-selected="false" aria-controls="panel-audit" tabindex="-1"
+        class="-mb-px rounded-t-md border border-ab-border border-b-ab-surface bg-ab-surface px-4 py-2 text-sm font-semibold text-ab-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">Audit</button>
+      <button id="tab-admins" type="button" role="tab" aria-selected="false" aria-controls="panel-admins" tabindex="-1"
         class="-mb-px rounded-t-md border border-ab-border border-b-ab-surface bg-ab-surface px-4 py-2 text-sm font-semibold text-ab-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">Admins</button>
       <button id="tab-whatsapp" type="button" role="tab" aria-selected="false" aria-controls="panel-whatsapp" tabindex="-1"
         class="-mb-px rounded-t-md border border-ab-border border-b-ab-surface bg-ab-surface px-4 py-2 text-sm font-semibold text-ab-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">WhatsApp</button>
@@ -42,7 +48,22 @@
       <button id="tab-settings" type="button" role="tab" aria-selected="false" aria-controls="panel-settings" tabindex="-1"
         class="-mb-px rounded-t-md border border-ab-border border-b-ab-surface bg-ab-surface px-4 py-2 text-sm font-semibold text-ab-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">Settings</button>
     </div>
-    <section id="panel-admins" role="tabpanel" aria-labelledby="tab-admins" tabindex="0"
+    <section id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" tabindex="0"
+      class="rounded-b-md border border-t-0 border-ab-border bg-ab-surface p-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">
+      <h1 class="text-xl font-semibold">Overview</h1>
+      <div id="overview-body" class="mt-4"></div>
+    </section>
+    <section id="panel-activity" role="tabpanel" aria-labelledby="tab-activity" tabindex="0" hidden
+      class="rounded-b-md border border-t-0 border-ab-border bg-ab-surface p-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">
+      <h1 class="text-xl font-semibold">Activity</h1>
+      <div id="activity-body" class="mt-4"></div>
+    </section>
+    <section id="panel-audit" role="tabpanel" aria-labelledby="tab-audit" tabindex="0" hidden
+      class="rounded-b-md border border-t-0 border-ab-border bg-ab-surface p-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">
+      <h1 class="text-xl font-semibold">Audit log</h1>
+      <div id="audit-body" class="mt-4"></div>
+    </section>
+    <section id="panel-admins" role="tabpanel" aria-labelledby="tab-admins" tabindex="0" hidden
       class="rounded-b-md border border-t-0 border-ab-border bg-ab-surface p-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2">
       <h1 id="admins-heading" tabindex="-1" class="text-xl font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus">Admins</h1>
       <div id="notice" role="status" class="mt-4 rounded-md bg-ab-ok-bg px-3 py-2 text-sm text-ab-ok" hidden></div>
@@ -590,6 +611,8 @@
         <div><label for="limits-day" class="block text-sm font-medium">Commands per day</label><input id="limits-day" type="number" autocomplete="off" min="1" max="100000" disabled class="mt-1 block w-full rounded-md border border-ab-border bg-ab-surface px-3 py-2 text-ab-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2"></div>
         <button id="limits-save" type="submit" class="rounded-md border border-ab-border bg-ab-surface px-3 py-2 text-sm font-medium text-ab-ink hover:bg-ab-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ab-focus focus-visible:ring-offset-2 disabled:opacity-60" hidden>Save limits</button>
       </form>
+      <h2 class="mt-6 font-semibold">Audit retention</h2>
+      <div id="retention-box" class="mt-2"></div>
     </section>
   </main>
 </body>

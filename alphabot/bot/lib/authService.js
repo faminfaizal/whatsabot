@@ -243,7 +243,8 @@ function createAuthService({ store, audit, transaction, sessions, secretBox, log
 
   // Session check for every authenticated request (research R7): the row is re-read, so a disable, a reset or
   // the operator CLI (which bumps session_version) ends the session wherever it was issued.
-  async function authenticate(token) {
+  // touch=false (feature 005, research M9): a timer-driven refresh checks the session but doesn't renew its idle timer.
+  async function authenticate(token, { touch = true } = {}) {
     const s = sessions.get(token);
     if (!s) return null;
     const admin = await store.findById(reader, s.adminId);
@@ -251,7 +252,7 @@ function createAuthService({ store, audit, transaction, sessions, secretBox, log
       sessions.end(token);
       return null;
     }
-    sessions.touch(token);
+    if (touch) sessions.touch(token);
     return { admin, session: s };
   }
 
