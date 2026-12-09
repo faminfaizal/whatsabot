@@ -39,7 +39,7 @@ test('sweeps say which registration a failing summary and a failing outcome mess
   h.fb.settings.failError = boom();
   await h.dm(NUMBER, form);                          // RG-0001 is created; its summary can't be posted
   await h.drain(70_000);                             // a sweep tries again
-  assert.match(h.cap.text(), /summary of RG-0001 not posted to the admin group \(failed\), will retry/);
+  assert.match(h.cap.text(), /summary of RG-0001 not posted to the admin group \(failed\), attempt \d of 5, will retry/);
   assert.match(h.cap.text(), /a WhatsApp send failed \(Error ECONNRESET 428, text, normal lane\)/);
 
   h.fb.settings.failSends = false;
@@ -48,7 +48,7 @@ test('sweeps say which registration a failing summary and a failing outcome mess
   const decided = h.flows.registrations.decide('RG-0001', 'reject', { type: 'admin', id: 'siti' }, 'dashboard', { reason: 'No' }, 'A-DDDDDD');
   await h.drain(70_000);                             // the outcome message fails and is retried by the sweep (paced sends finish only as the clock moves)
   await decided;
-  assert.match(h.cap.text(), /outcome message to RG-0001 not sent \(failed\), will retry/);
+  assert.match(h.cap.text(), /outcome message to RG-0001 not sent \(failed\), attempt \d of 5, will retry/);
 
   const out = h.cap.text();
   for (const planted of [NAME, STAFF_ID, NUMBER, 'Check OLT status']) assert.ok(!out.includes(planted), `log contains ${planted}`);

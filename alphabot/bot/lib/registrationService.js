@@ -21,6 +21,8 @@ const { mayRegister } = require('./userAccess');
 const messages = require('./wa/messages');
 const { sendToPerson } = require('./wa/sendToPerson');
 
+// A message WhatsApp keeps refusing is tried this many times, then given up (see `failures` below).
+const MAX_FAILURES = 5;
 const DAY_MS = 24 * 60 * 60_000;
 const HOUR_MS = 60 * 60_000;
 const errCode = err => (err && (err.code || err.name)) || 'unknown';
@@ -44,6 +46,12 @@ function createRegistrationService({ store, audit, transaction, reader, now = Da
   const inFlight = new Set();
   const recent = new BoundedMap({ max: 2000, ttlMs: 10 * 60_000, now });
   const busy = key => inFlight.has(key) || recent.has(key);
+  // How many times WhatsApp refused each retried message (an outcome message `n<id>`, a group summary `p<id>:<group>`), in memory
+  // only: capped, 24 h TTL, and gone at a restart, which then allows 5 more tries. Only a refused send (why 'failed') counts.
+  // A message that succeeds is forgotten; the summary's key includes the group, so choosing another group starts it afresh.
+  const failures = new BoundedMap({ max: 2000, ttlMs: DAY_MS, now });
+  const failedCount = key => failures.get(key) || 0;
+  const noteFailure = key => { const n = failedCount(key) + 1; failures.set(key, n); return n; };
 
   // ---- create ----
   async function create(sender, fields, lang, ref) {
@@ -193,10 +201,21 @@ function createRegistrationService({ store, audit, transaction, reader, now = Da
         const r = await sendToPerson(send, reg, messages.staff(name, reg.lang, { ref: reg.ref, role: reg.roleName }), undefined, log);
         if (r && r.ok) {
           recent.set(key, true);
+          failures.delete(key);
           await store.markNotified(reader, reg.id, 'sent');
           sent++;
+        } else if (r && r.why === 'failed' && noteFailure(key) >= MAX_FAILURES) {
+          // Given up for good: dropped like one older than 24 h (the same record), so a restart doesn't start it again.
+          failures.delete(key);
+          await transaction(async tx => {
+            if (await store.markNotified(tx, reg.id, 'dropped')) {
+              await audit.append(tx, { request_id: ref, actor_type: 'system', actor_id: 'system', event: 'outcomes_dropped',
+                target: null, result: 'ok', detail: { count: 1 } });
+            }
+          });
+          log.warn(`outcome message to ${logRef(reg.ref)} given up after ${MAX_FAILURES} failed attempts`, ref);
         } else {
-          log.warn(`outcome message to ${logRef(reg.ref)} not sent (${r && r.why ? r.why : 'no result'}), will retry`, ref);
+          log.warn(`outcome message to ${logRef(reg.ref)} not sent (${r && r.why ? r.why : 'no result'}), ${r && r.why === 'failed' ? `attempt ${failedCount(key)} of ${MAX_FAILURES}, ` : ''}will retry`, ref);
         }
       } catch (err) {
         log.error(`outcome message not marked sent (${errCode(err)})`, ref);
@@ -215,17 +234,21 @@ function createRegistrationService({ store, audit, transaction, reader, now = Da
     let posted = 0;
     for (const reg of rows) {
       const key = `p${reg.id}`;
-      if (busy(key)) continue;
+      const failKey = `${key}:${group}`;
+      if (busy(key) || failedCount(failKey) >= MAX_FAILURES) continue;
       inFlight.add(key);
       try {
         const r = await send(group, messages.group('summary', { ref: reg.ref, name: reg.name, staffId: reg.staffId,
           department: reg.department, phone: reg.phone, reason: reg.reason, expiresAt: reg.expiresAt }));
         if (r && r.ok) {
           recent.set(key, true);
+          failures.delete(failKey);
           await store.markPosted(reader, reg.id, date(), r.key && r.key.id ? String(r.key.id).slice(0, 64) : null);
           posted++;
+        } else if (r && r.why === 'failed' && noteFailure(failKey) >= MAX_FAILURES) {
+          log.warn(`summary of ${logRef(reg.ref)} given up after ${MAX_FAILURES} failed attempts; it can still be decided on the dashboard`);
         } else {
-          log.warn(`summary of ${logRef(reg.ref)} not posted to the admin group (${r && r.why ? r.why : 'no result'}), will retry`);
+          log.warn(`summary of ${logRef(reg.ref)} not posted to the admin group (${r && r.why ? r.why : 'no result'}), ${r && r.why === 'failed' ? `attempt ${failedCount(failKey)} of ${MAX_FAILURES}, ` : ''}will retry`);
         }
       } catch (err) {
         log.error(`summary not marked posted (${errCode(err)})`);

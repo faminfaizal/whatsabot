@@ -70,6 +70,7 @@ All are FastAPI and all are **unauthenticated**. Each spec is at `http://10.49.3
     - the unknown-number and `JOIN` throttles
     - admin sessions (token hash only)
     - per-device locks and cooldowns
+    - how often WhatsApp refused a retried message (outcome messages, group summaries): 5 refusals and it is given up
     - caches
     - pending-approval correlation
     - the phase 2 LLM queue and context
