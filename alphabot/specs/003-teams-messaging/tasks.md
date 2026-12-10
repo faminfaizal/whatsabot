@@ -158,7 +158,7 @@ description: "Task list for feature 003 teams-messaging"
 - [x] T035 (Min runs) the unit tests → all pass, including features 001 and 002.
 - [x] T036 (Min runs) `bot/test/db/run.sh` → all pass, container and network removed.
 - [x] T037 [OPERATOR] `sudo docker compose build alphabot`, `sudo docker compose run --rm alphabot-migrate` → `applied 006_teams`, `ok`; `sudo docker compose up -d alphabot` (contracts/operator.md).
-- [ ] T038 [OPERATOR] quickstart §3 steps 1–6: teams and members, preview and send to two test phones, opt-out, a reply during a send, the auditor view, `verify-audit` and clean logs.
+- [x] T038 [OPERATOR] quickstart §3 steps 1–6: teams and members, preview and send to two test phones, opt-out, a reply during a send, the auditor view, `verify-audit` and clean logs. **Done 2026-12-10 (Min): steps 1 and 2 through the TS-8 send (2 sent); steps 3 to 6 pass.**
 
 ---
 
