@@ -205,8 +205,8 @@ description: "Task list for feature 005 monitoring-retention"
 Min asked for each user's usage today instead of a limit line on the Requests per hour chart.
 
 - [x] T058 `today.users` (≤ 50 `{user, userName, total, ok, error, refused, rateLimited, lastAt}`, busiest first) and `today.usersMore` in `/api/overview`: `auditQuery.usersToday`, `overviewService`, the fake reader, the "People today" table in `admin/js/overview.js`; tests in `test/unit/mon-us4-overview.test.js` (2) and `test/db/monitor.test.js` (1).
-- [ ] T059 Run the unit and DB tests (Min, node:22 and `bot/test/db/run.sh`). DB tests pass 2026-12-10 (77: 75 pass, 2 skipped, 0 fail); unit run not reported yet.
-- [ ] T060 [OPERATOR] Deploy, then on the Overview: People today lists the people who sent commands today with the same counts as the Activity tab, names only, no phone numbers.
+- [x] T059 Run the unit and DB tests (Min, node:22 and `bot/test/db/run.sh`). **Done 2026-12-10: unit 503 pass; DB 77 (75 pass, 2 skipped, 0 fail).**
+- [x] T060 [OPERATOR] Deploy, then on the Overview: People today lists the people who sent commands today with the same counts as the Activity tab, names only, no phone numbers. **Done 2026-12-10 (Min): rebuilt with `rebuild.sh --name people-today`; People today shows on the Overview.**
 
 ---
 
