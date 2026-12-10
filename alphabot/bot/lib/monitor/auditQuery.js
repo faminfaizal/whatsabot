@@ -17,6 +17,7 @@ const COLUMNS = 'id, ts, request_id, actor_type, actor_id, event, target, client
 const TABLE = 'alphabot_audit.audit_log';
 const PAGE_SIZE = 50;
 const ACTIVITY_SIZE = 100;
+const USERS_SIZE = 50;     // the Overview's "People today" table
 const NAME_CHUNK = 500;
 const ER_QUERY_TIMEOUT = 3024;
 
@@ -94,7 +95,7 @@ const checkedLimit = n => {
 const toRow = r => (r ? { ...r, id: Number(r.id) } : null);
 
 const auditQuery = {
-  PAGE_SIZE, ACTIVITY_SIZE, STAFF_EVENTS, TooBroadError,
+  PAGE_SIZE, ACTIVITY_SIZE, USERS_SIZE, STAFF_EVENTS, TooBroadError,
 
   idRange,
 
@@ -181,6 +182,22 @@ const auditQuery = {
     return {
       counts: counts.map(r => ({ event: r.event, up: Number(r.up) === 1, n: Number(r.n) })),
       top: top.map(r => ({ command: r.command, count: Number(r.n) })),
+    };
+  },
+
+  // Today's staff requests per known user (actor `U-<id>`; an unresolved sender `-` is left out), busiest first, at most
+  // `limit` users plus one more read to tell whether others exist. `start` as for todayFigures.
+  async usersToday(x, start, { limit = USERS_SIZE } = {}) {
+    const size = checkedLimit(limit);
+    const rows = await run(x, `SELECT ${hint(MS_FIGURES)} actor_id, COUNT(*) AS n,
+      SUM(event = 'command_ok') AS ok, SUM(event = 'command_error') AS err,
+      SUM(event IN ('command_denied', 'auth_denied')) AS refused, SUM(event = 'rate_limited') AS limited, MAX(ts) AS last_ts
+      FROM ${TABLE} WHERE ts >= ? AND event IN (${holes(STAFF_EVENTS.length)}) AND actor_type = 'user' AND actor_id LIKE 'U-%'
+      GROUP BY actor_id ORDER BY n DESC, last_ts DESC LIMIT ${size + 1}`, [start, ...STAFF_EVENTS]);
+    return {
+      rows: rows.slice(0, size).map(r => ({ ref: r.actor_id, total: Number(r.n), ok: Number(r.ok), error: Number(r.err),
+        refused: Number(r.refused), rateLimited: Number(r.limited), lastAt: r.last_ts })),
+      more: rows.length > size,
     };
   },
 

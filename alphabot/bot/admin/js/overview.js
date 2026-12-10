@@ -4,7 +4,7 @@
 import { get } from './api.js';
 import { byId, el } from './dom.js';
 import { barChart } from './chart.js';
-import { NOTICE_ERROR, SMALL_BUTTON, autoRefresh, malaysiaHour, malaysiaTime } from './ui.js';
+import { CELL, NOTICE_ERROR, SMALL_BUTTON, autoRefresh, malaysiaHour, malaysiaTime, table, withName } from './ui.js';
 
 const REFRESH_MS = 30_000;
 const CHECKING_MS = 6000;
@@ -29,8 +29,31 @@ export async function initOverview() {
   message.hidden = true;
   const grid = el('div', { className: 'grid gap-4 md:grid-cols-2' });
   const chartBox = el('div', { className: 'mt-4' });
+  const peopleBox = el('div', { className: 'mt-6' });
   const stamp = el('p', { className: 'mt-3 text-xs text-ab-muted' });
-  body.append(message, grid, chartBox, stamp);
+  body.append(message, grid, chartBox, peopleBox, stamp);
+
+  // Each user's requests today (Malaysia day), busiest first.
+  function people(t, limits) {
+    peopleBox.replaceChildren();
+    if (!t || !Array.isArray(t.users)) return;
+    const list = table('Requests by each person today, busiest first. Unknown senders are not listed.',
+      ['Person', 'Requests', 'Done', 'Failed', 'Refused', 'Rate limited', 'Last request']);
+    const rows = t.users.map(u => el('tr', {}, [
+      el('td', { className: CELL, text: withName(u.user, u.userName) }),
+      el('td', { className: CELL, text: String(u.total) }),
+      el('td', { className: CELL, text: String(u.ok) }),
+      el('td', { className: CELL, text: String(u.error) }),
+      el('td', { className: CELL, text: String(u.refused) }),
+      el('td', { className: CELL, text: String(u.rateLimited) }),
+      el('td', { className: CELL, text: u.lastAt ? malaysiaTime(u.lastAt) : '-' })]));
+    list.body.replaceChildren(...(rows.length ? rows
+      : [el('tr', {}, [el('td', { className: CELL, text: 'No requests yet today.', attrs: { colspan: '7' } })])]));
+    const notes = [];
+    if (t.usersMore) notes.push(el('p', { className: 'mt-1 text-xs text-ab-muted', text: `Only the ${t.users.length} busiest people are shown. Use the Activity tab for the rest.` }));
+    if (limits) notes.push(el('p', { className: 'mt-1 text-xs text-ab-muted', text: `Daily limit for each person: ${limits.commandsPerDay} commands (the default; a role or a command can set its own).` }));
+    peopleBox.append(el('h2', { className: 'font-semibold', text: 'People today (Malaysia time)' }), list.node, ...notes);
+  }
 
   function render(data) {
     const wa = data.wa || {};
@@ -80,6 +103,7 @@ export async function initOverview() {
         : null;
       chartBox.append(el('h2', { className: 'font-semibold', text: 'Requests per hour, last 24 hours' }), chart, hidden, ...(caption ? [caption] : []));
     }
+    people(data.today, data.limits);
     stamp.textContent = data.generatedAt ? `Figures computed ${malaysiaTime(data.generatedAt)}.` : '';
   }
 

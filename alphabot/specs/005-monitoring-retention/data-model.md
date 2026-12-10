@@ -54,7 +54,7 @@ Every column of `audit_log` (`id, ts, request_id, actor_type, actor_id, event, t
 | `wa` | `status`, `since`, masked `number` (as `/api/wa/status`) |
 | `db` | `healthy`, `ms` |
 | `upstreams[]` | `id`, `name`, `state` (`healthy`, `unreachable`, `unknown`, `off`), `checking` (true while a check is in flight; the page refreshes once more 6 s later, research M10), `checkedAt`, `ms` |
-| `today` | `total`, `byResult {ok, error, denied, rate_limited}`, `refused`, `rateLimited`, `errorRate` (null when no call ran), `top[]` (≤ 5 `{command, count}`) |
+| `today` | `total`, `byResult {ok, error, denied, rate_limited}`, `refused`, `rateLimited`, `errorRate` (null when no call ran), `top[]` (≤ 5 `{command, count}`), `users[]` (≤ 50 `{user, userName, total, ok, error, refused, rateLimited, lastAt}`, known users only, busiest first; added 2026-12-10), `usersMore` |
 | `hourly[]` | 24 `{ hourStart, count }`, oldest first |
 | `generatedAt` | when the figures were computed (≤ 30 s old) |
 

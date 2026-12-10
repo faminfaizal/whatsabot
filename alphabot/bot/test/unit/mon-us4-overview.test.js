@@ -168,3 +168,48 @@ test('US4: opening the Overview writes no audit record about the viewer', async 
   await m.h.flows.health.idle();
   assert.deepEqual(m.h.env.records.filter(r => r.actor_type === 'admin'), []);
 });
+
+test('US4: People today lists each known user\'s requests today, busiest first, with names and no phone numbers', async t => {
+  const m = await monitorSetup(t);
+  const ali = await m.refOf(await m.addUser({ name: 'Ali Bakar' }));
+  const mei = await m.refOf(await m.addUser({ name: 'Mei Ling' }));
+  const up = String(m.upstream);
+
+  m.h.clock.set(MIDNIGHT_MYT - 5000);                                  // yesterday: not counted
+  await m.plant({ actor_id: mei, event: 'command_ok', result: 'ok', command: 'OLT LIST', upstream: up });
+  m.h.clock.set(Date.UTC(2026, 10, 20, 2, 0, 0));
+  await m.plant({ actor_id: ali, event: 'command_ok', result: 'ok', command: 'OLT LIST', upstream: up });
+  await m.plant({ actor_id: ali, event: 'command_error', result: 'error', command: 'ONT INFO', upstream: up, detail: { why: 'timeout' } });
+  await m.plant({ actor_id: ali, event: 'command_denied', result: 'denied', command: 'ONT INFO', detail: { why: 'not_allowed' } });
+  await m.plant({ actor_id: ali, event: 'rate_limited', result: 'rate_limited', detail: { scope: 'minute' } });
+  const aliLast = m.h.clock.now();
+  await m.plant({ actor_id: mei, event: 'command_ok', result: 'ok', command: 'MENU' });
+  const meiLast = m.h.clock.now();
+  await m.plant({ actor_id: '-', event: 'auth_denied', result: 'denied', detail: { why: 'unresolved' } });   // unknown sender
+  await m.plant({ actor_type: 'admin', actor_id: 'owner', event: 'command_test_run', result: 'ok', command: 'OLT LIST' });
+  m.h.clock.set(NOW);
+
+  const o = (await m.get('carol', '/api/overview')).json;
+  assert.deepEqual(o.today.users, [
+    { user: ali, userName: 'Ali Bakar', total: 4, ok: 1, error: 1, refused: 1, rateLimited: 1, lastAt: new Date(aliLast).toISOString() },
+    { user: mei, userName: 'Mei Ling', total: 1, ok: 1, error: 0, refused: 0, rateLimited: 0, lastAt: new Date(meiLast).toISOString() },
+  ]);
+  assert.equal(o.today.usersMore, false);
+  assert.equal(o.today.users.reduce((n, u) => n + u.total, 0), o.today.total - 1, 'everything but the unknown sender');
+  assert.ok(!JSON.stringify(o).includes('6011'), 'no phone numbers');
+});
+
+test('US4: People today shows at most 50 people and says when there are more', async t => {
+  const m = await monitorSetup(t);
+  m.h.clock.set(Date.UTC(2026, 10, 20, 1, 0, 0));
+  for (let i = 1; i <= 51; i++) {
+    for (let k = 0; k < (i === 51 ? 3 : 1); k++) await m.plant({ actor_id: `U-${900 + i}`, event: 'command_ok', result: 'ok', command: 'MENU' });
+  }
+  m.h.clock.set(NOW);
+  const o = (await m.get('owner', '/api/overview')).json;
+  assert.equal(o.today.users.length, 50);
+  assert.equal(o.today.usersMore, true);
+  assert.deepEqual(o.today.users[0], { user: 'U-951', userName: null, total: 3, ok: 3, error: 0, refused: 0, rateLimited: 0,
+    lastAt: o.today.users[0].lastAt }, 'the busiest first; a user with no name keeps the ref only');
+  assert.equal(o.today.users[1].user, 'U-950', 'ties: the most recent first');
+});

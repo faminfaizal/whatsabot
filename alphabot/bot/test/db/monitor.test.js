@@ -193,3 +193,14 @@ test('the Overview figures count staff requests only', async () => {
   const hourly = await auditQuery.hourly(pool, new Date(START));
   assert.equal(hourly.reduce((n, r) => n + r.n, 0), ROWS);
 });
+
+test('People today: each user\'s requests, busiest first, capped with a "more" flag', async () => {
+  const all = await auditQuery.usersToday(pool, new Date(START));
+  assert.deepEqual(all.rows.map(r => [r.ref, r.total, r.ok, r.error, r.refused, r.rateLimited]),
+    [['U-2', 1500, 1500, 0, 0, 0], ['U-1', 1470, 1470, 0, 0, 0], ['U-7', 30, 30, 0, 0, 0]]);
+  assert.equal(all.more, false);
+  assert.equal(new Date(all.rows[1].lastAt).getTime(), START + 2999 * MIN, 'U-1\'s newest row');
+  const two = await auditQuery.usersToday(pool, new Date(START), { limit: 2 });
+  assert.deepEqual(two.rows.map(r => r.ref), ['U-2', 'U-1']);
+  assert.equal(two.more, true);
+});

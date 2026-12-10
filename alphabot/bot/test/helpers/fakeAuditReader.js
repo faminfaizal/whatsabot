@@ -152,6 +152,24 @@ function createFakeAuditReader({ env, nameOf = () => null, sleep = async () => {
       return { counts, top };
     },
 
+    async usersToday(_x, start, { limit = 50 } = {}) {
+      await gate(MS_FIGURES);
+      const per = new Map();
+      for (const r of sync()) {
+        if (r.ts < start || !staff(r) || !/^U-/.test(r.actor_id)) continue;
+        const u = per.get(r.actor_id) || { ref: r.actor_id, total: 0, ok: 0, error: 0, refused: 0, rateLimited: 0, lastAt: r.ts };
+        u.total += 1;
+        if (r.event === 'command_ok') u.ok += 1;
+        if (r.event === 'command_error') u.error += 1;
+        if (r.event === 'command_denied' || r.event === 'auth_denied') u.refused += 1;
+        if (r.event === 'rate_limited') u.rateLimited += 1;
+        if (r.ts > u.lastAt) u.lastAt = r.ts;
+        per.set(r.actor_id, u);
+      }
+      const all = [...per.values()].sort((a, b) => b.total - a.total || b.lastAt - a.lastAt);
+      return { rows: all.slice(0, limit), more: all.length > limit };
+    },
+
     async hourly(_x, start) {
       await gate(MS_FIGURES);
       const per = new Map();

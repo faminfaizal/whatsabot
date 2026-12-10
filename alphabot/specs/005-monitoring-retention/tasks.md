@@ -196,7 +196,17 @@ description: "Task list for feature 005 monitoring-retention"
 - [x] T054 [OPERATOR] Build and migrate: contracts/operator.md §1 (expect `applied 008_audit_indexes`). **Done 2026-12-09: all 8 migrations `skip` (008 already applied by an earlier run), `ok`.**
 - [x] T055 [OPERATOR] Deploy: contracts/operator.md §3; `docker logs` shows no `refusing to start`; `/healthz` OK; sign in again. **Done 2026-12-09: logs show "admin page listening", no "refusing to start"; /healthz 200; signed in again. Open: repeating `outbox: a WhatsApp send failed` (2 per minute), cause unknown, not from 005.**
 - [x] T056 [OPERATOR] MVP end-to-end check: contracts/operator.md §5 steps 1 to 9; tick only when all pass (this also closes feature 001's T089 through step 9). **Done 2026-12-09: all 9 steps pass (3: OLT LIST matches the API; 9: encrypted, TLS_AES_128_GCM_SHA256; log check intact).**
-- [ ] T057 [OPERATOR] Feature checks: contracts/operator.md §6 steps 1 to 8; tick only when all pass.
+- [x] T057 [OPERATOR] Feature checks: contracts/operator.md §6 steps 1 to 8; tick only when all pass. **Done 2026-12-10 (Min): steps 1 to 4, 6 and 8 on 2026-12-09; step 7 (31 min idle, back to sign-in) on 2026-12-10; optional step 5 not run (no upstream was down).**
+
+---
+
+## Addendum (2026-12-10): People today on the Overview
+
+Min asked for each user's usage today instead of a limit line on the Requests per hour chart.
+
+- [x] T058 `today.users` (≤ 50 `{user, userName, total, ok, error, refused, rateLimited, lastAt}`, busiest first) and `today.usersMore` in `/api/overview`: `auditQuery.usersToday`, `overviewService`, the fake reader, the "People today" table in `admin/js/overview.js`; tests in `test/unit/mon-us4-overview.test.js` (2) and `test/db/monitor.test.js` (1).
+- [ ] T059 Run the unit and DB tests (Min, node:22 and `bot/test/db/run.sh`).
+- [ ] T060 [OPERATOR] Deploy, then on the Overview: People today lists the people who sent commands today with the same counts as the Activity tab, names only, no phone numbers.
 
 ---
 
