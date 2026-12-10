@@ -28,6 +28,7 @@ const FORBIDDEN = 403;
 // Fixed explanations shown on the dashboard; never a raw error (contracts/admin-api.md "WhatsApp link").
 const STATUS_MESSAGES = Object.freeze({
   qr_timeout: 'The QR code was not scanned in time. Select Link to try again.',
+  unreachable: 'Could not reach WhatsApp, so no QR code was shown. Check the server\'s internet access, then select Link to try again.',
   logged_out: 'The bot was logged out from the phone. Link it again.',
   replaced: 'Another session took over this WhatsApp login. Stop it, then link again.',
   refused: 'WhatsApp refused this number (it may be banned or restricted). Check the phone, then link again.',
@@ -60,6 +61,7 @@ function createConnection({ authDir, authRoot = '/data', baileys, logger, log, n
   let me = null;          // { phone } once open
   let attempts = 0;
   let qrRounds = 0;
+  let qrSeen = false;     // a QR arrived during this pairing; false at the give-up means WhatsApp was never reached
   let timer = null;
   let stopped = true;
   let lastGoodVersion = null;
@@ -136,6 +138,7 @@ function createConnection({ authDir, authRoot = '/data', baileys, logger, log, n
     if (sock !== s) return;   // an old socket's late event
     if (qr) {
       qrText = qr;
+      qrSeen = true;
       setStatus('waiting_for_scan');
     }
     if (connection === 'open') {
@@ -197,8 +200,14 @@ function createConnection({ authDir, authRoot = '/data', baileys, logger, log, n
       if (++qrRounds >= MAX_QR_ROUNDS) {
         qrRounds = 0;
         pairing = null;
-        setStatus('not_linked', STATUS_MESSAGES.qr_timeout);
-        log.info('WhatsApp pairing stopped: QR not scanned in time');
+        if (qrSeen) {
+          setStatus('not_linked', STATUS_MESSAGES.qr_timeout);
+          log.info('WhatsApp pairing stopped: QR not scanned in time');
+        } else {
+          setStatus('not_linked', STATUS_MESSAGES.unreachable);
+          log.info('WhatsApp pairing stopped: WhatsApp could not be reached');
+        }
+        qrSeen = false;
         return;
       }
       setStatus('waiting_for_scan');
@@ -228,6 +237,7 @@ function createConnection({ authDir, authRoot = '/data', baileys, logger, log, n
     pair(actor, ref = null) {
       stopped = false;
       qrRounds = 0;
+      qrSeen = false;
       pairing = { actor, ref };
       setStatus('waiting_for_scan');
       if (!sock) { clearTimer(timer); connect(); }
