@@ -4,39 +4,26 @@ Rules: [`CLAUDE.md`](CLAUDE.md) and the constitution, [`.specify/memory/constitu
 
 ## Handoff
 
-*Updated: 2026-12-09* · repo: `/home/amin/whatapps/whatsabot` · branch: `feat/alphabot-monitoring-retention` (7 uncommitted, 0 unpushed, no upstream; HEAD `b0661da`)
-*Spec Kit:* `specs/005-monitoring-retention/` · phase: implement, deployed · tasks: 56/57, next `T057`. Feature 004 (`specs/004-command-gateway/`) is closed: 68/68.
+*Updated: 2026-12-09* · repo: `/home/amin/whatapps/whatsabot` · branch: `feat/alphabot-monitoring-retention` (1 uncommitted: this README; 0 unpushed, no upstream; HEAD `26917b2`)
+*Spec Kit:* `specs/005-monitoring-retention/` · phase: implement, deployed · tasks: 56/57, next `T057`. Also open: feature 003 `T038` (37/38). Features 001, 002 (checks on hold), 004 are closed or parked.
 
-**Start with:** ask Min for the T057 results (checklist below, contracts/operator.md §6). Fix what fails, then tick T057 in `specs/005-monitoring-retention/tasks.md`. Also ask whether to commit the 7 uncommitted files (split suggestion below).
+**Start with:** ask Min for two result sets: T057 steps 7 (31 min idle sign-out) and optionally 5, and T038 steps 3 to 6 (below). Fix what fails, then tick T057 in `specs/005-monitoring-retention/tasks.md` and T038 in `specs/003-teams-messaging/tasks.md`.
 
 **Verify first:**
-- `grep -n '^- \[ \]' specs/005-monitoring-retention/tasks.md` → only T057
-- `git -c safe.directory=/home/amin/whatapps/whatsabot -C /home/amin/whatapps/whatsabot status --short` → the 7 files listed under In progress (fewer if Min committed)
-- unit test in the node:22 container (CLAUDE.md quick rerun) on `test/unit/gw-params-injection.test.js` → passes, including the new `25GE` cases
+- `grep -n '^- \[ \]' specs/005-monitoring-retention/tasks.md specs/003-teams-messaging/tasks.md` → only T057 and T038
+- `git -c safe.directory=/home/amin/whatapps/whatsabot -C /home/amin/whatapps/whatsabot status --short` → clean; `log --oneline -3` starts at `26917b2`
+- the node:22 test container (CLAUDE.md quick rerun) on `test/unit/registration-retry-limit.test.js` and `send-to-person.test.js` → pass
 
-- **State:** feature 005 built, tested (494 unit, 74 DB) and deployed; T054 to T056 done. Feature 004 T066 (AGG-HOSTS filled), T067 (all 10 steps) and T068 are ticked by Min 2026-12-09. `allow_iface` is 1; `verify-audit` was intact (103 records). The iface fix below is deployed and a Test run of `AGG HW IPINT agghw21.lab 25GE2/0/12` returned data (checked by Min).
-- **Not verified:** all of T057, and the opt-in size run (`AUDIT_PERF_ROWS=1000000 bot/test/db/run.sh`). Feature 004 T068 was closed by Min without testing 7 of the 8 interface commands or the redaction of `AGG HW CONFIG` and `METRO HUAWEI CONFIG`: they stay disabled and untested. Whether the unit test passed after the iface fix is unknown.
-- **In progress:** nothing mid-edit. Uncommitted: `bot/lib/gateway/params.js` + `bot/test/unit/gw-params-injection.test.js` (iface pattern now accepts 1 to 3 leading digits, so `25GE2/0/12`, `100GE1/0/1` work); task ticks in `specs/004-command-gateway/{tasks,server-checks}.md` and `specs/005-monitoring-retention/tasks.md`; status lines in `CLAUDE.md` and `README.md`. Suggested commits: `fix(alphabot): accept speed-prefixed Huawei interface names (25GE, 100GE)` for the two code files, then `docs(alphabot): close feature 004 server checks (T066 to T068)`.
-- **Waiting on:** Min: run T057; approve the iface pattern widening (constitution v1.2.0 says "strict pattern", the shape is unchanged but Min has not said yes; then note it in `docs/PLAN.md` line 48). MySQL admin: optionally the read-only query below, for the repeating `outbox: a WhatsApp send failed` (about 2 per minute; likeliest a decided registration with `notify_state = 'pending'` whose number WhatsApp rejects, `notifySweep` retries 24 h; not caused by 004 or 005).
-- **Next:** after T057 feature 005 is closed. Open elsewhere: feature 003 T038. Optional: change the seeded examples for the Huawei interface commands to a `25GE` name (new installs only; the live catalog is in the database); test and enable the other interface commands one by one. Merging the branch is Min's call.
-- **Read only if needed:** `specs/005-monitoring-retention/contracts/operator.md` §4 (rollback), `bot/lib/registrationService.js:169` (`notifySweep`), `bot/lib/gateway/params.js:43` (iface pattern), `bot/seed/commands.json` (the 8 disabled interface commands).
-- **Facts:** admin page `http://10.49.39.144:8061`; container `alphabot`; volume `whatsabot_alphabot_data`; bot number `+60••••2684`. Dashboard Test run takes values only (no keyword), split on spaces; its hint line includes the keyword, which misleads. "a value is not known" means a list value (host) is missing from its list, matched ignoring case. `AGG HW IPINT` on `agghw21.lab` returns the interface config plus every sub-interface of its Eth-Trunk, so the reply is long. Rollback image `alphabot:pre-iface25ge` may exist. git needs `-c safe.directory=...`, no identity set (past commits by `faminfaizal`, `-c user.name/user.email` for one commit); no Co-Authored-By in commits (Min's preference).
-- **Gotchas:** `alphabot:latest` is retagged by `build`, so tag the old image first (`sudo docker tag alphabot:latest alphabot:pre-<name>`). `ts` is part of each audit row's hash: never edit it in a test. The agent can't run docker: Min runs deploys, tests and log views.
+- **State:** deployed by Min with `alphabot/deploy/rebuild.sh` (it runs the suite first), checked 2026-12-09: team send cap as a Settings tab setting (1 to 50, default 10, audited as `setting_changed` `team_sends_per_day`); Overview "Team sends: N of LIMIT" and a caption with the per-person command limits under Requests per hour; the iface pattern accepting `25GE2/0/12` (Min approved, noted in `docs/PLAN.md`); failure logging (type, code, status, lane); LID fallback (proved on the server: log line plus TS-8 `sent=2`); a refused outcome message or group summary is given up after 5 failed sends (RG-0001 and RG-0002 stopped retrying, Min). T057 steps 1 to 4, 6 and 8 passed (Min).
+- **Not verified:** T057 step 7 (result never reported) and step 5 (optional); T038 steps 3 to 6 (opt-out, a reply during a send, auditor view, `verify-audit` plus clean logs; steps 1 and 2 are covered by TS-8); how the Settings "Team messages" form and the Overview additions look in the browser (Min didn't report); the give-up line itself (`given up after 5 failed attempts`) has only been seen in tests; the opt-in size run `AUDIT_PERF_ROWS=1000000 bot/test/db/run.sh`; 7 of 8 interface commands and the `AGG HW CONFIG` and `METRO HUAWEI CONFIG` redaction (Min closed T068 without them).
+- **In progress:** nothing.
+- **Waiting on:** Min: the two result sets above; whether he still wants a limit line on the Requests per hour chart (built as a caption, because the bars count all staff per hour while limits are per person; needs a value to mark); merging the branch. MySQL admin: nothing (the registrations query is no longer needed).
+- **Next:** after the ticks, feature 005 and 003 are closed. Optional: change the seeded Huawei interface examples to a `25GE` name (new installs only); test and enable the other interface commands one by one.
+- **Read only if needed:** `bot/lib/wa/sendToPerson.js` (LID fallback); `bot/lib/registrationService.js` `MAX_FAILURES` (the 5-failure rule); `bot/lib/settingsService.js` (`SENDS_PER_DAY_MIN/MAX`); `bot/lib/monitor/index.js` `limitReader` (Overview limits); `deploy/rebuild.sh`.
+- **Facts:** admin page `http://10.49.39.144:8061`; container `alphabot`; `rebuild.sh [--skip-tests] [--name x] [--rollback pre-x]` tags the old image `alphabot:pre-<name>` (used so far: `pre-sendlimit`, `pre-iface25ge`). Root cause of the failed team messages: WhatsApp answered 500 to `<number>@s.whatsapp.net` for LID accounts; replies worked because they use the chat's own address. Team deliveries are never retried; the daily team cap counts failed and cancelled sends too and resets 00:00 Malaysia time. Failure counts for retries are in memory (5 more tries after a restart). git needs `-c safe.directory=...`; commits use `-c user.name=faminfaizal -c user.email=...` and no Co-Authored-By (Min's preference).
+- **Gotchas:** `rebuild.sh` stops at a failing test and builds nothing, so "deployed" may be false: check `sudo docker images alphabot --format '{{.Tag}} {{.CreatedSince}}'` or grep a new symbol in the container. The outbox unrefs its timers: a test on real timers needs timers that keep the loop alive, and a test awaiting a paced send must drain the fake clock first. Commits `ddaf6d0` and `67de07f` were assembled by hand from overlapping files, so only the final state is tested. Host Node 12 can only syntax-check (`?.` and `node:` need a temporary rewrite in the scratchpad).
 
-### T057 checklist (contracts/operator.md §6)
+### Open checks
 
-Tick T057 only when all pass. Start step 7 first (31 min), work in a second browser window meanwhile.
-
-| # | Check | Needs | Result |
-|---|---|---|---|
-| 1 | Activity: send a command from the test phone; it appears within 10 s with its ref. Filter by user, command, result | phone | |
-| 2 | Ref lookup: make a command fail (wrong value); search the Audit tab for the `Q-` ref from the reply; the reason shows | phone | |
-| 3 | Export one day; open in a spreadsheet; row count matches the screen; the export shows in the Audit tab | admin page | |
-| 4 | Overview: totals and top commands match Activity for today; WhatsApp, database and 3 upstreams healthy | admin page | |
-| 5 | Health change: only if an upstream is down on its own (never stop one). Shows "Not reachable" within 2 min, one `upstream_health_changed` record | optional | |
-| 6 | Retention: 60 days is refused; a shorter value shows the count and asks to confirm. Cancel, or put 365 back before the next purge time on the Audit tab | admin page | |
-| 7 | Idle sign-out: leave Activity untouched 31 min; the page returns to sign-in | admin page | |
-| 8 | Auditor: the three tabs, export and the check work; changing retention is refused | auditor account | |
-
-Read-only query for the send failures (MySQL admin or `alphabot_app`; mask phones in anything pasted back):
-`SELECT id, ref, status, notify_state, decided_at, group_posted_at FROM alphabot.registrations WHERE notify_state = 'pending' OR (status = 'pending' AND group_posted_at IS NULL);`
+T057 (`specs/005-monitoring-retention/contracts/operator.md` §6): steps 1 to 4, 6, 8 passed; step 7 idle sign-out (leave Activity untouched 31 min, the page returns to sign-in) and optional step 5 (health change, only if an upstream is down on its own).
+T038 (`specs/003-teams-messaging/quickstart.md` §3): step 3 `STOP <team>` then a preview counts that user as skipped, `START <team>` restores; step 4 message the bot from another number during a send, reply within about 5 s; step 5 auditor sees names and counts, no send form; step 6 `sudo docker compose exec alphabot node cli.js verify-audit` prints `intact` and `sudo docker logs --tail 300 alphabot` has no message text or full numbers.
