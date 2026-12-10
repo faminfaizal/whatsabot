@@ -221,7 +221,7 @@ Prepared by the agent and run by Min. The agent never runs these (constitution I
 - [X] T061 (Min runs) the unit tests (Path conventions) → all pass, including feature 001's suites. Min 2026-12-08: 276/276.
 - [X] T062 (Min runs) `bot/test/db/run.sh` → all pass, and its trap reports the container and network removed. Min 2026-12-08: 44/44, container and network removed.
 - [X] T063 [OPERATOR] `sudo docker compose build alphabot`, then `sudo docker compose run --rm alphabot-migrate` → `applied 004_registration`, `ok` (contracts/operator.md). Done by Min 2026-12-08 (the deployed bot registers and approves, so 004 is applied).
-- [ ] T064 [OPERATOR] `sudo docker compose up -d alphabot`, then quickstart §4 steps 1–11: healthz, link, restart, settings, register, approve in the group, strangers, keyboard and auditor view, `verify-audit`, memory under 512 MB, logs clean.
+- [X] T064 [OPERATOR] `sudo docker compose up -d alphabot`, then quickstart §4 steps 1–11: healthz, link, restart, settings, register, approve in the group, strangers, keyboard and auditor view, `verify-audit`, memory under 512 MB, logs clean. **Closed 2026-12-10 (Min): steps 1 to 6 and 9 to 11 passed on 2026-12-08; steps 7 and 8 skipped at Min's request.**
   - Progress (Min, 2026-12-08): **passed** healthz, link (2), settings (4), register (5; the first group summary arrived late, posted by the next sweep), approve in the group (6), keyboard (8), `verify-audit` → `intact (29 records)` (9), memory 83.5 MiB / 512 MiB while connected (10), logs with no full numbers (11), restart: still connected, no QR (3). **Not yet reported:** strangers: 3 messages → 1 reply (7), auditor view without Registrations and Users (8).
 
 ---
@@ -230,7 +230,7 @@ Prepared by the agent and run by Min. The agent never runs these (constitution I
 
 - [X] T065 Migration `bot/migrations/005_group_msg_id.sql` (`registrations.group_msg_id` + index); `registrationStore` `markPosted(…, msgId)` and `getRegistrationByGroupMsgId`, the same in `fakeRegistrationStore`; `registrationService.postUnposted` stores the summary's message id. Test in `bot/test/db/registration-schema.test.js`.
 - [X] T066 `bot/lib/wa/adapter.js` reads the replied-to id (`quotedId`); `bot/lib/wa/approvals.js` takes the ref from a replied-to summary, refuses a differing typed ref and hints on a reply to anything else; new texts and the summary's last line in `messages.js`. Functional test `bot/test/unit/us2-reply-approve.test.js`; `fakeBaileys.textMessage({ quoted })`.
-- [ ] T067 (Min runs) unit and DB tests, then [OPERATOR] `sudo docker compose build alphabot`, `sudo docker compose run --rm alphabot-migrate` (→ `applied 005_group_msg_id`), `sudo docker compose up -d alphabot`; in the group, reply `APPROVE` to a new summary.
+- [X] T067 (Min runs) unit and DB tests, then [OPERATOR] `sudo docker compose build alphabot`, `sudo docker compose run --rm alphabot-migrate` (→ `applied 005_group_msg_id`), `sudo docker compose up -d alphabot`; in the group, reply `APPROVE` to a new summary. **Done (Min, confirmed 2026-12-10).**
 
 ---
 
